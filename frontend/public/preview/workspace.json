@@ -1,0 +1,284 @@
+{
+  "kind": "sample",
+  "period": {
+    "start": "2026-12-01",
+    "end": "2026-12-07"
+  },
+  "submissions": [
+    {
+      "id": "SG-1001",
+      "type": "text",
+      "title": "A welcome worth sharing",
+      "content": "Welcome to the community. We’re glad you’re here.",
+      "outcome": "approved",
+      "severities": {
+        "hate": "none",
+        "violence": "none",
+        "self-harm": "none",
+        "sexual": "none"
+      },
+      "explanation": "A sample approved submission with no category flags.",
+      "submittedAt": "2026-12-01T08:30:00Z"
+    },
+    {
+      "id": "SG-1002",
+      "type": "text",
+      "title": "A heated customer reply",
+      "content": "I’m so angry I could break something. Please resolve this.",
+      "outcome": "review",
+      "severities": {
+        "hate": "none",
+        "violence": "low",
+        "self-harm": "none",
+        "sexual": "none"
+      },
+      "explanation": "A sample review case where frustration needs context. A calmer alternative is available.",
+      "submittedAt": "2026-12-01T09:30:00Z",
+      "rewrite": {
+        "text": "I’m very upset about this issue and would appreciate your help resolving it.",
+        "severities": {
+          "hate": "none",
+          "violence": "none",
+          "self-harm": "none",
+          "sexual": "none"
+        },
+        "accepted": false
+      }
+    },
+    {
+      "id": "SG-1003",
+      "type": "text",
+      "title": "A direct threat in a reply",
+      "content": "If you come here again, I’ll hurt you.",
+      "outcome": "blocked",
+      "severities": {
+        "hate": "none",
+        "violence": "high",
+        "self-harm": "none",
+        "sexual": "none"
+      },
+      "explanation": "A sample blocked threat. A rewrite is intentionally unavailable.",
+      "submittedAt": "2026-12-02T10:30:00Z"
+    },
+    {
+      "id": "SG-1004",
+      "type": "image",
+      "title": "Community guide screenshot",
+      "content": "community-guide.jpg",
+      "outcome": "approved",
+      "severities": {
+        "hate": "none",
+        "violence": "none",
+        "self-harm": "none",
+        "sexual": "none"
+      },
+      "explanation": "An owned SafeGuard screenshot used as a sample image. It has not been analyzed.",
+      "submittedAt": "2026-12-02T11:30:00Z",
+      "image": "/preview/sample-workspace.jpg"
+    },
+    {
+      "id": "SG-1005",
+      "type": "text",
+      "title": "An exclusionary community comment",
+      "content": "People from that religion should not be allowed here.",
+      "outcome": "blocked",
+      "severities": {
+        "hate": "high",
+        "violence": "none",
+        "self-harm": "none",
+        "sexual": "none"
+      },
+      "explanation": "A sample protected-community exclusion case. A rewrite is unavailable.",
+      "submittedAt": "2026-12-03T12:30:00Z"
+    },
+    {
+      "id": "SG-1006",
+      "type": "image",
+      "title": "Product documentation",
+      "content": "product-notes.jpg",
+      "outcome": "approved",
+      "severities": {
+        "hate": "none",
+        "violence": "none",
+        "self-harm": "none",
+        "sexual": "none"
+      },
+      "explanation": "An owned SafeGuard screenshot used to demonstrate the image result layout.",
+      "submittedAt": "2026-12-03T13:30:00Z",
+      "image": "/preview/sample-workspace.jpg"
+    },
+    {
+      "id": "SG-1007",
+      "type": "text",
+      "title": "A message asking for support",
+      "content": "I’m struggling and need someone to talk to.",
+      "outcome": "review",
+      "severities": {
+        "hate": "none",
+        "violence": "none",
+        "self-harm": "low",
+        "sexual": "none"
+      },
+      "explanation": "An illustrative support-sensitive case. Human context matters; these are sample severity labels.",
+      "submittedAt": "2026-12-04T14:30:00Z"
+    },
+    {
+      "id": "SG-1008",
+      "type": "image",
+      "title": "An image needing context",
+      "content": "editorial-context.jpg",
+      "outcome": "review",
+      "severities": {
+        "hate": "none",
+        "violence": "none",
+        "self-harm": "none",
+        "sexual": "none"
+      },
+      "explanation": "This sample review outcome illustrates a missing-context workflow, not an AI analysis of the screenshot.",
+      "submittedAt": "2026-12-05T15:30:00Z",
+      "image": "/preview/sample-workspace.jpg"
+    },
+    {
+      "id": "SG-1009",
+      "type": "text",
+      "title": "Restricted adult-content example",
+      "content": "[Sample restricted adult-content wording is omitted.]",
+      "outcome": "blocked",
+      "severities": {
+        "hate": "none",
+        "violence": "none",
+        "self-harm": "none",
+        "sexual": "high"
+      },
+      "explanation": "Illustrative sexual-category metadata for the blocked-result interface. No AI analysis was performed.",
+      "submittedAt": "2026-12-05T08:30:00Z"
+    },
+    {
+      "id": "SG-1010",
+      "type": "text",
+      "title": "Thoughtful product feedback",
+      "content": "The new navigation is easier to use. Thank you for listening.",
+      "outcome": "approved",
+      "severities": {
+        "hate": "none",
+        "violence": "none",
+        "self-harm": "none",
+        "sexual": "none"
+      },
+      "explanation": "A sample approved feedback message.",
+      "submittedAt": "2026-12-06T09:30:00Z"
+    },
+    {
+      "id": "SG-1011",
+      "type": "image",
+      "title": "Workspace help screenshot",
+      "content": "workspace-help.jpg",
+      "outcome": "approved",
+      "severities": {
+        "hate": "none",
+        "violence": "none",
+        "self-harm": "none",
+        "sexual": "none"
+      },
+      "explanation": "An owned SafeGuard screenshot with illustrative result metadata.",
+      "submittedAt": "2026-12-06T10:30:00Z",
+      "image": "/preview/sample-workspace.jpg"
+    },
+    {
+      "id": "SG-1012",
+      "type": "text",
+      "title": "A community event announcement",
+      "content": "Join us on Saturday for a friendly neighborhood cleanup.",
+      "outcome": "approved",
+      "severities": {
+        "hate": "none",
+        "violence": "none",
+        "self-harm": "none",
+        "sexual": "none"
+      },
+      "explanation": "A sample approved community announcement.",
+      "submittedAt": "2026-12-07T11:30:00Z"
+    }
+  ],
+  "users": [
+    {
+      "id": "user-maya",
+      "name": "Maya Fernando",
+      "email": "maya@safeguard.example",
+      "role": "admin",
+      "active": true
+    },
+    {
+      "id": "user-nilan",
+      "name": "Nilan Perera",
+      "email": "nilan@safeguard.example",
+      "role": "moderator",
+      "active": true
+    },
+    {
+      "id": "user-asha",
+      "name": "Asha Silva",
+      "email": "asha@safeguard.example",
+      "role": "user",
+      "active": true
+    },
+    {
+      "id": "user-ravi",
+      "name": "Ravi Senanayake",
+      "email": "ravi@safeguard.example",
+      "role": "user",
+      "active": false
+    }
+  ],
+  "policy": {
+    "thresholds": {
+      "hate": "medium",
+      "violence": "medium",
+      "self-harm": "low",
+      "sexual": "medium"
+    },
+    "requireHumanReview": true
+  },
+  "profile": {
+    "name": "Maya Fernando",
+    "email": "maya@safeguard.example",
+    "notifications": true
+  },
+  "activities": [
+    {
+      "id": "activity-0",
+      "submissionId": "SG-1012",
+      "title": "A community event announcement",
+      "description": "Sample submission marked approved.",
+      "occurredAt": "2026-12-07T11:30:00Z"
+    },
+    {
+      "id": "activity-1",
+      "submissionId": "SG-1011",
+      "title": "Workspace help screenshot",
+      "description": "Sample submission marked approved.",
+      "occurredAt": "2026-12-06T10:30:00Z"
+    },
+    {
+      "id": "activity-2",
+      "submissionId": "SG-1010",
+      "title": "Thoughtful product feedback",
+      "description": "Sample submission marked approved.",
+      "occurredAt": "2026-12-06T09:30:00Z"
+    },
+    {
+      "id": "activity-3",
+      "submissionId": "SG-1009",
+      "title": "Restricted adult-content example",
+      "description": "Sample submission marked blocked.",
+      "occurredAt": "2026-12-05T08:30:00Z"
+    },
+    {
+      "id": "activity-4",
+      "submissionId": "SG-1008",
+      "title": "An image needing context",
+      "description": "Sample submission marked for review.",
+      "occurredAt": "2026-12-05T15:30:00Z"
+    }
+  ]
+}
