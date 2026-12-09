@@ -11,6 +11,7 @@ from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import JSONResponse, Response
 
 from app.api.v1.health import router as health_router
+from app.api.v1.workspace import router as workspace_router
 from app.core.config import Settings
 from app.core.logging import configure_logging
 from app.database.session import create_database_engine
@@ -70,6 +71,7 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
         )
 
     application.include_router(health_router, prefix="/api/v1")
+    application.include_router(workspace_router, prefix="/api/v1")
     # Wrapping the application also supplies CORS headers on unexpected errors.
     return CORSMiddleware(
         application,
