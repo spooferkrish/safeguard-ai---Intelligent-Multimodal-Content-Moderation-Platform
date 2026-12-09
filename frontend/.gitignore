@@ -1,0 +1,3 @@
+# Project-wide ignores live at the repository root.
+.vercel/
+*.pem
