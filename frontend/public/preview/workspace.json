@@ -242,7 +242,8 @@
   "profile": {
     "name": "Maya Fernando",
     "email": "maya@safeguard.example",
-    "notifications": true
+    "notifications": true,
+    "userId": "user-maya"
   },
   "activities": [
     {

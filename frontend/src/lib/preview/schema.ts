@@ -54,6 +54,7 @@ export const policySchema = z.object({
   requireHumanReview: z.boolean(),
 });
 export const profileSchema = z.object({
+  userId: z.string().min(1),
   name: userSchema.shape.name,
   email: userSchema.shape.email,
   notifications: z.boolean(),

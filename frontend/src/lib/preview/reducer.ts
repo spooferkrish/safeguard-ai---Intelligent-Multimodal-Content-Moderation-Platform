@@ -57,10 +57,30 @@ export function updateWorkspace(
               user.id === action.user.id ? action.user : user,
             )
           : [...state.users, action.user],
+        profile:
+          state.profile.userId === action.user.id
+            ? {
+                ...state.profile,
+                name: action.user.name,
+                email: action.user.email,
+              }
+            : state.profile,
       };
     case "save-policy":
       return { ...state, policy: action.policy };
     case "save-profile":
-      return { ...state, profile: action.profile };
+      return {
+        ...state,
+        profile: action.profile,
+        users: state.users.map((user) =>
+          user.id === action.profile.userId
+            ? {
+                ...user,
+                name: action.profile.name,
+                email: action.profile.email,
+              }
+            : user,
+        ),
+      };
   }
 }
