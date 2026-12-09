@@ -1,68 +1,148 @@
-import { ConnectionStatus } from "@/components/connection-status";
-import { apiBaseUrl } from "@/lib/config";
+import { ClipboardCheck, FileText, SplitSquareHorizontal } from "lucide-react";
+import Link from "next/link";
+
+import {
+  ProductPreview,
+  WorkflowPreview,
+} from "@/components/landing/product-preview";
+import { PublicFrame } from "@/components/public-frame";
+
+const questions = [
+  [
+    "Is this live moderation?",
+    "No. This is an interactive product preview. Results, severities, users and analytics are clearly labelled samples.",
+  ],
+  [
+    "What can I try?",
+    "Explore text and image submission screens, inspect sample results, compare a rewrite, and make temporary human review decisions.",
+  ],
+  [
+    "Are my files uploaded?",
+    "No. Image previews are prepared locally in your browser. Custom text and selected images are not sent to an AI service.",
+  ],
+  [
+    "Can I sign in or create an account?",
+    "The forms demonstrate validation. Authentication and password-reset delivery will be connected in a later phase; no session is created and no email is sent.",
+  ],
+  [
+    "Does accepting a rewrite publish it?",
+    "No. Accepting a sample suggestion records your choice in the preview only. It does not approve or publish the content.",
+  ],
+  [
+    "Do preview changes persist?",
+    "Workspace changes last until refresh or reset. Your selected appearance and sidebar preference are saved locally.",
+  ],
+];
 
 export default function Home() {
-  const documentationUrl = new URL("/docs", apiBaseUrl).href;
-
   return (
-    <div className="page-shell">
-      <a className="skip-link" href="#main-content">
-        Skip to content
-      </a>
-      <header className="app-header">
-        <div className="brand">
-          <svg viewBox="0 0 32 36" fill="none" aria-hidden="true">
-            <path
-              d="M16 2 29 7v10c0 8-6 13-13 17C9 30 3 25 3 17V7L16 2Z"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-            <path
-              d="m10 17 4 4 8-9"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <span>SafeGuard AI</span>
-        </div>
-        <a
-          className="reference-link"
-          href={documentationUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          API reference
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
-      </header>
-
-      <main id="main-content" tabIndex={-1}>
-        <div className="page-heading">
-          <h1>System status</h1>
-          <p>Check the services behind SafeGuard AI.</p>
-        </div>
-        <ConnectionStatus />
-        <aside className="phase-note" aria-label="Current availability">
-          <h2>A foundation for safer content</h2>
+    <PublicFrame>
+      <section className="landing-hero">
+        <div className="hero-copy reveal">
+          <span className="preview-badge">An interactive product preview</span>
+          <h1>
+            Review content.
+            <br />
+            Keep context.
+          </h1>
           <p>
-            Connection checks are available. Text and image moderation will
-            arrive in a later phase.
+            A considered space for text, images, safer alternatives, and the
+            people making the final call.
           </p>
-        </aside>
-        <noscript>
-          <p className="noscript-note">
-            Enable JavaScript to check live connections. The API reference is
-            available without JavaScript.
+          <div className="hero-actions">
+            <Link className="button button-primary" href="/dashboard">
+              Explore preview
+            </Link>
+            <Link className="button button-secondary" href="#workflow">
+              See the workflow
+            </Link>
+          </div>
+          <p className="hero-caption">
+            Sample data. No live AI or authentication.
           </p>
-        </noscript>
-      </main>
-
-      <footer className="app-footer">
-        <span>SafeGuard AI</span>
-        <span>Intelligent Multimodal Content Moderation Platform</span>
-      </footer>
-    </div>
+        </div>
+        <ProductPreview />
+      </section>
+      <section className="landing-section" id="capabilities">
+        <div className="section-heading">
+          <h2>Every decision has a story.</h2>
+          <p className="muted">
+            Keep the submission, the evidence, and the next action in the same
+            place.
+          </p>
+        </div>
+        <div className="product-grid">
+          <article className="product-card glass">
+            <FileText size={22} aria-hidden="true" />
+            <h3>Start with the original</h3>
+            <p>
+              Prepare text or an image, keep its context, and explore clearly
+              labelled sample outcomes.
+            </p>
+            <Link className="text-link" href="/moderation/text">
+              Try text moderation
+            </Link>
+          </article>
+          <article className="product-card glass">
+            <SplitSquareHorizontal size={22} aria-hidden="true" />
+            <h3>Compare with care</h3>
+            <p>
+              Read a sample alternative alongside its original and severity
+              indicators. Acceptance is separate from approval.
+            </p>
+            <Link className="text-link" href="/submissions/SG-1002/rewrite">
+              Compare a sample rewrite
+            </Link>
+          </article>
+          <article className="product-card glass">
+            <ClipboardCheck size={22} aria-hidden="true" />
+            <h3>Make room for judgment</h3>
+            <p>
+              Inspect a sample review queue and see temporary decisions
+              reflected throughout the workspace.
+            </p>
+            <Link className="text-link" href="/review-queue">
+              Open the review queue
+            </Link>
+          </article>
+        </div>
+      </section>
+      <section id="workflow" className="landing-section">
+        <WorkflowPreview />
+      </section>
+      <section className="landing-section" id="questions">
+        <div className="section-heading">
+          <h2>A few things to know.</h2>
+          <p className="muted">Clear boundaries make a useful preview.</p>
+        </div>
+        <div className="faq-list">
+          {questions.map(([question, answer]) => (
+            <details className="glass" key={question} name="preview-faq">
+              <summary>{question}</summary>
+              <p>{answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+      <section className="landing-section">
+        <div className="landing-cta glass">
+          <div>
+            <h2>Take a closer look.</h2>
+            <p className="muted">
+              Explore the sample workspace at your own pace.
+            </p>
+          </div>
+          <Link className="button button-primary" href="/dashboard">
+            Explore preview
+          </Link>
+        </div>
+      </section>
+      <noscript>
+        <p className="notice">
+          Enable JavaScript to explore the interactive sample workspace. The
+          information and service status links remain available.
+        </p>
+      </noscript>
+    </PublicFrame>
   );
 }
