@@ -10,7 +10,7 @@ test("connects the browser to the real backend and SQLite", async ({
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
 
-  await page.goto("/");
+  await page.goto("/status");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "System status",
   );
@@ -32,7 +32,7 @@ test("connects the browser to the real backend and SQLite", async ({
 
 test("recovers from a backend outage using retry", async ({ page }) => {
   await page.route(apiPattern, (route) => route.abort("connectionrefused"));
-  await page.goto("/");
+  await page.goto("/status");
   await expect(
     page.getByRole("heading", { name: "Connection needs attention" }),
   ).toBeVisible();
@@ -61,7 +61,7 @@ test("distinguishes database failure from backend availability", async ({
       body: JSON.stringify({ status: "not_ready", database: "unavailable" }),
     }),
   );
-  await page.goto("/");
+  await page.goto("/status");
   await expect(
     page.getByRole("heading", { name: "Connection needs attention" }),
   ).toBeVisible();
@@ -85,7 +85,7 @@ test("keeps pending checks visible and prevents duplicate retries", async ({
     await route.continue();
   });
   try {
-    await page.goto("/");
+    await page.goto("/status");
     await expect(
       page.getByRole("heading", { name: "Checking connections" }),
     ).toBeVisible();
@@ -103,7 +103,7 @@ test("keeps pending checks visible and prevents duplicate retries", async ({
 test("supports skip navigation and retry from the keyboard", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/status");
   await expect(
     page.getByRole("heading", { name: "Connections available" }),
   ).toBeVisible();
@@ -131,7 +131,7 @@ for (const width of [1440, 768, 390]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-    await page.goto("/");
+    await page.goto("/status");
     await expect(
       page.getByRole("heading", { name: "Connections available" }),
     ).toBeVisible();
@@ -147,7 +147,7 @@ test("provides a JavaScript-disabled fallback", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   try {
     const page = await context.newPage();
-    await page.goto("http://127.0.0.1:3000");
+    await page.goto("http://127.0.0.1:3000/status");
     await expect(
       page.getByText(/Enable JavaScript to check live connections/),
     ).toBeVisible();
