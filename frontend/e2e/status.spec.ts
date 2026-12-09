@@ -114,6 +114,8 @@ test("supports skip navigation and retry from the keyboard", async ({
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: /API reference/ })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(
     page.getByRole("button", { name: "Retry checks" }),
   ).toBeFocused();
