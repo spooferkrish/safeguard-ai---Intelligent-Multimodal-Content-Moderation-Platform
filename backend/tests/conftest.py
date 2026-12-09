@@ -40,3 +40,29 @@ def api(application: CORSMiddleware) -> FastAPI:
 def client(application: CORSMiddleware) -> Iterator[TestClient]:
     with TestClient(application, raise_server_exceptions=False) as connection:
         yield connection
+
+
+from alembic import command
+from alembic.config import Config
+from sqlalchemy.orm import Session
+
+from app.core.config import BACKEND_ROOT
+from app.database.session import create_database_engine
+
+
+@pytest.fixture
+def database(settings: Settings):
+    config = Config(str(BACKEND_ROOT / "alembic.ini"))
+    config.attributes["settings"] = settings
+    command.upgrade(config, "head")
+    engine = create_database_engine(settings)
+    try:
+        yield engine
+    finally:
+        engine.dispose()
+
+
+@pytest.fixture
+def session(database):
+    with Session(database, expire_on_commit=False) as value:
+        yield value
