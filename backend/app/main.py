@@ -1,0 +1,83 @@
+"""FastAPI application assembly."""
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from time import perf_counter
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import RequestResponseEndpoint
+from starlette.responses import JSONResponse, Response
+
+from app.api.v1.health import router as health_router
+from app.core.config import Settings
+from app.core.logging import configure_logging
+from app.database.session import create_database_engine
+
+logger = logging.getLogger(__name__)
+
+
+def create_app(settings: Settings | None = None) -> CORSMiddleware:
+    settings = settings or Settings()
+    configure_logging(settings.log_level)
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+        engine = create_database_engine(settings)
+        application.state.engine = engine
+        try:
+            yield
+        finally:
+            engine.dispose()
+
+    application = FastAPI(
+        title="SafeGuard AI",
+        description="Intelligent Multimodal Content Moderation Platform",
+        version="0.1.0",
+        lifespan=lifespan,
+    )
+
+    @application.middleware("http")
+    async def access_log(
+        request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
+        started = perf_counter()
+        status = 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            return response
+        finally:
+            logger.info(
+                "HTTP request",
+                extra={
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status": status,
+                    "duration_ms": round((perf_counter() - started) * 1000, 2),
+                },
+            )
+
+    @application.exception_handler(Exception)
+    async def unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+        logger.error(
+            "Unhandled application error",
+            exc_info=(type(exc), exc, exc.__traceback__),
+        )
+        return JSONResponse(
+            status_code=500, content={"detail": "Internal server error"}
+        )
+
+    application.include_router(health_router, prefix="/api/v1")
+    # Wrapping the application also supplies CORS headers on unexpected errors.
+    return CORSMiddleware(
+        application,
+        allow_origins=settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET"],
+        allow_headers=["Accept", "Content-Type"],
+    )
+
+
+app = create_app()

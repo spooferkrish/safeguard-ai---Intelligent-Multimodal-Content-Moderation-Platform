@@ -7,6 +7,7 @@ from urllib.parse import urlsplit
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
 
@@ -46,7 +47,10 @@ class Settings(BaseSettings):
     @field_validator("database_url")
     @classmethod
     def resolve_database_url(cls, value: str) -> str:
-        url = make_url(value)
+        try:
+            url = make_url(value)
+        except ArgumentError as exc:
+            raise ValueError('DATABASE_URL must be a valid SQLAlchemy URL') from exc
         if (
             url.drivername not in {"sqlite", "sqlite+pysqlite"}
             or not url.database
