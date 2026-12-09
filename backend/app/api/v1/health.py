@@ -4,11 +4,11 @@ import logging
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database.session import SessionDependency
 from app.schemas.health import HealthResponse, NotReadyResponse, ReadyResponse
+from app.services.health import check_readiness
 
 router = APIRouter(tags=["Health"])
 logger = logging.getLogger(__name__)
@@ -26,7 +26,7 @@ def health() -> HealthResponse:
 )
 def ready(session: SessionDependency) -> ReadyResponse | JSONResponse:
     try:
-        session.execute(text("SELECT 1"))
+        check_readiness(session)
     except SQLAlchemyError:
         logger.exception("Database readiness check failed")
         return JSONResponse(status_code=503, content=NotReadyResponse().model_dump())

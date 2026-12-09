@@ -7,6 +7,7 @@ from time import perf_counter
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import JSONResponse, Response
 
@@ -15,6 +16,7 @@ from app.api.v1.workspace import router as workspace_router
 from app.core.config import Settings
 from app.core.logging import configure_logging
 from app.database.session import create_database_engine
+from app.services.records import InvalidOperation, MissingRecord
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +70,33 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
         )
         return JSONResponse(
             status_code=500, content={"detail": "Internal server error"}
+        )
+
+    @application.exception_handler(MissingRecord)
+    async def missing_record(request: Request, exc: MissingRecord) -> JSONResponse:
+        return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+    @application.exception_handler(InvalidOperation)
+    async def invalid_operation(
+        request: Request, exc: InvalidOperation
+    ) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @application.exception_handler(IntegrityError)
+    async def integrity_error(request: Request, exc: IntegrityError) -> JSONResponse:
+        return JSONResponse(
+            status_code=409,
+            content={"detail": "Record conflicts with database constraints"},
+        )
+
+    @application.exception_handler(OperationalError)
+    async def database_error(request: Request, exc: OperationalError) -> JSONResponse:
+        logger.error(
+            "Database operation unavailable",
+            exc_info=(type(exc), exc, exc.__traceback__),
+        )
+        return JSONResponse(
+            status_code=503, content={"detail": "Database temporarily unavailable"}
         )
 
     application.include_router(health_router, prefix="/api/v1")
