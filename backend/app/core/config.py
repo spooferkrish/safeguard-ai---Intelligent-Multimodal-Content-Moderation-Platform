@@ -50,7 +50,7 @@ class Settings(BaseSettings):
         try:
             url = make_url(value)
         except ArgumentError as exc:
-            raise ValueError('DATABASE_URL must be a valid SQLAlchemy URL') from exc
+            raise ValueError("DATABASE_URL must be a valid SQLAlchemy URL") from exc
         if (
             url.drivername not in {"sqlite", "sqlite+pysqlite"}
             or not url.database

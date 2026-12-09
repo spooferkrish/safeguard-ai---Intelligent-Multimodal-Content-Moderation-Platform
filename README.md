@@ -19,9 +19,11 @@ Run the following from the repository root unless a command changes directories.
 
 ### Backend terminal
 
+The command below uses the per-user CPython installation verified on this machine. If Python is installed elsewhere, substitute its full executable path or use a working Python 3.12 launcher.
+
 ```powershell
 cd backend
-py -3.12 -m venv .venv
+& "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 if (-not (Test-Path -LiteralPath .env)) {
     Copy-Item -LiteralPath .env.example -Destination .env

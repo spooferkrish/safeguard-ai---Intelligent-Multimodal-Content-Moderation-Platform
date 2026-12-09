@@ -28,6 +28,8 @@ Frontend tests verify valid responses, schema mismatch, invalid JSON, unsafe con
 
 Browser tests use the real local API and database for connectivity. Browser-only interception supplies outages, pending requests, and database 503 responses. Tests verify recovery, disabled retries while pending, keyboard navigation, responsive overflow, and the no-JavaScript explanation. These simulated responses are test fixtures, never application AI results.
 
+The final npm dependency audit reported zero vulnerabilities. Vitest fixes its test API URL explicitly so developer environment settings cannot change the fixtures. Repository line endings are normalized to LF through .gitattributes.
+
 ## Visual review
 
 Reviewed every fold and full-page contact sheet emitted by the inspector for desktop, tablet, and phone widths.
