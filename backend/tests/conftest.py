@@ -2,11 +2,15 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
-from app.core.config import Settings
+from app.core.config import BACKEND_ROOT, Settings
+from app.database.session import create_database_engine
 from app.main import create_app
 
 
@@ -40,14 +44,6 @@ def api(application: CORSMiddleware) -> FastAPI:
 def client(application: CORSMiddleware) -> Iterator[TestClient]:
     with TestClient(application, raise_server_exceptions=False) as connection:
         yield connection
-
-
-from alembic import command
-from alembic.config import Config
-from sqlalchemy.orm import Session
-
-from app.core.config import BACKEND_ROOT
-from app.database.session import create_database_engine
 
 
 @pytest.fixture

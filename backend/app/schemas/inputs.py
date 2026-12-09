@@ -1,19 +1,46 @@
 """Validated internal write inputs, independent of future public write APIs."""
 
+import re
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Annotated, Any, Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
-from app.models.types import Category, ContentType, Decision, RewriteStatus, ReviewActionType, Role, Status
+from app.models.types import (
+    Category,
+    ContentType,
+    Decision,
+    ReviewActionType,
+    RewriteStatus,
+    Role,
+    Status,
+)
 
-PositiveID = Annotated[int, Field(gt=0)]
+PositiveID = Annotated[int, Field(gt=0, le=9223372036854775807, strict=True)]
 Nonempty = Annotated[str, Field(min_length=1, max_length=5000)]
 Severity = Annotated[int, Field(strict=True, ge=0, le=7)]
 
 
 class WriteInput(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    model_config = ConfigDict(extra="forbid")
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def trim_fields(cls, value: Any, info: ValidationInfo) -> Any:
+        if isinstance(value, str) and info.field_name not in {
+            "original_text",
+            "rewritten_text",
+            "password_hash",
+        }:
+            return value.strip()
+        return value
 
 
 class UserInput(WriteInput):
@@ -40,8 +67,33 @@ class UserInput(WriteInput):
     @classmethod
     def email_shape(cls, value: str) -> str:
         local, separator, domain = value.partition("@")
-        if not separator or not local or "." not in domain or "@" in domain or domain.startswith(".") or domain.endswith("."):
+        if (
+            not separator
+            or not local
+            or "." not in domain
+            or "@" in domain
+            or domain.startswith(".")
+            or domain.endswith(".")
+        ):
             raise ValueError("Enter a valid email address")
+        if (
+            local.startswith(".")
+            or local.endswith(".")
+            or ".." in local
+            or re.fullmatch(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+", local) is None
+            or any(
+                re.fullmatch(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?", label) is None
+                for label in domain.split(".")
+            )
+        ):
+            raise ValueError("Enter a valid email address")
+        return value
+
+    @field_validator("password_hash")
+    @classmethod
+    def nonblank_hash(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("A nonblank password hash is required")
         return value
 
 
@@ -55,13 +107,23 @@ class SubmissionInput(WriteInput):
     @model_validator(mode="after")
     def content_matches_type(self) -> Self:
         if self.content_type == ContentType.TEXT:
-            if not self.original_text or self.image_path is not None:
+            if (
+                not self.original_text
+                or not self.original_text.strip()
+                or self.image_path is not None
+            ):
                 raise ValueError("Text content requires original_text only")
         else:
             path = self.image_path
             if not path or self.original_text is not None:
                 raise ValueError("Image content requires image_path only")
-            if "\\" in path or PureWindowsPath(path).drive or PurePosixPath(path).is_absolute() or any(part in {"", ".", ".."} for part in path.split("/")) or "\x00" in path:
+            if (
+                "\\" in path
+                or PureWindowsPath(path).drive
+                or PurePosixPath(path).is_absolute()
+                or any(part in {"", ".", ".."} for part in path.split("/"))
+                or "\x00" in path
+            ):
                 raise ValueError("Image path must be a normalized relative path")
         return self
 
@@ -89,6 +151,12 @@ class RewriteInput(WriteInput):
     rewritten_text: Nonempty
     validation_result: dict[str, Any] | None = None
     rewrite_status: RewriteStatus = RewriteStatus.PENDING_VALIDATION
+
+    @model_validator(mode="after")
+    def nonblank_content(self) -> Self:
+        if not self.original_text.strip() or not self.rewritten_text.strip():
+            raise ValueError("Rewrite content must be nonblank")
+        return self
 
 
 class ReviewInput(WriteInput):

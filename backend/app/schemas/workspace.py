@@ -1,11 +1,17 @@
 """Public read contracts deliberately omit persistence-only and secret fields."""
 
 from datetime import UTC, date, datetime, time
-from typing import Generic, Self, TypeVar
+from typing import Self, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.models.types import ContentType, Decision, ReviewActionType, RewriteStatus, Status
+from app.models.types import (
+    ContentType,
+    Decision,
+    ReviewActionType,
+    RewriteStatus,
+    Status,
+)
 from app.schemas.inputs import PositiveID, Severity
 
 T = TypeVar("T")
@@ -15,7 +21,7 @@ class ReadModel(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-class Page(BaseModel, Generic[T]):
+class Page[T](BaseModel):
     items: list[T]
     total: int
     limit: int
@@ -24,7 +30,7 @@ class Page(BaseModel, Generic[T]):
 
 class Filters(BaseModel):
     limit: int = Field(default=20, ge=1, le=100)
-    offset: int = Field(default=0, ge=0)
+    offset: int = Field(default=0, ge=0, le=9223372036854775807)
     from_date: date | None = None
     to_date: date | None = None
     status: Status | None = None
@@ -38,7 +44,9 @@ class Filters(BaseModel):
         return self
 
     def start(self) -> datetime | None:
-        return datetime.combine(self.from_date, time.min, UTC) if self.from_date else None
+        return (
+            datetime.combine(self.from_date, time.min, UTC) if self.from_date else None
+        )
 
     def end(self) -> datetime | None:
         return datetime.combine(self.to_date, time.max, UTC) if self.to_date else None

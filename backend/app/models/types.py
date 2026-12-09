@@ -56,7 +56,10 @@ class ReviewActionType(StrEnum):
 
 def enum_type(enum: type[StrEnum]) -> Enum:
     return Enum(
-        enum, native_enum=False, create_constraint=True, validate_strings=True,
+        enum,
+        native_enum=False,
+        create_constraint=True,
+        validate_strings=True,
         values_callable=lambda values: [item.value for item in values],
         name=enum.__name__.lower(),
     )
@@ -72,12 +75,16 @@ class UTCDateTime(TypeDecorator[datetime]):
     impl = DateTime
     cache_ok = True
 
-    def process_bind_param(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+    def process_bind_param(
+        self, value: datetime | None, dialect: Dialect
+    ) -> datetime | None:
         if value is None:
             return None
         if value.tzinfo is None or value.utcoffset() is None:
             raise ValueError("A timezone-aware timestamp is required")
         return value.astimezone(UTC).replace(tzinfo=None)
 
-    def process_result_value(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+    def process_result_value(
+        self, value: datetime | None, dialect: Dialect
+    ) -> datetime | None:
         return value.replace(tzinfo=UTC) if value is not None else None

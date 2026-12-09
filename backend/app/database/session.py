@@ -40,7 +40,7 @@ def create_database_engine(settings: Settings) -> Engine:
 
 def get_session(request: Request) -> Generator[Session, None, None]:
     engine = cast(Engine, request.app.state.engine)
-    with Session(engine) as session:
+    with Session(engine, expire_on_commit=False) as session:
         yield session
 
 

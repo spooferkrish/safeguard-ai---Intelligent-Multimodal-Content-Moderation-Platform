@@ -19,6 +19,7 @@ def upgrade() -> None:
 
     op.create_table(
         "moderation_policies",
+        sa.CheckConstraint("id > 0", name="ck_moderation_policies_id"),
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("policy_name", sa.String(length=120), nullable=False),
         sa.Column("policy_version", sa.String(length=80), nullable=False),
@@ -50,6 +51,7 @@ def upgrade() -> None:
     )
     op.create_table(
         "users",
+        sa.CheckConstraint("id > 0", name="ck_users_id"),
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("username", sa.String(length=80), nullable=False),
         sa.Column("email", sa.String(length=254), nullable=False),
@@ -84,6 +86,7 @@ def upgrade() -> None:
     )
     op.create_table(
         "audit_logs",
+        sa.CheckConstraint("id > 0", name="ck_audit_logs_id"),
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("user_id", sa.Integer(), nullable=True),
         sa.Column("action", sa.String(length=120), nullable=False),
@@ -92,7 +95,8 @@ def upgrade() -> None:
         sa.Column("metadata", sa.JSON(), nullable=False),
         sa.Column("created_at", sa.DateTime(), nullable=False),
         sa.CheckConstraint(
-            "length(trim(action)) > 0 AND length(trim(entity_type)) > 0 AND length(trim(entity_id)) > 0",
+            "length(trim(action)) > 0 AND length(trim(entity_type)) "
+            "> 0 AND length(trim(entity_id)) > 0",
             name="ck_audit_context",
         ),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="RESTRICT"),
@@ -109,6 +113,7 @@ def upgrade() -> None:
     )
     op.create_table(
         "submissions",
+        sa.CheckConstraint("id > 0", name="ck_submissions_id"),
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("user_id", sa.Integer(), nullable=False),
         sa.Column(
@@ -142,7 +147,11 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(), nullable=False),
         sa.Column("created_at", sa.DateTime(), nullable=False),
         sa.CheckConstraint(
-            "(content_type = 'text' AND original_text IS NOT NULL AND length(trim(original_text)) BETWEEN 1 AND 5000 AND image_path IS NULL) OR (content_type = 'image' AND image_path IS NOT NULL AND length(trim(image_path)) > 0 AND original_text IS NULL)",
+            "(content_type = 'text' AND original_text IS NOT NULL "
+            "AND length(trim(original_text)) BETWEEN 1 AND 5000 AND "
+            "image_path IS NULL) OR (content_type = 'image' AND "
+            "image_path IS NOT NULL AND length(trim(image_path)) > "
+            "0 AND original_text IS NULL)",
             name="ck_submission_content",
         ),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="RESTRICT"),
@@ -165,6 +174,7 @@ def upgrade() -> None:
     )
     op.create_table(
         "ai_rewrites",
+        sa.CheckConstraint("id > 0", name="ck_ai_rewrites_id"),
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("submission_id", sa.Integer(), nullable=False),
         sa.Column("original_text", sa.Text(), nullable=False),
@@ -202,6 +212,7 @@ def upgrade() -> None:
     )
     op.create_table(
         "moderation_decisions",
+        sa.CheckConstraint("id > 0", name="ck_moderation_decisions_id"),
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("submission_id", sa.Integer(), nullable=False),
         sa.Column(
@@ -239,6 +250,7 @@ def upgrade() -> None:
     )
     op.create_table(
         "moderation_results",
+        sa.CheckConstraint("id > 0", name="ck_moderation_results_id"),
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("submission_id", sa.Integer(), nullable=False),
         sa.Column("hate_severity", sa.Integer(), nullable=False),
@@ -272,6 +284,7 @@ def upgrade() -> None:
     )
     op.create_table(
         "review_actions",
+        sa.CheckConstraint("id > 0", name="ck_review_actions_id"),
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("submission_id", sa.Integer(), nullable=False),
         sa.Column("moderator_id", sa.Integer(), nullable=False),

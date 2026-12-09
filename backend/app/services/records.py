@@ -2,10 +2,29 @@
 
 from sqlalchemy.orm import Session
 
-from app.models import AIRewrite, AuditLog, ModerationDecision, ModerationPolicy, ModerationResult, ReviewAction, Submission, User
-from app.models.types import Role
+from app.models import (
+    AIRewrite,
+    AuditLog,
+    ModerationDecision,
+    ModerationPolicy,
+    ModerationResult,
+    ReviewAction,
+    Submission,
+    User,
+)
+from app.models.types import Role, Status
 from app.repositories import records
-from app.schemas.inputs import AuditInput, DecisionInput, PolicyInput, ResultInput, ReviewInput, RewriteInput, SubmissionInput, UserInput
+from app.repositories.policies import version_is_used
+from app.schemas.inputs import (
+    AuditInput,
+    DecisionInput,
+    PolicyInput,
+    ResultInput,
+    ReviewInput,
+    RewriteInput,
+    SubmissionInput,
+    UserInput,
+)
 
 
 class MissingRecord(Exception):
@@ -48,7 +67,9 @@ def create_submission(session: Session, data: SubmissionInput) -> Submission:
         return records.add(session, Submission(**data.model_dump()))
 
 
-def update_submission(session: Session, record_id: int, data: SubmissionInput) -> Submission:
+def update_submission(
+    session: Session, record_id: int, data: SubmissionInput
+) -> Submission:
     with session.begin():
         record = records.get(session, Submission, record_id)
         if record is None:
@@ -73,7 +94,9 @@ def create_policy(session: Session, data: PolicyInput) -> ModerationPolicy:
         return records.add(session, ModerationPolicy(**data.model_dump()))
 
 
-def set_policy_active(session: Session, record_id: int, active: bool) -> ModerationPolicy:
+def set_policy_active(
+    session: Session, record_id: int, active: bool
+) -> ModerationPolicy:
     with session.begin():
         record = records.get(session, ModerationPolicy, record_id)
         if record is None:
@@ -89,9 +112,10 @@ def delete_policy(session: Session, record_id: int) -> None:
         if record is None:
             raise MissingRecord("Policy not found")
         # Version identifiers preserve decision meaning even without a per-category FK.
-        from app.repositories.policies import version_is_used
         if version_is_used(session, record.policy_version):
-            raise InvalidOperation("A policy version used by decisions cannot be deleted")
+            raise InvalidOperation(
+                "A policy version used by decisions cannot be deleted"
+            )
         records.delete(session, record)
 
 
@@ -102,6 +126,10 @@ def append_result(session: Session, data: ResultInput) -> ModerationResult:
 
 def append_decision(session: Session, data: DecisionInput) -> ModerationDecision:
     with session.begin():
+        submission = records.get(session, Submission, data.submission_id)
+        if submission is None:
+            raise MissingRecord("Submission not found")
+        submission.status = Status(data.decision.value)
         return records.add(session, ModerationDecision(**data.model_dump()))
 
 

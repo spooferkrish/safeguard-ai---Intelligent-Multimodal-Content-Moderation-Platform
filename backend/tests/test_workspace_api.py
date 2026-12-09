@@ -251,3 +251,28 @@ def test_openapi_has_all_read_routes(client):
     ]:
         assert "get" in paths["/api/v1" + path]
     assert client.post("/api/v1/submissions", json={}).status_code == 405
+
+
+def test_persisted_records_survive_application_restart(settings, populated):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    with TestClient(create_app(settings)) as first:
+        before = first.get("/api/v1/submissions").json()
+    with TestClient(create_app(settings)) as restarted:
+        after = restarted.get("/api/v1/submissions").json()
+    assert before == after
+    assert before["total"] == 3
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/api/v1/submissions/999999999999999999999999",
+        "/api/v1/reviews/999999999999999999999999",
+        "/api/v1/submissions?offset=999999999999999999999999",
+    ],
+)
+def test_integer_binding_boundaries(client, url):
+    assert client.get(url).status_code == 422

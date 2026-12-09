@@ -1,5 +1,6 @@
 """Persistence contracts exercised against real migrated SQLite files."""
 
+import time
 from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
@@ -347,17 +348,25 @@ def test_concurrent_writer_wait_is_bounded(database):
     with database.connect() as first, database.connect() as second:
         first.execute(
             text(
-                "INSERT INTO users (username,email,password_hash,role,is_active,created_at,updated_at) VALUES ('lock','lock@example.com','hash','user',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)"
+                "INSERT INTO users "
+                "(username,email,password_hash,role,is_active,created_at"
+                ",updated_at) VALUES "
+                "('lock','lock@example.com','hash','user',1,CURRENT_TIME"
+                "STAMP,CURRENT_TIMESTAMP)"
             )
         )
-        started = __import__("time").monotonic()
+        started = time.monotonic()
         with pytest.raises(OperationalError):
             second.execute(
                 text(
-                    "INSERT INTO users (username,email,password_hash,role,is_active,created_at,updated_at) VALUES ('other','other@example.com','hash','user',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)"
+                    "INSERT INTO users "
+                    "(username,email,password_hash,role,is_active,created_at"
+                    ",updated_at) VALUES "
+                    "('other','other@example.com','hash','user',1,CURRENT_TI"
+                    "MESTAMP,CURRENT_TIMESTAMP)"
                 )
             )
-        assert 4 <= __import__("time").monotonic() - started < 9
+        assert 4 <= time.monotonic() - started < 9
         second.rollback()
         first.rollback()
 
@@ -376,3 +385,74 @@ def test_migration_schema_matches_metadata(database):
     }
     assert inspect(database).get_foreign_keys("submissions")
     assert inspect(database).get_indexes("submissions")
+
+
+def test_original_whitespace_is_preserved(session):
+    user = records.create_user(session, user_input())
+    original = "  First line\nSecond line  "
+    submission = records.create_submission(
+        session,
+        SubmissionInput(user_id=user.id, content_type="text", original_text=original),
+    )
+    assert submission.original_text == original
+
+
+def test_positive_primary_key_enforced(session):
+    with pytest.raises(IntegrityError), session.begin():
+        session.add(
+            User(id=0, username="zero", email="zero@example.com", password_hash="hash")
+        )
+
+
+def test_decision_changes_status_atomically(session, monkeypatch):
+    _, item = seed(session)
+    item_id = item.id
+    decision = DecisionInput(
+        submission_id=item_id,
+        decision="approved",
+        reason="Human context",
+        policy_version="v1",
+    )
+
+    def failed_add(*args, **kwargs):
+        raise RuntimeError("append failed")
+
+    with monkeypatch.context() as context:
+        context.setattr(records.records, "add", failed_add)
+        with pytest.raises(RuntimeError):
+            records.append_decision(session, decision)
+    assert session.get(Submission, item_id).status == "review"
+    session.rollback()
+    records.append_decision(session, decision)
+    assert session.get(Submission, item_id).status == "approved"
+
+
+def test_used_policy_cannot_be_deleted(session):
+    _, item = seed(session)
+    policy = records.create_policy(
+        session,
+        PolicyInput(
+            policy_name="Default",
+            policy_version="v1",
+            category="hate",
+            thresholds={"review": 2, "block": 6},
+        ),
+    )
+    policy_id = policy.id
+    records.append_decision(
+        session,
+        DecisionInput(
+            submission_id=item.id,
+            decision="review",
+            reason="Context",
+            policy_version="v1",
+        ),
+    )
+    with pytest.raises(InvalidOperation):
+        records.delete_policy(session, policy_id)
+
+
+@pytest.mark.parametrize("email", ["a@b..com", ".a@example.com", "a@-bad.com"])
+def test_invalid_email_structure(email):
+    with pytest.raises(ValidationError):
+        UserInput(username="member", email=email, password_hash="hash")
