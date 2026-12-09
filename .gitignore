@@ -1,0 +1,41 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Persistent local data
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+
+# Node and Next.js
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Local verification artifacts
+playwright-report/
+test-results/
+.taste-skill/
+*.log
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+*.swp
