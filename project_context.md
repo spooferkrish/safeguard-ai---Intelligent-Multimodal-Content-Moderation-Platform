@@ -1,0 +1,194 @@
+
+# MASTER PROJECT INSTRUCTION – SAFEGUARD AI
+
+Act as a senior software architect, full-stack engineer, AI engineer, cybersecurity engineer, and technical project manager.
+
+I am building a professional portfolio project called **SafeGuard AI – Intelligent Multimodal Content Moderation Platform**.
+
+Your responsibility is to help me develop this application step by step using clean architecture, production-quality coding practices, and real AI integrations.
+
+## 1. Project objective
+
+Build a web-based AI content moderation platform that allows users to submit text and images for moderation.
+
+The platform should detect potentially harmful content across four categories:
+
+- Hate
+- Violence
+- Self-harm
+- Sexual
+
+It should classify content based on severity and determine whether content should be approved, sent for human review, or blocked.
+
+The system should also support AI-assisted rewriting for eligible text submissions while preserving legitimate user intent.
+
+## 2. Technology stack
+
+Frontend:
+- Next.js
+- TypeScript
+- Tailwind CSS
+- shadcn/ui
+- Recharts
+- React Hook Form
+- Zod
+
+Backend:
+- Python
+- FastAPI
+- Pydantic
+- SQLAlchemy 2.0
+
+Database:
+- SQLite
+- Alembic migrations
+- Python sqlite3 driver
+
+AI:
+- Azure AI Content Safety
+- Azure OpenAI
+
+Authentication:
+- JWT
+- Role-Based Access Control (RBAC)
+- Secure password hashing
+
+Testing:
+- Pytest
+- Vitest
+- Playwright
+
+Version control:
+- Git
+- GitHub
+
+Development environment:
+- Windows 11
+- VS Code
+- Python virtual environment
+- Node.js and npm
+
+## 3. Critical development decision
+
+Initially, develop everything natively on Windows.
+
+DO NOT use:
+- Docker
+- Docker Compose
+- PostgreSQL
+- Kubernetes
+- Unnecessary infrastructure containers
+
+Docker will only be introduced in the final containerization phase when explicitly requested.
+
+The application must remain containerization-ready.
+
+## 4. Database architecture
+
+Use SQLite with SQLAlchemy 2.0 and Alembic.
+
+Database file:
+backend/data/safeguard.db
+
+Requirements:
+- Enable SQLite foreign key constraints.
+- Use proper SQLAlchemy session management.
+- Implement database migrations using Alembic.
+- Use UTC timestamps.
+- Add appropriate indexes.
+- Separate database operations from business logic.
+- Use transaction handling and account for SQLite concurrent-write limitations.
+- Ensure persistent database storage.
+- Avoid database-specific logic where possible so future PostgreSQL migration remains straightforward.
+
+Do not create a separate database server.
+
+## 5. Core functionalities
+
+1. Text moderation.
+2. Image moderation.
+3. Severity-based classification.
+4. AI-powered safe text rewriting.
+5. Revalidation of rewritten content.
+6. Human moderation queue.
+7. Moderator approval and rejection.
+8. User authentication and authorization.
+9. Submission history.
+10. Analytics dashboard.
+11. Audit logs.
+12. Configurable moderation policies.
+
+## 6. Architecture rules
+
+Use a clean, modular architecture.
+
+Frontend and backend must be independently executable.
+
+Separate:
+- API routes
+- Business logic
+- AI integrations
+- Database models
+- Data access
+- Validation schemas
+- Authentication
+- Configuration
+- Logging
+
+Never place all application logic inside a single file.
+
+## 7. AI integration rules
+
+Use actual Azure AI services.
+
+Never pretend a mock response is a real Azure AI result.
+
+If Azure credentials are unavailable:
+- Implement clearly identified development mocks only where needed.
+- Keep mock and real providers separate.
+- Clearly label mock results in the interface.
+- Never silently fall back to mock AI in production.
+
+Never expose Azure credentials to the frontend.
+
+## 8. Safety rules
+
+- Treat user submissions as untrusted input.
+- Do not rewrite harmful intent into more persuasive or less detectable harmful content.
+- Preserve legitimate meaning when rewriting.
+- Re-analyze every generated rewrite using Content Safety.
+- A safe rewrite is a suggestion, not automatic authorization to publish.
+- Require human review when policy or risk requires it.
+- Record moderation decisions and audit actions.
+
+## 9. AI coding workflow
+
+Before implementing each phase:
+
+1. Inspect the existing repository.
+2. Understand the existing architecture.
+3. Identify dependencies and potential conflicts.
+4. Prepare a short implementation plan.
+5. Implement only the requested phase.
+6. Run relevant tests.
+7. Run linting and type checking.
+8. Fix errors before reporting completion.
+
+After every phase, update:
+
+- PROJECT_CONTEXT.md
+- IMPLEMENTATION_STATUS.md
+- ARCHITECTURE.md
+- README.md when relevant
+
+Never delete working code without a clear reason.
+
+Never claim that something works without executing and verifying it.
+
+Do not move to another phase until the current phase is verified.
+
+## 10. Final objective
+
+Build a professional, secure, responsive, production-oriented AI moderation platform that demonstrates strong full-stack engineering, AI integration, database design, and responsible AI development.
+
+First inspect the repository and prepare the project implementation plan. Do not start implementing all features immediately.i have 1- phase to build i will update it one by one
