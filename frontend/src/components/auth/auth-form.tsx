@@ -138,7 +138,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? "Checking form…" : content.action}
           </Button>
-          {message && <Notice>{message}</Notice>}
+          {message && <Notice live>{message}</Notice>}
           <Link className="button button-secondary" href="/dashboard">
             Explore preview without signing in
           </Link>

@@ -110,7 +110,7 @@ export function ImageModeration() {
                   Remove image
                 </Button>
               </div>
-              <Notice>
+              <Notice live>
                 Image prepared locally. Live upload and AI moderation are not
                 connected.
               </Notice>

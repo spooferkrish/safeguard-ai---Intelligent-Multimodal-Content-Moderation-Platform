@@ -113,6 +113,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
       <aside
+        data-sidebar="sidebar"
         className="sidebar glass desktop-sidebar"
         aria-label="Workspace sidebar"
       >
@@ -136,7 +137,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             {!collapsed && (
               <div className="profile-info">
                 <span>{name}</span>
-                <p>Sample administrator</p>
+                <p>Preview account</p>
               </div>
             )}
           </div>

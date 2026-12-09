@@ -92,7 +92,7 @@ export function PreviewBoundary({ children }: { children: React.ReactNode }) {
     <>
       {notice && (
         <div className="workspace-feedback">
-          <Notice>{notice}</Notice>
+          <Notice live>{notice}</Notice>
         </div>
       )}
       {children}

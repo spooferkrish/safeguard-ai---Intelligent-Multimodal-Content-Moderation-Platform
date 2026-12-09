@@ -17,7 +17,7 @@ export function ReviewQueue() {
   const [search, setSearch] = useState("");
   const [type, setType] = useState<"" | "text" | "image">("");
   const [selected, setSelected] = useState<string | null>(null);
-  const [note, setNote] = useState("");
+  const [notes, setNotes] = useState<Record<string, string>>({});
   const [decision, setDecision] = useState<"approved" | "blocked" | null>(null);
   const rows = filterSubmissions(workspace.submissions, {
     search,
@@ -25,6 +25,7 @@ export function ReviewQueue() {
     outcome: "review",
   });
   const item = rows.find((item) => item.id === selected) ?? rows[0];
+  const note = item ? (notes[item.id] ?? "") : "";
   function decide() {
     if (!item || !decision) return;
     act(
@@ -38,7 +39,11 @@ export function ReviewQueue() {
       `Sample ${item.id} marked ${decision}. Dashboard, history and queue updated in this preview only.`,
     );
     setDecision(null);
-    setNote("");
+    setNotes((previous) => {
+      const remaining = { ...previous };
+      delete remaining[item.id];
+      return remaining;
+    });
     setSelected(null);
   }
   return (
@@ -93,7 +98,6 @@ export function ReviewQueue() {
                 aria-pressed={item.id === row.id}
                 onClick={() => {
                   setSelected(row.id);
-                  setNote("");
                 }}
               >
                 <span className="preview-badge">{row.id}</span>
@@ -125,7 +129,12 @@ export function ReviewQueue() {
                 className="textarea"
                 value={note}
                 maxLength={1000}
-                onChange={(event) => setNote(event.target.value)}
+                onChange={(event) =>
+                  setNotes((previous) => ({
+                    ...previous,
+                    [item.id]: event.target.value,
+                  }))
+                }
                 placeholder="Record the context for this sample decision…"
               />
             </div>

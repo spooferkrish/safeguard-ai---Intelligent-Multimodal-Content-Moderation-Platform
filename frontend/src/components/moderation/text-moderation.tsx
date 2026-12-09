@@ -35,7 +35,7 @@ export function TextModeration() {
   });
   const content = useWatch({ control, name: "content" });
   const chosen = scenarios.find((item) => item.id === selected);
-  function useScenario(id: string) {
+  function selectScenario(id: string) {
     const item = scenarios.find((item) => item.id === id);
     if (!item) return;
     setSelected(id);
@@ -100,7 +100,7 @@ export function TextModeration() {
               </Button>
               <Button type="submit">Prepare text</Button>
             </div>
-            {message && <Notice>{message}</Notice>}
+            {message && <Notice live>{message}</Notice>}
           </form>
         </section>
         <aside className="glass panel stack">
@@ -119,7 +119,7 @@ export function TextModeration() {
                   className="scenario-option"
                   type="button"
                   aria-pressed={selected === item.id}
-                  onClick={() => useScenario(item.id)}
+                  onClick={() => selectScenario(item.id)}
                 >
                   <span>{item.title}</span>
                   <OutcomeBadge outcome={item.outcome} />

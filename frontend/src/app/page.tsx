@@ -1,4 +1,4 @@
-import { ClipboardCheck, FileText, SplitSquareHorizontal } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 import {
@@ -39,15 +39,14 @@ export default function Home() {
     <PublicFrame>
       <section className="landing-hero">
         <div className="hero-copy reveal">
-          <span className="preview-badge">An interactive product preview</span>
           <h1>
             Review content.
             <br />
             Keep context.
           </h1>
           <p>
-            A considered space for text, images, safer alternatives, and the
-            people making the final call.
+            An interactive preview for text and image moderation, safer
+            alternatives, and the people making the final call.
           </p>
           <div className="hero-actions">
             <Link className="button button-primary" href="/dashboard">
@@ -73,7 +72,14 @@ export default function Home() {
         </div>
         <div className="product-grid">
           <article className="product-card glass">
-            <FileText size={22} aria-hidden="true" />
+            <Image
+              className="product-shot"
+              src="/preview/screens/text.jpg"
+              alt="SafeGuard sample text preparation workspace"
+              width={1440}
+              height={900}
+              sizes="(max-width: 900px) 90vw, 30vw"
+            />
             <h3>Start with the original</h3>
             <p>
               Prepare text or an image, keep its context, and explore clearly
@@ -84,7 +90,14 @@ export default function Home() {
             </Link>
           </article>
           <article className="product-card glass">
-            <SplitSquareHorizontal size={22} aria-hidden="true" />
+            <Image
+              className="product-shot"
+              src="/preview/screens/rewrite.jpg"
+              alt="Original sample and calmer alternative side by side"
+              width={1440}
+              height={900}
+              sizes="(max-width: 900px) 90vw, 30vw"
+            />
             <h3>Compare with care</h3>
             <p>
               Read a sample alternative alongside its original and severity
@@ -95,7 +108,14 @@ export default function Home() {
             </Link>
           </article>
           <article className="product-card glass">
-            <ClipboardCheck size={22} aria-hidden="true" />
+            <Image
+              className="product-shot"
+              src="/preview/screens/review.jpg"
+              alt="Sample review queue with contextual human decisions"
+              width={1440}
+              height={900}
+              sizes="(max-width: 900px) 90vw, 30vw"
+            />
             <h3>Make room for judgment</h3>
             <p>
               Inspect a sample review queue and see temporary decisions

@@ -2,20 +2,25 @@
 
 import { useSyncExternalStore } from "react";
 
-let memoryPreference = false;
+let memoryPreference: boolean | null = null;
 function read() {
+  if (memoryPreference !== null) return memoryPreference;
   try {
     return localStorage.getItem("safeguard-sidebar") === "collapsed";
   } catch {
-    return memoryPreference;
+    return false;
   }
 }
 function subscribe(callback: () => void) {
-  window.addEventListener("storage", callback);
-  window.addEventListener("safeguard-sidebar-change", callback);
+  function changed(event: Event) {
+    if (event.type === "storage") memoryPreference = null;
+    callback();
+  }
+  window.addEventListener("storage", changed);
+  window.addEventListener("safeguard-sidebar-change", changed);
   return () => {
-    window.removeEventListener("storage", callback);
-    window.removeEventListener("safeguard-sidebar-change", callback);
+    window.removeEventListener("storage", changed);
+    window.removeEventListener("safeguard-sidebar-change", changed);
   };
 }
 export function useSidebarPreference() {
@@ -28,7 +33,7 @@ export function useSidebarPreference() {
         memoryPreference ? "collapsed" : "expanded",
       );
     } catch {
-      /* Keep navigation usable when storage is blocked. */
+      /* The current tab keeps its preference when storage is blocked. */
     }
     window.dispatchEvent(new Event("safeguard-sidebar-change"));
   }

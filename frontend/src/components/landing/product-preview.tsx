@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, FileText, Image as ImageIcon, ShieldCheck } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -115,6 +116,7 @@ export function WorkflowPreview() {
   const [selected, setSelected] = useState(0);
   const stage = stages[selected];
   const Icon = stage.icon;
+  const screenshot = ["result", "result", "rewrite", "review"][selected];
   return (
     <div className="stack">
       <div className="workflow-stage">
@@ -124,6 +126,14 @@ export function WorkflowPreview() {
         </div>
         <div className="glass panel stack" data-ui>
           <span className="preview-badge">Sample workflow</span>
+          <Image
+            className="product-shot workflow-shot"
+            src={`/preview/screens/${screenshot}.jpg`}
+            alt={`SafeGuard preview: ${stage.title.toLowerCase()}`}
+            width={1440}
+            height={900}
+            sizes="(max-width: 900px) 90vw, 50vw"
+          />
           <div className="row">
             <Icon size={18} />
             <h3>{stage.content}</h3>

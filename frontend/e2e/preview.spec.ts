@@ -286,6 +286,9 @@ test("review decisions reconcile dashboard history and result notes", async ({
   await expect(page.getByLabel("Review note", { exact: false })).toHaveValue(
     "",
   );
+  await page
+    .getByLabel("Review note", { exact: false })
+    .fill("Draft for the image only.");
   await page.getByLabel("Content type", { exact: true }).selectOption("");
   await expect(page.getByLabel("Review note", { exact: false })).toHaveValue(
     "Context checked in the sample review.",
@@ -294,6 +297,10 @@ test("review decisions reconcile dashboard history and result notes", async ({
     .getByRole("button", { name: "Approve sample", exact: true })
     .click();
   await page.getByRole("button", { name: "Confirm sample approval" }).click();
+  await page.getByLabel("Content type", { exact: true }).selectOption("image");
+  await expect(page.getByLabel("Review note", { exact: false })).toHaveValue(
+    "Draft for the image only.",
+  );
   await navigate(page, "Dashboard");
   await expect(metric(page, "Total submissions")).toHaveText("12");
   await expect(metric(page, "Approved content")).toHaveText("7");

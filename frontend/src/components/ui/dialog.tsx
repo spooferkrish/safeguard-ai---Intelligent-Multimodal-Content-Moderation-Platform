@@ -2,6 +2,7 @@
 
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
+import { useRef } from "react";
 
 export function Dialog({
   open,
@@ -16,11 +17,36 @@ export function Dialog({
   description: string;
   children: React.ReactNode;
 }) {
+  const content = useRef<HTMLDivElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="dialog-overlay" />
-        <DialogPrimitive.Content className="dialog-content glass">
+        <DialogPrimitive.Content
+          ref={content}
+          className="dialog-content glass"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            returnFocus.current =
+              document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null;
+            const target =
+              content.current?.querySelector<HTMLElement>(
+                'form input:not([type="hidden"]), form select, form textarea',
+              ) ??
+              content.current?.querySelector<HTMLElement>("button, a[href]");
+            target?.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            (returnFocus.current?.isConnected
+              ? returnFocus.current
+              : document.getElementById("main-content")
+            )?.focus();
+          }}
+        >
           <div className="section-heading">
             <div>
               <DialogPrimitive.Title className="section-title">

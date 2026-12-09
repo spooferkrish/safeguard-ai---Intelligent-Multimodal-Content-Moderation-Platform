@@ -51,14 +51,16 @@ export function LoadingState() {
 export function Notice({
   children,
   error = false,
+  live = false,
 }: {
   children: React.ReactNode;
   error?: boolean;
+  live?: boolean;
 }) {
   return (
     <p
       className={`notice ${error ? "notice-error" : ""}`}
-      role={error ? "alert" : "status"}
+      role={error ? "alert" : live ? "status" : undefined}
     >
       {children}
     </p>

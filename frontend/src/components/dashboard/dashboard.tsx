@@ -22,7 +22,7 @@ export function Dashboard() {
           Prepare text
         </Link>
       </PageHeading>
-      <div className="stack">
+      <div className="stack dashboard-stack">
         <section className="overview-lead glass">
           <div>
             <h2>Keep the next decision clear.</h2>
@@ -45,7 +45,7 @@ export function Dashboard() {
           </div>
         </section>
         <SubmissionMetrics submissions={workspace.submissions} />
-        <div className="two-column">
+        <div className="two-column dashboard-charts">
           <section className="glass panel">
             <div className="section-heading">
               <div>
