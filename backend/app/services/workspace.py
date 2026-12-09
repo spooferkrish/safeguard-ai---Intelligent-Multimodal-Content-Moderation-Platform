@@ -1,0 +1,43 @@
+"""Read orchestration returns explicit public DTOs."""
+
+from sqlalchemy.orm import Session
+
+from app.models import Submission
+from app.repositories import workspace
+from app.schemas.workspace import DecisionRead, Filters, HistoryRead, Page, ResultRead, ReviewRead, RewriteRead, SubmissionDetail, SubmissionSummary
+from app.services.records import MissingRecord
+
+
+def list_submissions(session: Session, filters: Filters, *, reviews: bool = False) -> Page[SubmissionSummary]:
+    rows, total = workspace.submissions(session, filters, reviews=reviews)
+    return Page(items=[SubmissionSummary.model_validate(row) for row in rows],
+                total=total, limit=filters.limit, offset=filters.offset)
+
+
+def public_detail(row: Submission) -> SubmissionDetail:
+    def order(record: ResultRead | DecisionRead | RewriteRead | ReviewRead) -> tuple[object, int]:
+        return record.created_at, record.id
+
+    return SubmissionDetail(
+        **SubmissionSummary.model_validate(row).model_dump(),
+        original_text=row.original_text, image_available=row.image_path is not None,
+        results=sorted([ResultRead.model_validate(item) for item in row.results], key=order),
+        decisions=sorted([DecisionRead.model_validate(item) for item in row.decisions], key=order),
+        rewrites=sorted([RewriteRead.model_validate(item) for item in row.rewrites], key=order),
+        review_actions=sorted([ReviewRead.model_validate(item) for item in row.review_actions], key=order),
+    )
+
+
+def get_submission(session: Session, record_id: int, *, reviews: bool = False) -> SubmissionDetail:
+    row = workspace.detail(session, record_id, reviews=reviews)
+    if row is None:
+        raise MissingRecord("Review not found" if reviews else "Submission not found")
+    return public_detail(row)
+
+
+def list_history(session: Session, filters: Filters) -> Page[HistoryRead]:
+    rows, total = workspace.history(session, filters)
+    return Page(items=[HistoryRead(
+        **DecisionRead.model_validate(row).model_dump(),
+        submission=SubmissionSummary.model_validate(row.submission)
+    ) for row in rows], total=total, limit=filters.limit, offset=filters.offset)
