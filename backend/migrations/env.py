@@ -2,15 +2,15 @@
 
 from alembic import context
 
+from app import models
 from app.core.config import Settings
 from app.core.logging import configure_logging
-from app.database.base import Base
 from app.database.session import create_database_engine
 
 config = context.config
 settings = config.attributes.get("settings") or Settings()
 configure_logging(settings.log_level)
-target_metadata = Base.metadata
+target_metadata = models.User.metadata
 
 
 def run_migrations_offline() -> None:
