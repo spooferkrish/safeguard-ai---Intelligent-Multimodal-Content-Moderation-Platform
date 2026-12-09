@@ -1,5 +1,6 @@
 "use client";
 
+import { History, SplitSquareHorizontal } from "lucide-react";
 import Link from "next/link";
 
 import {
@@ -21,15 +22,12 @@ export function ModerationResult({ id }: { id: string }) {
   if (!item) return <MissingSubmission />;
   return (
     <>
-      <PageHeading
-        title="Moderation result"
-        description="Original content and illustrative evidence, kept together."
-      >
+      <PageHeading title="Moderation result">
         <Link className="button button-secondary" href="/history">
-          Back to history
+          <History size={16} aria-hidden="true" /> Back to history
         </Link>
       </PageHeading>
-      <div className="two-column">
+      <div className="two-column canvas-columns result-work">
         <section className="glass panel">
           <SubmissionEvidence item={item} />
         </section>
@@ -47,7 +45,8 @@ export function ModerationResult({ id }: { id: string }) {
                   className="button button-primary"
                   href={`/submissions/${item.id}/rewrite`}
                 >
-                  Compare sample rewrite
+                  <SplitSquareHorizontal size={16} aria-hidden="true" /> Compare
+                  sample rewrite
                 </Link>
               </>
             ) : (

@@ -1,9 +1,13 @@
+"use client";
+
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 export function PublicFrame({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   return (
     <div className="public-container">
       <a className="skip-link" href="#main-content">
@@ -25,7 +29,9 @@ export function PublicFrame({ children }: { children: React.ReactNode }) {
         </nav>
       </header>
       <main id="main-content" tabIndex={-1}>
-        {children}
+        <div key={pathname} className="route-arrival">
+          {children}
+        </div>
       </main>
       <footer className="public-footer">
         <span>SafeGuard AI. Content decisions, with context.</span>

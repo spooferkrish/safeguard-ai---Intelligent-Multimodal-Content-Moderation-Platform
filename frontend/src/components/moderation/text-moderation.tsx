@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -44,11 +45,8 @@ export function TextModeration() {
   }
   return (
     <>
-      <PageHeading
-        title="Text moderation"
-        description="Prepare a message with its context, then explore a clearly labelled sample result."
-      />
-      <div className="two-column">
+      <PageHeading title="Text moderation" />
+      <div className="two-column canvas-columns text-work">
         <section className="glass panel">
           <div className="section-heading">
             <h2 className="section-title">Start with your text</h2>
@@ -121,7 +119,10 @@ export function TextModeration() {
                   aria-pressed={selected === item.id}
                   onClick={() => selectScenario(item.id)}
                 >
-                  <span>{item.title}</span>
+                  <span>
+                    {item.title}
+                    <small>{item.id} · text</small>
+                  </span>
                   <OutcomeBadge outcome={item.outcome} />
                 </button>
               ))}
@@ -138,10 +139,12 @@ export function TextModeration() {
           </Notice>
           {chosen && (
             <Link
+              aria-label="View selected sample result"
               className="button button-secondary"
               href={`/submissions/${chosen.id}`}
             >
-              View selected sample result
+              <ArrowUpRight size={16} aria-hidden="true" /> View selected sample
+              result <small>{chosen.id}</small>
             </Link>
           )}
         </aside>

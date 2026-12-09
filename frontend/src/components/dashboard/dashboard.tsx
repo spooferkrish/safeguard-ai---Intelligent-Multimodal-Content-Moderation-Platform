@@ -1,5 +1,12 @@
 "use client";
 
+import {
+  PencilLine,
+  ChevronRight,
+  FileText,
+  ImageIcon,
+  Inbox,
+} from "lucide-react";
 import Link from "next/link";
 
 import { CategoryChart, TrendChart } from "@/components/analytics/charts";
@@ -7,44 +14,98 @@ import { ActivityFeed } from "@/components/dashboard/activity";
 import { SubmissionMetrics } from "@/components/dashboard/metrics";
 import { useWorkspace } from "@/components/preview/provider";
 import { PageHeading } from "@/components/workspace/page-heading";
-import { submissionTotals } from "@/lib/preview/selectors";
+import { displayDate, submissionTotals } from "@/lib/preview/selectors";
 
 export function Dashboard() {
   const { workspace } = useWorkspace();
   const totals = submissionTotals(workspace.submissions);
   return (
     <>
-      <PageHeading
-        title="Dashboard"
-        description="A sample week of content decisions, and the context behind them."
-      >
+      <PageHeading title="Dashboard">
         <Link href="/moderation/text" className="button button-primary">
-          Prepare text
+          <PencilLine size={16} aria-hidden="true" /> Prepare text
         </Link>
       </PageHeading>
       <div className="stack dashboard-stack">
-        <section className="overview-lead glass">
-          <div>
-            <h2>Keep the next decision clear.</h2>
-            <p>
-              Explore the sample categories, compare a calmer alternative, or
-              take a closer look at a pending review.
-            </p>
-            <div className="row wrap">
-              <Link className="button button-secondary" href="/review-queue">
-                Open review queue
-              </Link>
-              <Link className="text-link" href="/moderation/image">
-                Prepare an image
-              </Link>
+        <div className="review-overview">
+          <section className="overview-lead glass">
+            <div>
+              <h2>Pending human reviews</h2>
+              <p>
+                Sample submissions flagged for a person between{" "}
+                {displayDate(workspace.period.start)} and{" "}
+                {displayDate(workspace.period.end)}.
+              </p>
+              <div className="row wrap">
+                <Link className="button button-secondary" href="/review-queue">
+                  <Inbox size={16} /> Open review queue
+                </Link>
+                <Link className="button image-action" href="/moderation/image">
+                  <ImageIcon size={16} /> Prepare an image
+                </Link>
+              </div>
             </div>
-          </div>
-          <div className="pending-summary">
-            <strong className="number">{totals.review}</strong>
-            <span className="muted small">sample items need a person</span>
-          </div>
-        </section>
-        <SubmissionMetrics submissions={workspace.submissions} />
+            <div className="review-ring">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="53"
+                  fill="none"
+                  stroke="currentColor"
+                  opacity=".22"
+                  strokeWidth="7"
+                />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="53"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeWidth="7"
+                  pathLength="100"
+                  strokeDasharray={`${totals.total ? (100 * totals.review) / totals.total : 0} 100`}
+                  transform="rotate(-90 60 60)"
+                />
+              </svg>
+              <strong>{totals.review}</strong>
+              <small>of {totals.total} submissions</small>
+            </div>
+          </section>
+          <aside className="glass panel awaiting">
+            <h2 className="section-title">Awaiting a decision</h2>
+            <p className="small muted">Opens the sample result</p>
+            {workspace.submissions
+              .filter((item) => item.outcome === "review")
+              .slice(0, 3)
+              .map((item) => (
+                <Link
+                  className="pending-row"
+                  href={`/submissions/${item.id}`}
+                  key={item.id}
+                >
+                  {item.type === "image" ? (
+                    <ImageIcon size={16} />
+                  ) : (
+                    <FileText size={16} />
+                  )}
+                  <span>
+                    {item.title}
+                    <small>
+                      {item.id} · {item.type}
+                    </small>
+                  </span>
+                  <ChevronRight size={16} />
+                </Link>
+              ))}
+            {totals.review === 0 && <p>No samples are waiting for review.</p>}
+          </aside>
+        </div>
+        <SubmissionMetrics
+          submissions={workspace.submissions}
+          period={workspace.period}
+        />
         <div className="two-column dashboard-charts">
           <section className="glass panel">
             <div className="section-heading">
@@ -58,7 +119,14 @@ export function Dashboard() {
                 View analytics
               </Link>
             </div>
+            <div className="trend-key">
+              {["Approved", "Review", "Blocked"].map((label) => (
+                <span key={label}>{label}</span>
+              ))}
+            </div>
             <TrendChart
+              grouped
+              breakdown
               submissions={workspace.submissions}
               start={workspace.period.start}
               end={workspace.period.end}
@@ -82,7 +150,10 @@ export function Dashboard() {
               View history
             </Link>
           </div>
-          <ActivityFeed activities={workspace.activities} />
+          <ActivityFeed
+            submissions={workspace.submissions}
+            activities={workspace.activities}
+          />
         </section>
       </div>
     </>

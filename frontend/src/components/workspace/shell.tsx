@@ -3,6 +3,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import {
   Activity,
+  RotateCcw,
   BarChart3,
   ClipboardList,
   FileText,
@@ -102,6 +103,7 @@ function Navigation({
 }
 
 export function WorkspaceShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const { workspace, reload } = usePreview();
   const { collapsed, toggle } = useSidebarPreference();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -190,9 +192,15 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               Sample data. No live AI or authentication. Changes last until
               reset or refresh.
             </span>
-            <button onClick={() => setResetOpen(true)}>Reset preview</button>
+            <button onClick={() => setResetOpen(true)}>
+              <RotateCcw size={14} aria-hidden="true" /> Reset preview
+            </button>
           </div>
-          <PreviewBoundary>{children}</PreviewBoundary>
+          <PreviewBoundary>
+            <div key={pathname} className="route-arrival">
+              {children}
+            </div>
+          </PreviewBoundary>
         </main>
       </div>
       <Dialog

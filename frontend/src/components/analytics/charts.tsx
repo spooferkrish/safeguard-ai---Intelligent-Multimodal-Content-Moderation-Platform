@@ -20,11 +20,13 @@ export function TrendChart({
   start,
   end,
   breakdown = false,
+  grouped = false,
 }: {
   submissions: Submission[];
   start: string;
   end: string;
   breakdown?: boolean;
+  grouped?: boolean;
 }) {
   const data = moderationTrend(submissions, start, end);
   if (!data.length)
@@ -84,21 +86,24 @@ export function TrendChart({
               <Bar
                 dataKey="approved"
                 name="Approved"
-                stackId="outcome"
+                stackId={grouped ? undefined : "outcome"}
+                radius={grouped ? [4, 4, 0, 0] : 0}
                 fill="var(--positive)"
                 isAnimationActive={false}
               />
               <Bar
                 dataKey="review"
                 name="Needs review"
-                stackId="outcome"
+                stackId={grouped ? undefined : "outcome"}
+                radius={grouped ? [4, 4, 0, 0] : 0}
                 fill="var(--warning)"
                 isAnimationActive={false}
               />
               <Bar
                 dataKey="blocked"
                 name="Blocked"
-                stackId="outcome"
+                stackId={grouped ? undefined : "outcome"}
+                radius={grouped ? [4, 4, 0, 0] : 0}
                 fill="var(--negative)"
                 isAnimationActive={false}
               />
