@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 
+import "@fontsource-variable/geist";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SafeGuard AI",
-  description: "Intelligent Multimodal Content Moderation Platform",
+  title: "System status | SafeGuard AI",
+  description: "Service availability for SafeGuard AI.",
 };
 
 export default function RootLayout({
