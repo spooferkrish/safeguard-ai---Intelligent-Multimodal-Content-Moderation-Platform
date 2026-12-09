@@ -12,8 +12,8 @@ export class ApiError extends Error {
   }
 }
 
-export async function fetchApi<T>(
-  path: string,
+export async function fetchJson<T>(
+  url: string,
   schema: z.ZodType<T>,
   signal?: AbortSignal,
 ): Promise<T> {
@@ -21,7 +21,7 @@ export async function fetchApi<T>(
   const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
 
   try {
-    const response = await fetch(`${apiBaseUrl}${path}`, {
+    const response = await fetch(url, {
       cache: "no-store",
       credentials: "omit",
       signal: requestSignal,
@@ -49,4 +49,12 @@ export async function fetchApi<T>(
     if (error instanceof ApiError) throw error;
     throw new ApiError("Could not connect to the service.");
   }
+}
+
+export function fetchApi<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  signal?: AbortSignal,
+): Promise<T> {
+  return fetchJson(apiBaseUrl + path, schema, signal);
 }
