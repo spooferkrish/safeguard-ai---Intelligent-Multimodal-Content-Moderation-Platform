@@ -2,9 +2,11 @@
 
 Intelligent Multimodal Content Moderation Platform.
 
-Phase 2 provides the complete responsive frontend preview: landing and account forms, moderation preparation, sample results and rewrites, review queue, history, analytics, users, policies and settings. The native Windows Phase 1 backend, persistent SQLite and migrations remain intact.
+Phase 3 adds eight persistent business tables, typed read APIs, repositories/services and migrations. The database starts empty. See [database schema and migration instructions](docs/database-schema.md) and [Phase 3 verification](docs/phase-3-verification.md).
 
-This is a clearly labelled sample workspace. Real authentication, AI moderation, uploads, email delivery and business persistence belong to later phases.
+Phase 2 provides the complete responsive frontend preview: landing and account forms, moderation preparation, sample results and rewrites, review queue, history, analytics, users, policies and settings. The native Windows Phase 1 backend, persistent SQLite and migration baseline are extended by Phase 3.
+
+This is a clearly labelled sample workspace. Real authentication, AI moderation, uploads, email delivery and frontend database integration belong to later phases.
 
 ## Prerequisites
 
@@ -145,6 +147,14 @@ npm.cmd run test:e2e
 Playwright uses installed Microsoft Edge, so no browser download is needed. The 37 tests cover preview workflows and invariants, forms, local file validation, loading/error/empty states, keyboard dialogs, light/dark themes and layouts at 1440/768/390px. The preserved status tests perform read-only health requests; outage scenarios intercept requests inside the test browser. Failure traces are written to ignored `frontend/test-results/`.
 
 See [Phase 2 verification](docs/phase-2-verification.md) for executed checks, screenshot locations and limitations.
+
+## Phase 3 read APIs
+
+The backend provides database-backed GET endpoints at /api/v1/submissions, /api/v1/submissions/{record_id}, /api/v1/moderation/history, /api/v1/analytics/overview, /api/v1/reviews and /api/v1/reviews/{record_id}. Lists use limit/offset pagination. Reviews identify pending submissions by submission ID. Swagger documents parameters and response schemas.
+
+The local database starts empty. The frontend sample workspace continues independently. Authentication, public write APIs, Azure integrations and frontend API integration await their respective phases. Run the backend on 127.0.0.1 for local development.
+
+Before upgrading an existing database, stop the backend and follow the [backup and migration runbook](docs/database-schema.md).
 
 ## Windows troubleshooting
 

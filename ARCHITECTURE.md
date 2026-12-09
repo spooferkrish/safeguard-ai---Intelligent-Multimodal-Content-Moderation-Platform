@@ -1,6 +1,6 @@
 # Architecture
 
-SafeGuard AI has two independently executable applications. Phase 1 establishes persistent SQLite and live service connectivity. Phase 2 adds a complete frontend preview with one validated sample workspace; real authentication, moderation and AI-provider behavior remain future work.
+SafeGuard AI has two independently executable applications. Phase 1 establishes persistent SQLite and live service connectivity. Phase 2 adds a complete frontend preview with one validated sample workspace; Phase 3 adds business persistence and read APIs. Authentication and AI-provider behavior await their phases.
 
 ## Request flow
 
@@ -20,20 +20,29 @@ The check hook owns UI state. A failed readiness request with HTTP 503 indicates
 
 ## Ownership
 
-| Layer                                                        | Responsibility                                                                             |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| Frontend `app`                                               | App Router pages, route groups, metadata and global themes                                 |
-| Frontend `components`                                        | Feature screens, shared controls, accessible Radix dialogs and preview context             |
-| Frontend `hooks`                                             | Connection lifecycle, cancellable local image reading and sidebar preference               |
-| Frontend `services`                                          | HTTP requests, timeout handling, sanitized errors                                          |
-| Frontend `lib` and `types`                                   | Runtime schemas, inferred contracts, form validation, sample reducer and derived selectors |
-| Backend `api/v1` and `schemas`                               | HTTP routes and public response contracts                                                  |
-| Backend `core`                                               | Validated settings and structured logging                                                  |
-| Backend `database`                                           | Engine construction, session lifecycle, shared model metadata                              |
-| Backend `models`, `repositories`, `services`, `integrations` | Reserved packages; implementations arrive with their features                              |
-| Backend `migrations`                                         | Explicit schema version history                                                            |
+| Layer                                        | Responsibility                                                                             |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Frontend `app`                               | App Router pages, route groups, metadata and global themes                                 |
+| Frontend `components`                        | Feature screens, shared controls, accessible Radix dialogs and preview context             |
+| Frontend `hooks`                             | Connection lifecycle, cancellable local image reading and sidebar preference               |
+| Frontend `services`                          | HTTP requests, timeout handling, sanitized errors                                          |
+| Frontend `lib` and `types`                   | Runtime schemas, inferred contracts, form validation, sample reducer and derived selectors |
+| Backend `api/v1` and `schemas`               | HTTP routes and public response contracts                                                  |
+| Backend `core`                               | Validated settings and structured logging                                                  |
+| Backend `database`                           | Engine construction, session lifecycle, shared model metadata                              |
+| Backend `models`, `repositories`, `services` | Business entities, database access and transactional operations                            |
+| Backend `integrations`                       | Reserved for real provider integrations                                                    |
+| Backend `migrations`                         | Explicit schema version history                                                            |
 
-There are no frontend proxy API routes, AI-provider interfaces, background jobs or persisted business entities. The React preview provider owns browser-memory state; it is not an authentication provider.
+The backend persists Phase 3 business entities and exposes read-only workspace APIs. There are no frontend proxy API routes, AI-provider interfaces or background jobs. The React preview provider owns browser-memory state; it is not an authentication provider.
+
+## Phase 3 persistence and reads
+
+The model registry supplies complete metadata to Alembic. API routes call services, repositories own SQL, and internal write services own explicit short transactions. Read services construct explicit Pydantic DTOs. Phase 3 exposes database-backed submissions, decision history, latest-result analytics and pending review APIs. The frontend preview continues independently.
+
+Users and submissions have mutable CRUD services. Policies support immutable version content and activation changes. Evidence, decisions, rewrites, review actions and audits have append/read operations. Appending a decision updates submission status atomically. Audit insertion is explicit, awaiting workflow integration.
+
+Foreign keys restrict deletion of referenced rows. UTC-aware timestamps round-trip through a portable shared type. The eight entity tables, constraints, indexes, enums and API contracts are documented in [the database schema](docs/database-schema.md). Migration 20261210_0002 extends the baseline.
 
 ## Database invariants
 
@@ -43,8 +52,8 @@ There are no frontend proxy API routes, AI-provider interfaces, background jobs 
 - Request-scoped sessions close reliably, rolling back uncommitted work. Future writes must use explicit transaction boundaries.
 - A five-second SQLite lock timeout bounds waiting; use one worker and short write transactions.
 - Alembic and the application share settings and engine construction. Startup never calls `create_all` or runs migrations.
-- The initial revision contains no business DDL; Alembic owns its version table. Readiness runs `SELECT 1` and does not assert migration currency.
-- No timestamp columns or indexes exist yet. Future business models must use UTC timestamps and indexes chosen for their queries.
+- The initial revision contains no business DDL; revision 20261210_0002 creates eight business tables. Alembic owns its version table. Readiness runs `SELECT 1` and does not assert migration currency.
+- Business timestamp columns use UTC; indexes cover submission/status/owner dates, artifact history and audit entities.
 - Database files and local environment files stay outside Git.
 
 ## API and operational boundaries

@@ -209,7 +209,7 @@ Phase 1 is implemented and verified on native Windows 11 (2026-12-09).
 Moderation, authentication, Azure providers, business entities, and other future-phase functionality are not implemented. The original master instructions above continue to govern subsequent phases.
 
 
-## Current implementation - Phase 2
+## Historical implementation - Phase 2
 
 Phase 2 frontend UI/UX is implemented and verified on native Windows 11 (**2026-12-10, Asia/Colombo**). The original master instructions above still govern subsequent phases.
 
@@ -226,3 +226,21 @@ Phase 2 frontend UI/UX is implemented and verified on native Windows 11 (**2026-
 - README.md contains Windows run commands and the route map; ARCHITECTURE.md describes ownership/invariants; IMPLEMENTATION_STATUS.md and docs/phase-2-verification.md record completion and limits.
 
 Real authentication/RBAC, Azure moderation and rewriting, uploads, business persistence, policy enforcement, moderation audit records and deployment await their requested phases. The sample workspace must not be treated as a live moderation service.
+
+
+## Current implementation - Phase 3
+
+Phase 3 is implemented and verified on native Windows, 2026-12-10 (Asia/Colombo). The original master instructions continue to govern subsequent phases.
+
+- Eight business entities now persist in SQLite through SQLAlchemy models, constraints, relationships and indexes.
+- Alembic revision 20261210_0002 extends the Phase 1 baseline. Startup still opens connections without altering the schema.
+- Internal typed writes use repositories and service-owned transactions. Results, decisions, rewrites, reviews and audit records are appended. Decision/status changes are atomic.
+- UTC timestamp adaptation is centralized. Identity normalization and input validation are enforced alongside database constraints.
+- Database-backed read endpoints provide submissions/detail, moderation history, analytics and pending reviews/detail. Health/readiness contracts are preserved.
+- Stable pagination, inclusive UTC date filters, explicit DTO redaction and sanitized database failures are implemented.
+- The database starts empty. The Phase 2 frontend remains a sample workspace by the approved Phase 3 scope.
+- A verified local SQLite backup was created before migration. Tests use temporary databases.
+- Verification passed 109 backend tests, 9 frontend service-status browser tests, Ruff lint/format, strict mypy, pip check, Alembic check and live HTTP checks.
+- docs/database-schema.md documents the schema, API contracts, internal services and Windows backup/migration steps. docs/phase-3-verification.md records evidence.
+
+Authentication/RBAC, real Azure calls, uploads, workflow write APIs and frontend database integration await their respective phases. The read APIs are intended for local development until access control is implemented. No Docker or PostgreSQL was introduced.
