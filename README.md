@@ -2,7 +2,9 @@
 
 Intelligent Multimodal Content Moderation Platform.
 
-Phase 1 provides a native Windows foundation: a Next.js connection status page, a versioned FastAPI backend, persistent SQLite, Alembic migrations, and automated verification. Moderation, authentication, and Azure integrations belong to later phases.
+Phase 2 provides the complete responsive frontend preview: landing and account forms, moderation preparation, sample results and rewrites, review queue, history, analytics, users, policies and settings. The native Windows Phase 1 backend, persistent SQLite and migrations remain intact.
+
+This is a clearly labelled sample workspace. Real authentication, AI moderation, uploads, email delivery and business persistence belong to later phases.
 
 ## Prerequisites
 
@@ -47,7 +49,7 @@ if (-not (Test-Path -LiteralPath .env.local)) {
 npm.cmd run dev -- --hostname 127.0.0.1 --port 3000
 ```
 
-Open [SafeGuard AI](http://127.0.0.1:3000). It checks backend and database availability on load and when you select **Retry checks**. Stopping the backend keeps the page usable and shows the database as unverified.
+Open [SafeGuard AI](http://127.0.0.1:3000) and select **Explore preview**. The frontend preview works independently of the backend. [Service status](http://127.0.0.1:3000/status) checks actual backend/database availability on load and with **Retry checks**; stopping the backend keeps that page usable and reports the database as unverified.
 
 ### Production-mode frontend verification
 
@@ -59,7 +61,29 @@ npm.cmd run build
 npm.cmd run start -- --hostname 127.0.0.1 --port 3000
 ```
 
-This verifies a production build locally; Phase 1 does not configure public hosting or authentication.
+This verifies a production build locally; public hosting and real authentication are not configured.
+
+## Explore Phase 2
+
+| Page                          | Route                                                  |
+| ----------------------------- | ------------------------------------------------------ |
+| Landing                       | `/`                                                    |
+| Login, registration, recovery | `/login`, `/register`, `/forgot-password`              |
+| Dashboard                     | `/dashboard`                                           |
+| Text and image preparation    | `/moderation/text`, `/moderation/image`                |
+| Sample result and rewrite     | `/submissions/SG-1002`, `/submissions/SG-1002/rewrite` |
+| Human review                  | `/review-queue`                                        |
+| History and analytics         | `/history`, `/analytics`                               |
+| User management               | `/users`                                               |
+| Moderation policies           | `/policies`                                            |
+| Profile and appearance        | `/settings`                                            |
+| Real service connectivity     | `/status`                                              |
+
+Try a sample text scenario, inspect its result and compare the alternative. Accepting a suggestion does not approve the original. Approve a pending sample in the review queue to see dashboard/history counts change together.
+
+Custom text (up to 5,000 Unicode code points) and PNG/JPEG files (up to 5 MiB) stay in the browser. Image progress reflects local file reading; nothing is uploaded or analyzed. Auth forms validate fictional details, then explain that no session/account/email was created.
+
+User, profile, policy, rewrite and review edits are temporary. They survive navigation within the workspace, then reset on refresh, leaving the workspace, or **Reset preview**. Only theme/sidebar preferences are stored locally. Preview roles do not restrict access. Policy changes do not reclassify sample submissions.
 
 ## Configuration
 
@@ -118,7 +142,9 @@ With the backend and production-mode frontend running on the default ports:
 npm.cmd run test:e2e
 ```
 
-Playwright uses installed Microsoft Edge, so no browser download is needed. Its live test performs read-only health requests; outage scenarios intercept requests inside the test browser. It covers connection success, outage/retry recovery, database failure, loading, keyboard operation, three viewport widths, and a JavaScript-disabled fallback. Failure traces are written to ignored `frontend/test-results/`.
+Playwright uses installed Microsoft Edge, so no browser download is needed. The 37 tests cover preview workflows and invariants, forms, local file validation, loading/error/empty states, keyboard dialogs, light/dark themes and layouts at 1440/768/390px. The preserved status tests perform read-only health requests; outage scenarios intercept requests inside the test browser. Failure traces are written to ignored `frontend/test-results/`.
+
+See [Phase 2 verification](docs/phase-2-verification.md) for executed checks, screenshot locations and limitations.
 
 ## Windows troubleshooting
 
@@ -136,4 +162,4 @@ Playwright uses installed Microsoft Edge, so no browser download is needed. Its 
 - **Port already in use:** stop the existing application or choose a new port and update the matching configuration.
 - **npm peer warnings:** the current Next.js ESLint preset accepts ESLint 10, while some bundled plugin peer ranges still stop at ESLint 9. The installed configuration is verified by linting; do not suppress peer validation with `--force` or `--legacy-peer-deps`.
 
-See [architecture](ARCHITECTURE.md), [project context](project_context.md), and the original [Phase 1 requirements](phase_1.md).
+See [architecture](ARCHITECTURE.md), [project context](project_context.md), [Phase 2 requirements](backend/phase_2.md), and the original [Phase 1 requirements](phase_1.md).

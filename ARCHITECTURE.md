@@ -1,38 +1,39 @@
 # Architecture
 
-SafeGuard AI has two independently executable applications. Phase 1 establishes boundaries and connectivity without moderation, authentication, or AI-provider behavior.
+SafeGuard AI has two independently executable applications. Phase 1 establishes persistent SQLite and live service connectivity. Phase 2 adds a complete frontend preview with one validated sample workspace; real authentication, moderation and AI-provider behavior remain future work.
 
 ## Request flow
 
 ```mermaid
 flowchart LR
     Browser -->|Page and assets| Next["Next.js frontend"]
-    Browser -->|Cross-origin health requests| API["FastAPI /api/v1"]
+    Next -->|Same-origin sample JSON| Preview["Validated in-memory workspace"]
+    Browser -->|Cross-origin health requests on /status| API["FastAPI /api/v1"]
     API -->|Request-scoped session| ORM["SQLAlchemy"]
     ORM --> DB[("SQLite file")]
     Alembic -->|Explicit migrations| DB
 ```
 
-Next.js renders the page and serves locally bundled fonts. A client component checks health and readiness directly from the browser, exercising backend CORS. It validates responses with Zod and retains no credentials. Requests use a five-second deadline and are cancelled when superseded or unmounted.
+Next.js renders the public pages and workspace shell and serves locally bundled fonts and owned product screenshots. The Phase 2 workspace fetches static sample JSON from the same origin. At `/status`, a separate client component checks health and readiness directly from the browser, exercising backend CORS. It validates responses with Zod and retains no credentials. Requests use a five-second deadline and are cancelled when superseded or unmounted.
 
 The check hook owns UI state. A failed readiness request with HTTP 503 indicates database unavailability; a network failure leaves the database unverified. Retries retain the previous result and timestamp while a new check is pending. No background polling occurs.
 
 ## Ownership
 
-| Layer                                                        | Responsibility                                                |
-| ------------------------------------------------------------ | ------------------------------------------------------------- |
-| Frontend `app`                                               | App Router page, document layout, metadata, global theme      |
-| Frontend `components`                                        | Status rendering and the shared shadcn-derived button         |
-| Frontend `hooks`                                             | Connection-check lifecycle and cancellation                   |
-| Frontend `services`                                          | HTTP requests, timeout handling, sanitized errors             |
-| Frontend `lib` and `types`                                   | Configuration, runtime schemas, inferred contracts            |
-| Backend `api/v1` and `schemas`                               | HTTP routes and public response contracts                     |
-| Backend `core`                                               | Validated settings and structured logging                     |
-| Backend `database`                                           | Engine construction, session lifecycle, shared model metadata |
-| Backend `models`, `repositories`, `services`, `integrations` | Reserved packages; implementations arrive with their features |
-| Backend `migrations`                                         | Explicit schema version history                               |
+| Layer                                                        | Responsibility                                                                             |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Frontend `app`                                               | App Router pages, route groups, metadata and global themes                                 |
+| Frontend `components`                                        | Feature screens, shared controls, accessible Radix dialogs and preview context             |
+| Frontend `hooks`                                             | Connection lifecycle, cancellable local image reading and sidebar preference               |
+| Frontend `services`                                          | HTTP requests, timeout handling, sanitized errors                                          |
+| Frontend `lib` and `types`                                   | Runtime schemas, inferred contracts, form validation, sample reducer and derived selectors |
+| Backend `api/v1` and `schemas`                               | HTTP routes and public response contracts                                                  |
+| Backend `core`                                               | Validated settings and structured logging                                                  |
+| Backend `database`                                           | Engine construction, session lifecycle, shared model metadata                              |
+| Backend `models`, `repositories`, `services`, `integrations` | Reserved packages; implementations arrive with their features                              |
+| Backend `migrations`                                         | Explicit schema version history                                                            |
 
-There are no frontend proxy routes, provider interfaces, background jobs, or business entities in this phase.
+There are no frontend proxy API routes, AI-provider interfaces, background jobs or persisted business entities. The React preview provider owns browser-memory state; it is not an authentication provider.
 
 ## Database invariants
 
@@ -56,7 +57,35 @@ Configuration lives in environment variables, with a backend-local `.env` conven
 
 The database and application use configurable URLs and normal filesystem paths; they can later run in containers without rewriting business behavior. Docker and other infrastructure are deliberately absent.
 
-## UI decisions
+## Preview state and invariants
+
+The workspace route-group layout mounts one `PreviewProvider`. It fetches `/preview/workspace.json` with cancellation, timeout and Zod validation. Its boundary renders loading/error/retry states; a failed fetch never becomes a silent fallback. The public landing demo has its own read-only sample context.
+
+The fixture is the sole source of submissions, severities, sample users, policies, profile and activities. Typed reducer actions own review decisions, rewrite acceptance and settings edits. Selectors derive dashboard/history/analytics totals from the same rows, including filtered date windows. Category flags overlap; they are not exclusive shares.
+
+- Reviewing changes only a pending selected sample and records an activity/note.
+- Rewrite acceptance never changes approval or publishes text.
+- Custom text never receives an unrelated fixture score.
+- PNG/JPEG preparation validates size/type and decode, uses real FileReader progress and cancels stale reads on replacement/unmount.
+- Profile/user edits update the same sample identity.
+- Policy settings are temporary configuration examples, not a policy engine.
+- Reset reloads validated fixtures and unmounts page-local editors. Refresh or leaving the workspace also discards business state.
+- Business content and credentials are never written to browser storage. Only theme and sidebar preferences persist there.
+- Auth forms only validate and report preview feedback. No account/session/token/email or role gate exists.
+
+Forms reuse React Hook Form with Zod. Recharts renders trends with accessible underlying tables; category bars include visible counts. Radix owns dialog focus containment, Escape and inert background; the shared dialog handles initial and restored focus. next-themes owns appearance persistence.
+
+These are preview contracts, not a production API schema. Future backend phases must define authoritative authentication, authorization, moderation validation, persistence and policy enforcement before accepting real submissions.
+
+## Phase 2 UI decisions
+
+The supplied video sets warm peach/sand, coral and frosted rounded surfaces. Light and dark themes use the same semantic tokens, locally bundled Geist and the established SafeGuard shield. The requested reference overrides general skill preferences against glass/warm palettes.
+
+The workspace has a collapsible desktop sidebar, icon rail at tablet widths and dialog navigation on phones. Dense tables become labelled stacked rows on phones while preserving column headers for assistive technology. Status is expressed in words as well as color. Reduced motion disables entrance and scroll effects.
+
+The landing page demonstrates the real sample selector and workflow stages, supplemented by screenshots captured from the implemented preview. No result is presented as live AI. Design evidence and intentional inspection warnings are recorded in [Phase 2 verification](docs/phase-2-verification.md).
+
+## Historical Phase 1 UI decisions
 
 The screen answers: **Can this browser reach SafeGuard AI's backend and database?** Its one action is retrying those checks.
 
