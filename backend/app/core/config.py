@@ -27,7 +27,9 @@ class Settings(BaseSettings):
 
     azure_content_safety_endpoint: str | None = None
     azure_content_safety_key: SecretStr | None = None
-    moderation_operator_user_id: int | None = Field(default=None, gt=0, le=9223372036854775807)
+    moderation_operator_user_id: int | None = Field(
+        default=None, gt=0, le=9223372036854775807
+    )
     upload_directory: Path = BACKEND_ROOT / "data" / "uploads"
 
     @field_validator("azure_content_safety_endpoint", mode="before")
@@ -36,9 +38,16 @@ class Settings(BaseSettings):
         if value is None or not value.strip():
             return None
         parsed = urlsplit(value.strip())
-        if (parsed.scheme != "https" or not parsed.hostname or parsed.username
-                or parsed.password or parsed.query or parsed.fragment or parsed.path not in {"", "/"}
-                or parsed.port not in {None, 443}):
+        if (
+            parsed.scheme != "https"
+            or not parsed.hostname
+            or parsed.username
+            or parsed.password
+            or parsed.query
+            or parsed.fragment
+            or parsed.path not in {"", "/"}
+            or parsed.port not in {None, 443}
+        ):
             raise ValueError("Azure endpoint must be an HTTPS resource origin")
         return value.strip().rstrip("/")
 

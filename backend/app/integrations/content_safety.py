@@ -6,8 +6,10 @@ from typing import Any, Protocol
 from app.models.types import Category
 
 AZURE_CATEGORIES = {
-    "Hate": Category.HATE, "Violence": Category.VIOLENCE,
-    "SelfHarm": Category.SELF_HARM, "Sexual": Category.SEXUAL,
+    "Hate": Category.HATE,
+    "Violence": Category.VIOLENCE,
+    "SelfHarm": Category.SELF_HARM,
+    "Sexual": Category.SEXUAL,
 }
 SUPPORTED_SEVERITIES = frozenset({0, 2, 4, 6})
 

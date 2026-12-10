@@ -65,7 +65,9 @@ class ModerationDecision(Created, Base):
     decision: Mapped[Decision] = mapped_column(enum_type(Decision))
     reason: Mapped[str] = mapped_column(Text)
     policy_version: Mapped[str] = mapped_column(String(80))
-    policy_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSON(none_as_null=True))
+    policy_snapshot: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON(none_as_null=True)
+    )
     submission: Mapped[Submission] = relationship(back_populates="decisions")
 
 

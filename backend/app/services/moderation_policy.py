@@ -21,12 +21,22 @@ class PolicySnapshot(BaseModel):
 
 def evaluate(analysis: Analysis, policy: PolicySnapshot) -> tuple[Decision, str]:
     analysis.validate()
-    blocked = [category.value for category, score in analysis.severities.items()
-               if score >= policy.thresholds[category].block]
-    reviewed = [category.value for category, score in analysis.severities.items()
-                if score >= policy.thresholds[category].review]
+    blocked = [
+        category.value
+        for category, score in analysis.severities.items()
+        if score >= policy.thresholds[category].block
+    ]
+    reviewed = [
+        category.value
+        for category, score in analysis.severities.items()
+        if score >= policy.thresholds[category].review
+    ]
     if blocked:
-        return Decision.BLOCKED, "Block threshold reached: " + ", ".join(sorted(blocked))
+        return Decision.BLOCKED, "Block threshold reached: " + ", ".join(
+            sorted(blocked)
+        )
     if reviewed:
-        return Decision.REVIEW, "Review threshold reached: " + ", ".join(sorted(reviewed))
+        return Decision.REVIEW, "Review threshold reached: " + ", ".join(
+            sorted(reviewed)
+        )
     return Decision.APPROVED, "All category scores are below review thresholds"

@@ -29,7 +29,9 @@ def main() -> None:
             if args.command == "setup-moderation":
                 print(f"MODERATION_OPERATOR_USER_ID={setup(session)}")
             elif args.command == "publish-policy":
-                policy = PolicySnapshot.model_validate(json.loads(args.file.read_text(encoding="utf-8")))
+                policy = PolicySnapshot.model_validate(
+                    json.loads(args.file.read_text(encoding="utf-8"))
+                )
                 publish_policy(session, policy)
                 print("Policy published and activated.")
             elif args.command == "activate-policy":

@@ -12,7 +12,10 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    op.add_column("moderation_decisions", sa.Column("policy_snapshot", sa.JSON(none_as_null=True), nullable=True))
+    op.add_column(
+        "moderation_decisions",
+        sa.Column("policy_snapshot", sa.JSON(none_as_null=True), nullable=True),
+    )
 
 
 def downgrade() -> None:

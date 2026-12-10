@@ -6,21 +6,21 @@ from contextlib import asynccontextmanager
 from time import perf_counter
 
 import httpx2
-
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import JSONResponse, Response
 
+from app.api.body_limits import ModerationBodyLimits
 from app.api.v1.health import router as health_router
 from app.api.v1.moderation import router as moderation_router
-from app.integrations.azure_content_safety import AzureContentSafety
-from app.integrations.content_safety import ModerationError
 from app.api.v1.workspace import router as workspace_router
 from app.core.config import Settings
 from app.core.logging import configure_logging
 from app.database.session import create_database_engine
+from app.integrations.azure_content_safety import AzureContentSafety
+from app.integrations.content_safety import ModerationError
 from app.services.records import InvalidOperation, MissingRecord
 
 logger = logging.getLogger(__name__)
@@ -36,8 +36,11 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
         application.state.engine = engine
         application.state.settings = settings
         # HTTP transport retries are disabled. Provider failures remain explicit.
-        client = httpx2.Client(timeout=httpx2.Timeout(20, connect=5, write=10, pool=5),
-                               follow_redirects=False, transport=httpx2.HTTPTransport(retries=0))
+        client = httpx2.Client(
+            timeout=httpx2.Timeout(20, connect=5, write=10, pool=5),
+            follow_redirects=False,
+            transport=httpx2.HTTPTransport(retries=0),
+        )
         application.state.content_safety = AzureContentSafety(settings, client)
         try:
             yield
@@ -77,7 +80,7 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
     async def unexpected_error(request: Request, exc: Exception) -> JSONResponse:
         logger.error(
             "Unhandled application error",
-            exc_info=(type(exc), exc, exc.__traceback__),
+            extra={"error_type": type(exc).__name__},
         )
         return JSONResponse(
             status_code=500, content={"detail": "Internal server error"}
@@ -104,7 +107,7 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
     async def database_error(request: Request, exc: OperationalError) -> JSONResponse:
         logger.error(
             "Database operation unavailable",
-            exc_info=(type(exc), exc, exc.__traceback__),
+            extra={"error_type": type(exc).__name__},
         )
         return JSONResponse(
             status_code=503, content={"detail": "Database temporarily unavailable"}
@@ -112,12 +115,23 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
 
     @application.exception_handler(ModerationError)
     async def moderation_error(request: Request, exc: ModerationError) -> JSONResponse:
+        logger.warning(
+            "Moderation failed",
+            extra={"submission_id": exc.submission_id, "error_code": exc.code},
+        )
         body: dict[str, object] = {"detail": exc.code}
         if exc.submission_id is not None:
             body["submission_id"] = exc.submission_id
-        headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after is not None else None
+        headers = (
+            {"Retry-After": str(exc.retry_after)}
+            if exc.retry_after is not None
+            else None
+        )
         return JSONResponse(status_code=exc.status, content=body, headers=headers)
 
+    application.add_middleware(
+        ModerationBodyLimits, allowed_origins=settings.cors_origins
+    )
     application.include_router(health_router, prefix="/api/v1")
     application.include_router(workspace_router, prefix="/api/v1")
     application.include_router(moderation_router, prefix="/api/v1")

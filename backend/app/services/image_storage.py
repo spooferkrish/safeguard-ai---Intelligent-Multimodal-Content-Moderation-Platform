@@ -40,17 +40,25 @@ def prepare_image(content: bytes) -> PreparedImage:
                 source.load()
                 normalized = ImageOps.exif_transpose(source)
                 try:
-                    # A new image drops EXIF, comments, PNG text, and other source metadata.
-                    clean = Image.new(normalized.mode, normalized.size)
+                    # Converted pixels retain appearance while metadata is discarded.
+                    clean = normalized.convert(
+                        "RGB" if image_format == "JPEG" else "RGBA"
+                    )
                     try:
-                        clean.paste(normalized)
+                        clean.info.clear()
                         output = BytesIO()
                         clean.save(output, format=image_format, quality=90)
                     finally:
                         clean.close()
                 finally:
                     normalized.close()
-        except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError):
+        except (
+            UnidentifiedImageError,
+            OSError,
+            SyntaxError,
+            ValueError,
+            Image.DecompressionBombError,
+        ):
             raise ModerationError(422, "invalid_image") from None
     encoded = output.getvalue()
     if len(encoded) > MAX_IMAGE_BYTES:

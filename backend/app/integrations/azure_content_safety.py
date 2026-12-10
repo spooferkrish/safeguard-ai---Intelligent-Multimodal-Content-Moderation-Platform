@@ -16,24 +16,32 @@ class AzureContentSafety:
         self.client = client
 
     def check_available(self) -> None:
-        if not self.settings.azure_content_safety_endpoint or not self.settings.azure_content_safety_key:
+        if (
+            not self.settings.azure_content_safety_endpoint
+            or not self.settings.azure_content_safety_key
+        ):
             raise ModerationError(503, "azure_not_configured")
 
     def analyze_text(self, text: str) -> Analysis:
         return self._analyze("text", {"text": text})
 
     def analyze_image(self, content: bytes) -> Analysis:
-        return self._analyze("image", {"image": {"content": base64.b64encode(content).decode("ascii")}})
+        return self._analyze(
+            "image", {"image": {"content": base64.b64encode(content).decode("ascii")}}
+        )
 
     def _analyze(self, kind: str, payload: dict[str, Any]) -> Analysis:
         self.check_available()
         assert self.settings.azure_content_safety_key is not None
-        payload.update(categories=list(AZURE_CATEGORIES), outputType="FourSeverityLevels")
+        key = self.settings.azure_content_safety_key.get_secret_value()
+        payload.update(
+            categories=list(AZURE_CATEGORIES), outputType="FourSeverityLevels"
+        )
         try:
             response = self.client.post(
                 f"{self.settings.azure_content_safety_endpoint}/contentsafety/{kind}:analyze",
                 params={"api-version": "2024-09-01"},
-                headers={"Ocp-Apim-Subscription-Key": self.settings.azure_content_safety_key.get_secret_value()},
+                headers={"Ocp-Apim-Subscription-Key": key},
                 json=payload,
             )
         except httpx2.TimeoutException:
@@ -44,7 +52,11 @@ class AzureContentSafety:
             raise ModerationError(503, "azure_credentials_rejected")
         if response.status_code == 429:
             value = response.headers.get("retry-after", "")
-            retry = min(int(value), 3600) if value.isascii() and value.isdigit() and len(value) < 10 else None
+            retry = (
+                min(int(value), 3600)
+                if value.isascii() and value.isdigit() and len(value) < 10
+                else None
+            )
             raise ModerationError(429, "azure_rate_limited", retry)
         if response.status_code == 400:
             raise ModerationError(422, "azure_rejected_input")
