@@ -1,6 +1,18 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/auth/auth-form";
+import { getSession } from "@/lib/auth-server";
+import { roleHome } from "@/lib/auth";
 export const metadata: Metadata = { title: "Sign in" };
-export default function LoginPage() {
-  return <AuthForm mode="login" />;
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const user = await getSession().catch(() => null);
+  if (user) redirect(roleHome(user.role));
+  const { next } = await searchParams;
+  return (
+    <AuthForm mode="login" next={typeof next === "string" ? next : undefined} />
+  );
 }
