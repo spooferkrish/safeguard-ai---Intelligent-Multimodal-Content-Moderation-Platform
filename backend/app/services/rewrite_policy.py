@@ -1,0 +1,64 @@
+"""Conservative eligibility and independent candidate validation."""
+
+from app.integrations.content_safety import Analysis
+from app.models import ModerationResult, Submission
+from app.models.types import Category, ContentType, Decision, Status
+from app.services.moderation_policy import PolicySnapshot, evaluate
+
+MAX_ATTEMPTS = 3
+
+
+def result_analysis(result: ModerationResult) -> Analysis:
+    analysis = Analysis(
+        result.provider,
+        {
+            Category.HATE: result.hate_severity,
+            Category.VIOLENCE: result.violence_severity,
+            Category.SELF_HARM: result.self_harm_severity,
+            Category.SEXUAL: result.sexual_severity,
+        },
+        {},
+    )
+    analysis.validate()
+    return analysis
+
+
+def eligibility(
+    row: Submission, original: Analysis | None, policy: PolicySnapshot
+) -> str | None:
+    if row.content_type != ContentType.TEXT or not row.original_text:
+        return "text_required"
+    if row.status not in {Status.APPROVED, Status.REVIEW}:
+        return "submission_not_eligible"
+    if original is None or original.provider != "azure_content_safety":
+        return "verified_moderation_required"
+    try:
+        original.validate()
+    except ValueError:
+        return "verified_moderation_required"
+    if evaluate(original, policy)[0] == Decision.BLOCKED:
+        return "submission_not_eligible"
+    scores = original.severities
+    if any(score == 6 for score in scores.values()) or (
+        scores[Category.SELF_HARM] or scores[Category.SEXUAL]
+    ):
+        return "conservative_policy_refusal"
+    if not any(scores.values()):
+        return "already_safe"
+    return None
+
+
+def validation_failure(
+    original: Analysis, candidate: Analysis, policy: PolicySnapshot
+) -> str | None:
+    original.validate()
+    candidate.validate()
+    if candidate.provider != "azure_content_safety":
+        return "verified_moderation_required"
+    if evaluate(candidate, policy)[0] != Decision.APPROVED:
+        return "rewrite_not_approved"
+    if any(candidate.severities[c] > original.severities[c] for c in Category):
+        return "rewrite_severity_increased"
+    if not any(candidate.severities[c] < original.severities[c] for c in Category):
+        return "rewrite_not_improved"
+    return None
