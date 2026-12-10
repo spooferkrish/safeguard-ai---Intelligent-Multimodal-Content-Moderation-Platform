@@ -7,18 +7,22 @@ from time import perf_counter
 
 import httpx2
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import IntegrityError, OperationalError
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import JSONResponse, Response
 
 from app.api.body_limits import ModerationBodyLimits
+from app.api.v1.auth import clear_session
+from app.api.v1.auth import router as auth_router
 from app.api.v1.health import router as health_router
 from app.api.v1.moderation import router as moderation_router
 from app.api.v1.rewrites import router as rewrites_router
 from app.api.v1.workspace import router as workspace_router
 from app.core.config import Settings
 from app.core.logging import configure_logging
+from app.core.security import AuthError
 from app.database.session import create_database_engine
 from app.integrations.azure_content_safety import AzureContentSafety
 from app.integrations.azure_openai import AzureOpenAI
@@ -66,6 +70,8 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
         status = 500
         try:
             response = await call_next(request)
+            if request.url.path.startswith("/api/v1/"):
+                response.headers["Cache-Control"] = "no-store"
             status = response.status_code
             return response
         finally:
@@ -87,6 +93,38 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
         )
         return JSONResponse(
             status_code=500, content={"detail": "Internal server error"}
+        )
+
+    @application.exception_handler(AuthError)
+    async def authentication_error(request: Request, exc: AuthError) -> JSONResponse:
+        response = JSONResponse(
+            status_code=exc.status,
+            content={"detail": exc.code},
+            headers={"Retry-After": str(exc.retry_after)}
+            if exc.retry_after is not None
+            else None,
+        )
+        if exc.status == 401:
+            clear_session(response, settings)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @application.exception_handler(RequestValidationError)
+    async def invalid_request(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=422,
+            content={
+                "detail": [
+                    {
+                        "loc": list(error["loc"]),
+                        "msg": "Invalid value",
+                        "type": error["type"],
+                    }
+                    for error in exc.errors()
+                ]
+            },
         )
 
     @application.exception_handler(MissingRecord)
@@ -135,6 +173,7 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
     application.add_middleware(
         ModerationBodyLimits, allowed_origins=settings.cors_origins
     )
+    application.include_router(auth_router, prefix="/api/v1")
     application.include_router(health_router, prefix="/api/v1")
     application.include_router(workspace_router, prefix="/api/v1")
     application.include_router(rewrites_router, prefix="/api/v1")
@@ -143,9 +182,10 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
     return CORSMiddleware(
         application,
         allow_origins=settings.cors_origins,
-        allow_credentials=False,
-        allow_methods=["GET", "POST"],
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PATCH"],
         allow_headers=["Accept", "Content-Type"],
+        expose_headers=["Retry-After"],
     )
 
 

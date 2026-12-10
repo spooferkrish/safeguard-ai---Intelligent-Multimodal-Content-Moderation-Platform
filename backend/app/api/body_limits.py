@@ -13,14 +13,14 @@ class ModerationBodyLimits:
         path = scope.get("path", "")
         if (
             scope["type"] != "http"
-            or scope.get("method") != "POST"
-            or not path.startswith("/api/v1/moderation/")
+            or scope.get("method") not in {"POST", "PATCH", "DELETE"}
+            or not path.startswith("/api/v1/")
         ):
             await self.app(scope, receive, send)
             return
         headers = dict(scope.get("headers", []))
         origin = headers.get(b"origin")
-        if origin is not None and origin.decode("latin-1") not in self.allowed_origins:
+        if origin is None or origin.decode("latin-1") not in self.allowed_origins:
             await JSONResponse({"detail": "origin_not_allowed"}, status_code=403)(
                 scope, receive, send
             )
