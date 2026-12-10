@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
@@ -24,6 +24,33 @@ class Settings(BaseSettings):
         "http://127.0.0.1:3000",
     ]
     database_url: str = "sqlite:///data/safeguard.db"
+
+    azure_content_safety_endpoint: str | None = None
+    azure_content_safety_key: SecretStr | None = None
+    moderation_operator_user_id: int | None = Field(default=None, gt=0, le=9223372036854775807)
+    upload_directory: Path = BACKEND_ROOT / "data" / "uploads"
+
+    @field_validator("azure_content_safety_endpoint", mode="before")
+    @classmethod
+    def azure_endpoint(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        parsed = urlsplit(value.strip())
+        if (parsed.scheme != "https" or not parsed.hostname or parsed.username
+                or parsed.password or parsed.query or parsed.fragment or parsed.path not in {"", "/"}
+                or parsed.port not in {None, 443}):
+            raise ValueError("Azure endpoint must be an HTTPS resource origin")
+        return value.strip().rstrip("/")
+
+    @field_validator("azure_content_safety_key", mode="before")
+    @classmethod
+    def azure_key(cls, value: str | None) -> str | None:
+        return value.strip() or None if isinstance(value, str) else value
+
+    @field_validator("upload_directory")
+    @classmethod
+    def uploads(cls, value: Path) -> Path:
+        return (value if value.is_absolute() else BACKEND_ROOT / value).resolve()
 
     @field_validator("cors_origins")
     @classmethod
