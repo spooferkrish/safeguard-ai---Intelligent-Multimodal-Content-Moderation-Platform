@@ -45,7 +45,7 @@ def test_openapi_and_swagger(client: TestClient) -> None:
 def test_allowed_origins_and_preflight(client: TestClient, origin: str) -> None:
     response = client.get("/api/v1/health", headers={"Origin": origin})
     assert response.headers["access-control-allow-origin"] == origin
-    assert "access-control-allow-credentials" not in response.headers
+    assert response.headers["access-control-allow-credentials"] == "true"
     response = client.options(
         "/api/v1/health",
         headers={"Origin": origin, "Access-Control-Request-Method": "GET"},

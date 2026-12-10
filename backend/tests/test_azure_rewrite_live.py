@@ -1,18 +1,20 @@
 """Opt-in paid-service verification; default tests never require cloud access."""
 
 import os
+from secrets import token_urlsafe
 from uuid import uuid4
 
 import pytest
 from alembic import command
 from alembic.config import Config
+from auth_helpers import account, authorize
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.config import BACKEND_ROOT, Settings
 from app.database.session import create_database_engine
 from app.main import create_app
-from app.services.moderation_setup import setup
+from app.services.moderation_setup import ensure_default_policy
 
 pytestmark = pytest.mark.skipif(
     os.getenv("RUN_AZURE_OPENAI_LIVE") != "1",
@@ -28,7 +30,7 @@ def test_real_rewrite_is_reanalyzed_and_persisted(tmp_path):
             **private.model_dump(),
             "app_env": "test",
             "database_url": f"sqlite:///{(tmp_path / 'live-rewrite.db').as_posix()}",
-            "moderation_operator_user_id": None,
+            "jwt_secret": token_urlsafe(48),
         },
     )
     config = Config(str(BACKEND_ROOT / "alembic.ini"))
@@ -36,9 +38,11 @@ def test_real_rewrite_is_reanalyzed_and_persisted(tmp_path):
     command.upgrade(config, "head")
     engine = create_database_engine(settings)
     try:
-        with Session(engine) as session:
-            settings.moderation_operator_user_id = setup(session)
+        user_id = account(engine, "livecheck")
+        with Session(engine) as session, session.begin():
+            ensure_default_policy(session)
         with TestClient(create_app(settings)) as client:
+            authorize(client, settings, engine, user_id)
             response = client.post(
                 "/api/v1/moderation/text",
                 json={

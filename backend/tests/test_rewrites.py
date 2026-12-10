@@ -6,6 +6,7 @@ from threading import Event
 from uuid import uuid4
 
 import pytest
+from auth_helpers import account, authorize
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -14,7 +15,7 @@ from app.integrations.content_safety import Analysis, ModerationError
 from app.models import AIRewrite, AuditLog, ModerationResult, Submission
 from app.models.types import Category, RewriteStatus
 from app.services.moderation_policy import PolicySnapshot
-from app.services.moderation_setup import publish_policy, setup
+from app.services.moderation_setup import ensure_default_policy, publish_policy
 from app.services.rewrites import rewrite
 
 
@@ -61,11 +62,13 @@ class TestSafety:
 
 @pytest.fixture
 def runtime(database, settings, client, api):
+    user_id = account(database, "rewriter")
+    client.auth_principal = authorize(client, settings, database, user_id)
     with Session(database, expire_on_commit=False) as session:
-        settings.moderation_operator_user_id = setup(session)
         with session.begin():
+            ensure_default_policy(session)
             row = Submission(
-                user_id=settings.moderation_operator_user_id,
+                user_id=user_id,
                 content_type="text",
                 original_text="Your service is idiotic. Fix the delay.",
                 status="review",
@@ -262,8 +265,8 @@ def test_origin_body_and_extra_field_boundaries(runtime):
         ).status_code
         == 422
     )
-    settings.moderation_operator_user_id = None
-    assert create(runtime).status_code == 503
+    client.cookies.clear()
+    assert create(runtime).status_code == 401
 
 
 def test_owner_scope(runtime):
@@ -292,7 +295,15 @@ def test_only_one_concurrent_provider_attempt(runtime):
 
     def run():
         with Session(database, expire_on_commit=False) as session:
-            return rewrite(session, settings, ai, safety, record_id, str(uuid4()))
+            return rewrite(
+                session,
+                settings,
+                ai,
+                safety,
+                record_id,
+                str(uuid4()),
+                client.auth_principal,
+            )
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         future = pool.submit(run)

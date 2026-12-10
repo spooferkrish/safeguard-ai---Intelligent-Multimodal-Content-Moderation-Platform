@@ -3,27 +3,27 @@
 from datetime import UTC, datetime
 
 import pytest
+from auth_helpers import account, authorize
+from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.models import AIRewrite, ModerationDecision, ModerationResult, Submission, User
+from app.models.types import Role
 from app.repositories import workspace as repository
 
 
 @pytest.fixture(autouse=True)
-def migrated_database(database):
-    pass
+def migrated_database(database, settings, client):
+    user_id = account(database, "api", Role.ADMIN)
+    authorize(client, settings, database, user_id)
 
 
 @pytest.fixture
 def populated(database):
     timestamp = datetime(2026, 12, 7, 23, 59, 59, 999999, tzinfo=UTC)
     with Session(database) as session, session.begin():
-        user = User(
-            username="api", email="api@example.com", password_hash="TOP-SECRET-HASH"
-        )
-        session.add(user)
-        session.flush()
+        user = session.scalar(select(User).where(User.username == "api"))
         items = [
             Submission(
                 user_id=user.id,
@@ -253,14 +253,16 @@ def test_openapi_has_all_read_routes(client):
     assert client.post("/api/v1/submissions", json={}).status_code == 405
 
 
-def test_persisted_records_survive_application_restart(settings, populated):
+def test_persisted_records_survive_application_restart(settings, populated, database):
     from fastapi.testclient import TestClient
 
     from app.main import create_app
 
     with TestClient(create_app(settings)) as first:
+        authorize(first, settings, database, 1)
         before = first.get("/api/v1/submissions").json()
     with TestClient(create_app(settings)) as restarted:
+        authorize(restarted, settings, database, 1)
         after = restarted.get("/api/v1/submissions").json()
     assert before == after
     assert before["total"] == 3

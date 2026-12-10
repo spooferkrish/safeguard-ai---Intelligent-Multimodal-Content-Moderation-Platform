@@ -1,6 +1,7 @@
 """Moderation integration tests use an explicitly labelled injected test provider."""
 
 import pytest
+from auth_helpers import account, authorize
 from sqlalchemy import func, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
@@ -8,10 +9,10 @@ from test_image_storage import image_bytes
 
 from app.integrations.content_safety import Analysis, ModerationError
 from app.models import AuditLog, ModerationDecision, ModerationResult
-from app.models.types import Category
+from app.models.types import Category, Role
 from app.repositories import moderation as repository
 from app.services.moderation_policy import PolicySnapshot
-from app.services.moderation_setup import publish_policy, setup
+from app.services.moderation_setup import ensure_default_policy, publish_policy
 
 
 class MockProvider:
@@ -40,8 +41,10 @@ class MockProvider:
 
 @pytest.fixture
 def runtime(database, settings, client, api, tmp_path):
-    with Session(database, expire_on_commit=False) as session:
-        settings.moderation_operator_user_id = setup(session)
+    user_id = account(database, "runtime", Role.ADMIN)
+    with Session(database) as session, session.begin():
+        ensure_default_policy(session)
+    client.auth_principal = authorize(client, settings, database, user_id)
     settings.upload_directory = tmp_path / "uploads"
     provider = MockProvider()
     api.state.content_safety = provider
@@ -93,14 +96,15 @@ def test_invalid_text_never_calls_provider(runtime, body):
     assert client.get("/api/v1/submissions").json()["total"] == 0
 
 
-def test_operator_and_configuration_fail_before_submission(runtime):
+def test_authentication_fails_before_submission(runtime):
     client, provider, database, settings = runtime
-    settings.moderation_operator_user_id = None
+    client.cookies.clear()
     assert (
         client.post("/api/v1/moderation/text", json={"text": "Valid"}).status_code
-        == 503
+        == 401
     )
     assert provider.calls == 0
+    authorize(client, settings, database, client.auth_principal.id, Role.ADMIN)
     assert client.get("/api/v1/submissions").json()["total"] == 0
 
 
@@ -289,7 +293,7 @@ def test_recovery_marks_only_processing(runtime):
     client.post("/api/v1/moderation/text", json={"text": "Valid"})
     with Session(database, expire_on_commit=False) as session, session.begin():
         row = repository.begin_submission(
-            session, settings.moderation_operator_user_id, "text", "Interrupted", None
+            session, client.auth_principal.id, "text", "Interrupted", None
         )
         record_id = row.id
     with Session(database) as session, session.begin():

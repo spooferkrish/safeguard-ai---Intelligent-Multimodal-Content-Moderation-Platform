@@ -2,10 +2,12 @@
 
 import os
 from io import BytesIO
+from secrets import token_urlsafe
 
 import pytest
 from alembic import command
 from alembic.config import Config
+from auth_helpers import account, authorize
 from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy.orm import Session
@@ -14,7 +16,7 @@ from app.core.config import BACKEND_ROOT, Settings
 from app.database.session import create_database_engine
 from app.main import create_app
 from app.models import ModerationResult, Submission
-from app.services.moderation_setup import setup
+from app.services.moderation_setup import ensure_default_policy
 
 pytestmark = pytest.mark.skipif(
     os.getenv("RUN_AZURE_LIVE") != "1",
@@ -32,6 +34,7 @@ def test_real_azure_moderation_and_persistence(tmp_path, kind):
         pytest.skip("Azure credentials are not configured")
     settings = Settings(
         _env_file=None,
+        jwt_secret=token_urlsafe(48),
         azure_content_safety_endpoint=private.azure_content_safety_endpoint,
         azure_content_safety_key=private.azure_content_safety_key,
         database_url=f"sqlite:///{(tmp_path / 'live.db').as_posix()}",
@@ -42,9 +45,11 @@ def test_real_azure_moderation_and_persistence(tmp_path, kind):
     command.upgrade(config, "head")
     engine = create_database_engine(settings)
     try:
-        with Session(engine, expire_on_commit=False) as session:
-            settings.moderation_operator_user_id = setup(session)
+        user_id = account(engine, "livecheck")
+        with Session(engine) as session, session.begin():
+            ensure_default_policy(session)
         with TestClient(create_app(settings)) as client:
+            authorize(client, settings, engine, user_id)
             if kind == "text":
                 response = client.post(
                     "/api/v1/moderation/text",

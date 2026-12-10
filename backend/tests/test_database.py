@@ -96,10 +96,10 @@ def test_migration_round_trip_uses_only_temporary_database(
     configuration = Config(str(BACKEND_ROOT / "alembic.ini"))
     configuration.attributes["settings"] = settings
     command.upgrade(configuration, "head")
-    assert len(inspect(engine).get_table_names()) == 9
+    assert len(inspect(engine).get_table_names()) == 11
     with engine.connect() as connection:
         assert connection.scalar(text("SELECT version_num FROM alembic_version")) == (
-            "20261211_0004"
+            "20261211_0005"
         )
     command.downgrade(configuration, "base")
     with engine.connect() as connection:
@@ -110,5 +110,5 @@ def test_migration_round_trip_uses_only_temporary_database(
     command.upgrade(configuration, "head")
     with engine.connect() as connection:
         assert connection.scalar(text("SELECT version_num FROM alembic_version")) == (
-            "20261211_0004"
+            "20261211_0005"
         )

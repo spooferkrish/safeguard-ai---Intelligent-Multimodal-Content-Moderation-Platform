@@ -4,6 +4,7 @@ from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, Request
 from starlette.datastructures import UploadFile
+from starlette.exceptions import HTTPException
 
 from app.api.authentication import CurrentUser
 from app.api.v1.workspace import RecordID
@@ -33,7 +34,12 @@ def text_moderation(
 
 
 async def single_image(request: Request, actor: CurrentUser) -> UploadFile:
-    form = await request.form(max_files=1, max_fields=0)
+    try:
+        form = await request.form(max_files=1, max_fields=0)
+    except HTTPException as error:
+        if error.status_code == 400:
+            raise ModerationError(422, "one_image_file_required") from None
+        raise
     file = form.get("file")
     if (
         set(form) != {"file"}
