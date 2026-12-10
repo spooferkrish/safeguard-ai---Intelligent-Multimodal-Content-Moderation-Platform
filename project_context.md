@@ -228,7 +228,7 @@ Phase 2 frontend UI/UX is implemented and verified on native Windows 11 (**2026-
 Real authentication/RBAC, Azure moderation and rewriting, uploads, business persistence, policy enforcement, moderation audit records and deployment await their requested phases. The sample workspace must not be treated as a live moderation service.
 
 
-## Current implementation - Phase 3
+## Historical implementation - Phase 3
 
 Phase 3 is implemented and verified on native Windows, 2026-12-10 (Asia/Colombo). The original master instructions continue to govern subsequent phases.
 
@@ -244,3 +244,23 @@ Phase 3 is implemented and verified on native Windows, 2026-12-10 (Asia/Colombo)
 - docs/database-schema.md documents the schema, API contracts, internal services and Windows backup/migration steps. docs/phase-3-verification.md records evidence.
 
 Authentication/RBAC, real Azure calls, uploads, workflow write APIs and frontend database integration await their respective phases. The read APIs are intended for local development until access control is implemented. No Docker or PostgreSQL was introduced.
+
+
+## Current implementation - Phase 4
+
+Phase 4 is implemented on native Windows, 2026-12-10 (Asia/Colombo). The original master instructions continue to govern subsequent phases.
+
+- Real Azure AI Content Safety REST API 2024-09-01 analyzes text and PNG/JPEG images across Hate, Violence, SelfHarm and Sexual.
+- Explicit FourSeverityLevels requests and strict 0/2/4/6 response validation are implemented. Runtime has no mock-provider selection or fallback.
+- POST moderation text/image endpoints and GET moderation detail are available. Existing decision history remains compatible.
+- Explicit local operator setup owns submissions before authentication. Versioned policies default to review=4/block=6 across four categories and are administered through CLI commands.
+- Processing state commits before provider work. Results, decision, snapshot, final status and audit commit atomically afterward. Failures retain safe status/audit codes and support explicit recovery.
+- Migration 20261210_0003 adds nullable historical policy snapshots.
+- Images have bounded request/byte/dimension validation, actual format decoding, metadata removal and private UUID storage under backend/data/uploads.
+- Actual Azure values are in ignored backend/.env. The tracked example has empty credential entries. The key is absent from tracked files and Phase 4 history.
+- The local database was backed up, migrated and integrity-checked. Operator/default policy setup is complete.
+- Verification passed 197 automated backend tests, two separately enabled real Azure tests and nine existing Edge service-status browser tests. Ruff, mypy, pip checks, schema-drift and live API checks passed.
+- docs/azure-content-safety.md provides resource/configuration setup, requests, policies, limits and recovery. docs/phase-4-verification.md records proof and limitations.
+- The frontend remains the labelled sample workspace by the approved backend-only scope.
+
+Authentication/RBAC, frontend API integration and Azure OpenAI rewriting await their phases. Backend moderation APIs are intended for local development until access control is implemented. No Docker or PostgreSQL was introduced.

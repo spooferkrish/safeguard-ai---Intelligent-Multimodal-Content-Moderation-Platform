@@ -1,6 +1,6 @@
 # Architecture
 
-SafeGuard AI has two independently executable applications. Phase 1 establishes persistent SQLite and live service connectivity. Phase 2 adds a complete frontend preview with one validated sample workspace; Phase 3 adds business persistence and read APIs. Authentication and AI-provider behavior await their phases.
+SafeGuard AI has two independently executable applications. Phase 1 establishes persistent SQLite and live service connectivity. Phase 2 adds a complete frontend preview with one validated sample workspace; Phase 3 adds business persistence and read APIs. Phase 4 integrates real Azure AI Content Safety and synchronous moderation workflows. Authentication and Azure OpenAI rewriting await their phases.
 
 ## Request flow
 
@@ -31,10 +31,22 @@ The check hook owns UI state. A failed readiness request with HTTP 503 indicates
 | Backend `core`                               | Validated settings and structured logging                                                  |
 | Backend `database`                           | Engine construction, session lifecycle, shared model metadata                              |
 | Backend `models`, `repositories`, `services` | Business entities, database access and transactional operations                            |
-| Backend `integrations`                       | Reserved for real provider integrations                                                    |
+| Backend `integrations`                       | Real Azure adapter and typed provider contract                                             |
 | Backend `migrations`                         | Explicit schema version history                                                            |
 
-The backend persists Phase 3 business entities and exposes read-only workspace APIs. There are no frontend proxy API routes, AI-provider interfaces or background jobs. The React preview provider owns browser-memory state; it is not an authentication provider.
+The backend persists business entities and exposes Phase 3 workspace reads plus Phase 4 moderation writes. There are no frontend proxy API routes or background jobs. Phase 4 provider work is synchronous. The React preview provider owns browser-memory state; it is not an authentication provider.
+
+## Phase 4 real moderation
+
+FastAPI validates requests and invokes the moderation service. The provider contract has a real Azure REST adapter and separate injected test implementations. An application-lifespan HTTP client owns bounded network timeouts with redirects/retries disabled.
+
+Before Azure work, the service checks credentials, the active local operator and a complete policy version. A short transaction creates processing state. Network work occurs outside the database transaction. A second transaction persists result, decision, exact threshold snapshot, final status and audit together. Failure handling rolls back partial outcomes, records failure, and leaves interrupted states available for explicit offline recovery.
+
+Policy publication and activation are atomic CLI operations. Policy version content is immutable through these operations. In-flight requests retain their captured snapshot. The default four-level thresholds review at 4 and block at 6.
+
+Image processing uses bounded raw requests, stream/file limits, actual PNG/JPEG decoding, dimension checks and metadata-free canonical encoding. UUID files live in an ignored private directory. Recorded submissions retain their files after provider errors. The frontend remains an independent sample workspace.
+
+See [Azure API/configuration/recovery contracts](docs/azure-content-safety.md) and [verification](docs/phase-4-verification.md). Migration 20261210_0003 adds nullable decision snapshots without changing older decision meaning.
 
 ## Phase 3 persistence and reads
 
@@ -60,9 +72,9 @@ Foreign keys restrict deletion of referenced rows. UTC-aware timestamps round-tr
 
 Liveness is independent of database connectivity. Readiness returns 503 on a database error without exposing SQL, filesystem paths, or exceptions. An outer CORS wrapper preserves allowed-origin headers on unexpected errors as well.
 
-Logs are JSON with UTC timestamps. Access entries contain method, path, status, and duration, excluding request bodies, authorization headers, and query strings. Python tracebacks are internal diagnostics and are never included in public responses. This is operational logging, not the future moderation audit trail.
+Logs are JSON with UTC timestamps. Access entries contain method, path, status, and duration, excluding request bodies, authorization headers, and query strings. Application failures log sanitized error types/codes without database parameters or private provider details. This is operational logging, not the future moderation audit trail.
 
-Configuration lives in environment variables, with a backend-local `.env` convenience and a public frontend API URL. No Azure configuration is required before a real integration exists. Future Azure credentials belong exclusively on the backend.
+Configuration lives in environment variables, with a backend-local `.env` convenience and a public frontend API URL. Azure endpoint/key configuration belongs exclusively on the backend. Missing credentials leave connectivity checks available and cause explicit moderation configuration errors.
 
 The database and application use configurable URLs and normal filesystem paths; they can later run in containers without rewriting business behavior. Docker and other infrastructure are deliberately absent.
 

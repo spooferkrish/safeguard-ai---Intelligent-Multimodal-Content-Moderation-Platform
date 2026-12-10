@@ -2,11 +2,13 @@
 
 Intelligent Multimodal Content Moderation Platform.
 
-Phase 3 adds eight persistent business tables, typed read APIs, repositories/services and migrations. The database starts empty. See [database schema and migration instructions](docs/database-schema.md) and [Phase 3 verification](docs/phase-3-verification.md).
+Phase 4 adds real Azure AI Content Safety text/image moderation, versioned policy evaluation, private image storage and atomic result persistence. See [Azure configuration and API usage](docs/azure-content-safety.md) and [Phase 4 verification](docs/phase-4-verification.md).
+
+Phase 3 adds eight persistent business tables, typed read APIs, repositories/services and migrations. Phase 3 migrations create empty business tables, and Phase 4 setup adds the operator/policies. See [database schema and migration instructions](docs/database-schema.md) and [Phase 3 verification](docs/phase-3-verification.md).
 
 Phase 2 provides the complete responsive frontend preview: landing and account forms, moderation preparation, sample results and rewrites, review queue, history, analytics, users, policies and settings. The native Windows Phase 1 backend, persistent SQLite and migration baseline are extended by Phase 3.
 
-This is a clearly labelled sample workspace. Real authentication, AI moderation, uploads, email delivery and frontend database integration belong to later phases.
+The frontend is a clearly labelled sample workspace. Real moderation and uploads are available through the Phase 4 backend APIs. Authentication, email delivery and frontend database integration belong to later phases.
 
 ## Prerequisites
 
@@ -19,7 +21,7 @@ Verified runtime versions and check results are recorded in [implementation stat
 
 ## Install and run
 
-Run the following from the repository root unless a command changes directories. Frontend and backend run independently. No Docker or database server is needed.
+Run the following from the repository root unless a command changes directories. Frontend and backend run independently. No Docker or database server is needed. Azure moderation additionally needs a configured Azure AI Content Safety resource.
 
 ### Backend terminal
 
@@ -89,7 +91,7 @@ User, profile, policy, rewrite and review edits are temporary. They survive navi
 
 ## Configuration
 
-Copy the examples only when creating your local configuration. Never commit secrets. Examples contain no Azure credentials because this phase makes no AI service calls.
+Copy the examples only when creating your local configuration. Never commit secrets. Examples contain empty Azure entries. Actual credentials belong only in backend/.env or backend environment variables.
 
 | Location                              | Variable                   | Default / purpose                                                         |
 | ------------------------------------- | -------------------------- | ------------------------------------------------------------------------- |
@@ -152,9 +154,19 @@ See [Phase 2 verification](docs/phase-2-verification.md) for executed checks, sc
 
 The backend provides database-backed GET endpoints at /api/v1/submissions, /api/v1/submissions/{record_id}, /api/v1/moderation/history, /api/v1/analytics/overview, /api/v1/reviews and /api/v1/reviews/{record_id}. Lists use limit/offset pagination. Reviews identify pending submissions by submission ID. Swagger documents parameters and response schemas.
 
-The local database starts empty. The frontend sample workspace continues independently. Authentication, public write APIs, Azure integrations and frontend API integration await their respective phases. Run the backend on 127.0.0.1 for local development.
+Phase 4 explicitly provisions a local operator and default policies. The frontend sample workspace continues independently. Real moderation POST APIs are documented in the Azure runbook. Authentication and frontend API integration await their respective phases. Run the backend on 127.0.0.1 for local development.
 
 Before upgrading an existing database, stop the backend and follow the [backup and migration runbook](docs/database-schema.md).
+
+## Phase 4 moderation
+
+After installing backend requirements and applying migrations, follow [Azure setup](docs/azure-content-safety.md). Store the actual endpoint/key in ignored backend/.env. Run the explicit operator setup command and save its printed operator ID in the same private environment file.
+
+The backend exposes POST /api/v1/moderation/text, POST /api/v1/moderation/image and GET /api/v1/moderation/{submission_id}. Existing decision history remains at GET /api/v1/moderation/history. Use [Swagger](http://127.0.0.1:8000/docs) to exercise the live APIs.
+
+Text is limited to 5,000 Unicode code points. Backend images accept decoded PNG/JPEG, at most 4,000,000 bytes before/after normalization and dimensions from 50�7200 pixels. These live-backend limits differ from the frontend's local preview limits.
+
+The setup, policy-publication, error and interrupted-request recovery commands are in the Azure runbook. The opt-in live tests send two harmless requests to Azure using temporary databases. The standard backend tests use explicitly labelled test providers.
 
 ## Windows troubleshooting
 

@@ -89,3 +89,7 @@ For a fresh installation, run upgrade head directly. The migration creates empty
 Downgrading to the Phase 1 baseline drops the business tables and their data. Test downgrade/re-upgrade only on disposable databases. For data recovery, stop the backend and restore a verified backup before restarting.
 
 Keep write transactions short and use one worker. The five-second busy timeout bounds contention. No automatic write retries occur. Portable integer, JSON, string, foreign-key and CHECK types keep future migration practical. SQLite connection behavior and timestamp adaptation remain centralized.
+
+## Phase 4 extension
+
+Revision 20261210_0003 adds nullable policy_snapshot JSON to moderation_decisions. Older records retain null. New real moderation decisions store their captured policy version and category thresholds. Phase 4 adds atomic moderation writes, explicit local operator setup and policy-publication CLI commands, documented in [the Azure runbook](azure-content-safety.md). Existing Phase 3 read APIs remain available.
