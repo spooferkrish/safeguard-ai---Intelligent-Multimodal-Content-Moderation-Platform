@@ -1,0 +1,66 @@
+"""Explicit local operator setup and immutable policy publication."""
+
+from sqlalchemy.orm import Session
+from pydantic import ValidationError
+
+from app.integrations.content_safety import ModerationError
+from app.models import ModerationPolicy, User
+from app.models.types import Category, Role
+from app.repositories import moderation as repository
+from app.services.moderation_policy import PolicySnapshot
+
+DEFAULT_VERSION = "azure-four-level-v1"
+
+
+def load_policy(session: Session) -> PolicySnapshot:
+    rows = repository.active_policies(session)
+    try:
+        versions = {row.policy_version for row in rows}
+        if len(rows) != 4 or len(versions) != 1:
+            raise ValueError("Active policy is incomplete or ambiguous")
+        return PolicySnapshot(version=next(iter(versions)), thresholds={row.category: row.thresholds for row in rows})
+    except (ValueError, ValidationError):
+        raise ModerationError(503, "policy_not_configured") from None
+
+
+def publish_policy(session: Session, policy: PolicySnapshot) -> None:
+    with session.begin():
+        if repository.policy_versions(session, policy.version):
+            raise ValueError("Policy versions are immutable; choose a new version")
+        for category, thresholds in policy.thresholds.items():
+            session.add(ModerationPolicy(policy_name="Content Safety", policy_version=policy.version,
+                                        category=category, thresholds=thresholds.model_dump(), is_active=False))
+        session.flush()
+        repository.activate(session, policy.version)
+
+
+def activate_policy(session: Session, version: str) -> None:
+    with session.begin():
+        rows = repository.policy_versions(session, version)
+        PolicySnapshot(version=version, thresholds={row.category: row.thresholds for row in rows})
+        if len(rows) != 4:
+            raise ValueError("A complete policy version is required")
+        repository.activate(session, version)
+
+
+def setup(session: Session) -> int:
+    with session.begin():
+        user = repository.local_operator(session)
+        if user is None:
+            user = User(username="local-moderation", email="local-moderation@localhost.invalid",
+                        password_hash="!disabled-local-operator", role=Role.USER, is_active=True)
+            session.add(user)
+            session.flush()
+        if not user.is_active or user.password_hash != "!disabled-local-operator":
+            raise ValueError("Reserved local operator is unavailable")
+        if not repository.active_policies(session):
+            rows = repository.policy_versions(session, DEFAULT_VERSION)
+            if not rows:
+                for category in Category:
+                    session.add(ModerationPolicy(policy_name="Content Safety", policy_version=DEFAULT_VERSION,
+                                category=category, thresholds={"review": 4, "block": 6}, is_active=True))
+                session.flush()
+            else:
+                repository.activate(session, DEFAULT_VERSION)
+        load_policy(session)
+        return user.id
