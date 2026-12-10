@@ -8,9 +8,12 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.database.session import create_database_engine
+from app.models import Submission
 from app.repositories import moderation as repository
+from app.repositories import rewrites
 from app.services.moderation_policy import PolicySnapshot
 from app.services.moderation_setup import activate_policy, publish_policy, setup
+from app.services.rewrites import finish
 
 
 def main() -> None:
@@ -22,6 +25,7 @@ def main() -> None:
     activate = commands.add_parser("activate-policy")
     activate.add_argument("version")
     commands.add_parser("recover-moderation")
+    commands.add_parser("recover-rewrites")
     args = parser.parse_args()
     engine = create_database_engine(Settings())
     try:
@@ -37,12 +41,32 @@ def main() -> None:
             elif args.command == "activate-policy":
                 activate_policy(session, args.version)
                 print("Policy activated.")
-            else:
+            elif args.command == "recover-moderation":
                 with session.begin():
                     ids = repository.interrupted(session)
                     for record_id in ids:
                         repository.fail(session, record_id, "interrupted_request")
                 print(f"Recovered {len(ids)} interrupted submissions.")
+            else:
+                with session.begin():
+                    attempts = rewrites.interrupted(session)
+                    for attempt in attempts:
+                        submission = session.get(Submission, attempt.submission_id)
+                        assert submission is not None
+                        evidence = {
+                            **(attempt.validation_result or {}),
+                            "validation_passed": False,
+                            "code": "interrupted_request",
+                        }
+                        finish(
+                            session,
+                            attempt.id,
+                            submission.user_id,
+                            attempt.rewritten_text,
+                            evidence,
+                            failed=True,
+                        )
+                print(f"Recovered {len(attempts)} interrupted rewrites.")
     finally:
         engine.dispose()
 
