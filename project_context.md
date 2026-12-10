@@ -1,9 +1,9 @@
 
-# MASTER PROJECT INSTRUCTION Ã¢â‚¬â€œ SAFEGUARD AI
+# MASTER PROJECT INSTRUCTION ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“ SAFEGUARD AI
 
 Act as a senior software architect, full-stack engineer, AI engineer, cybersecurity engineer, and technical project manager.
 
-I am building a professional portfolio project called **SafeGuard AI Ã¢â‚¬â€œ Intelligent Multimodal Content Moderation Platform**.
+I am building a professional portfolio project called **SafeGuard AI ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“ Intelligent Multimodal Content Moderation Platform**.
 
 Your responsibility is to help me develop this application step by step using clean architecture, production-quality coding practices, and real AI integrations.
 
@@ -281,3 +281,19 @@ Phase 5 adds the Azure OpenAI safe rewriting engine and dedicated live text work
 - Verification: 252 backend tests, 54 frontend unit tests, all 47 production Edge browser tests, and two separately enabled real Content Safety tests passed. Lint, formatting, strict typing, build, dependency, schema-drift, integrity, and credential checks passed. One additional OpenAI live test passed and remains opt-in for subsequent runs. Evidence is in docs/phase-5-verification.md; setup and limitations are in docs/azure-openai-rewriting.md.
 
 Authentication/RBAC, public deployment, image rewriting, and conversion of other sample screens remain outside Phase 5. No Docker or PostgreSQL was introduced.
+
+## Current implementation - Phase 6
+
+Phase 6 implements authentication and role-based access on native Windows, 2026-12-11 (Asia/Colombo). This section supersedes earlier phase-specific statements that authentication is pending. The master instructions remain in force.
+
+- Real registration always creates a user. Argon2id hashes and thirty-minute HS256 JWTs use the existing Users model, an HttpOnly host cookie, and SQLite session revocation. No JWT is exposed to JavaScript storage.
+- The first administrator is created through an interactive local CLI, with no default password. Administrators assign roles/deactivate accounts; self and last active administrator protections apply. Current database roles govern authorization.
+- Every live business API is authenticated. Users see own submissions; moderators inspect historically flagged content and review pending records; administrators manage users/policies and view organization submissions, analytics and sanitized audits. Counts and detail reads are SQL-scoped. Only owners mutate rewrites.
+- Human review updates status, comments and audit atomically while preserving Azure decisions. Profile edits require the current password and revoke all sessions. Logout revokes the current session; roles, status and local password resets revoke all account sessions.
+- Allowed Origin is mandatory on unsafe API requests. Credentialed CORS is exact. Login/registration throttles persist in SQLite. Run native Uvicorn with --no-proxy-headers and use 127.0.0.1 for both frontend/API.
+- The labelled public sample workspace remains. Private /live pages now include text/image moderation, history, evidence, reviews, profile and administrator pages; server-side guards and role-aware navigation use actual backend identities.
+- Migration 20261211_0005 adds auth_sessions/auth_attempts without reassigning historical content. A verified local backup precedes the migration. Runtime MODERATION_OPERATOR_USER_ID bypass is removed.
+- Automated proof: 312 backend tests, 68 frontend unit tests, lint/types, backend formatting/dependencies and production build. Phase 6 browser cases are added; execution was prevented by automatic review rejecting the isolated frontend server launch. Do not present older browser results as Phase 6 proof.
+- No new paid Azure calls are required for this authentication change. Existing safeguard-gpt configuration, one guarded call per rewrite, independent Content Safety validation and student quota remain unchanged.
+
+Setup and recovery: docs/authentication.md. Verification and operational limits: docs/phase-6-verification.md. Email recovery, MFA, refresh tokens and public hosting are outside this phase. No Docker or PostgreSQL was introduced.

@@ -1,6 +1,6 @@
 # Architecture
 
-SafeGuard AI has two independently executable applications. Phases 1â€“3 establish native infrastructure, the sample workspace, and persistent business records. Phase 4 adds real Azure Content Safety. Phase 5 adds guarded Azure OpenAI rewriting and a separate live text workspace. Authentication awaits its phase.
+SafeGuard AI has two independently executable applications. Phases 1Ã¢â‚¬â€œ3 establish native infrastructure, the sample workspace, and persistent business records. Phase 4 adds real Azure Content Safety. Phase 5 adds guarded Azure OpenAI rewriting and a separate live text workspace. Phase 6 adds revocable JWT sessions, Argon2id credentials, and role-scoped live workspaces.
 
 ## Request flow
 
@@ -95,7 +95,7 @@ The fixture is the sole source of submissions, severities, sample users, policie
 - Policy settings are temporary configuration examples, not a policy engine.
 - Reset reloads validated fixtures and unmounts page-local editors. Refresh or leaving the workspace also discards business state.
 - Business content and credentials are never written to browser storage. Only theme and sidebar preferences persist there.
-- Auth forms only validate and report preview feedback. No account/session/token/email or role gate exists.
+- Public sample pages remain independent. Login and registration now use real backend authentication; `/live` has server-side session and role guards.
 
 Forms reuse React Hook Form with Zod. Recharts renders trends with accessible underlying tables; category bars include visible counts. Radix owns dialog focus containment, Escape and inert background; the shared dialog handles initial and restored focus. next-themes owns appearance persistence.
 
@@ -127,3 +127,33 @@ The rewrite service owns eligibility, one guarded intent/refusal/generation call
 Each attempt retains original text, its source result, the exact policy snapshot, original/candidate scores, model/deployment metadata, and an outcome code. A committed pending attempt precedes network calls. Final candidate evidence/status/audit commit together; failures remain recoverable. Independent public-disclosure checks withhold unsafe, unfinished, or unverifiable candidate text on every read route. Accepted/rejected user choices update only rewrite state and append audit evidence.
 
 There is no runtime AI fallback, automatic publication, rewrite job queue, or public authentication in Phase 5. See docs/azure-openai-rewriting.md for contracts, deployment limitations, and recovery.
+
+## Phase 6 authentication and authorization
+
+```mermaid
+sequenceDiagram
+    participant Browser
+    participant Next as Next.js
+    participant API as FastAPI
+    participant DB as SQLite
+    Browser->>API: Login with allowed Origin
+    API->>DB: Reserve rate-limit attempt
+    API->>API: Verify Argon2id password
+    API->>DB: Store session ID and audit
+    API-->>Browser: HttpOnly signed JWT cookie
+    Browser->>Next: Request private page with cookie
+    Next->>API: Forward cookie to /auth/me (no-store)
+    API->>DB: Verify session, active user and current role
+    API-->>Next: Public identity
+    Next-->>Browser: Authorized live screen
+    Browser->>API: Credentialed scoped read or mutation
+    API->>DB: Scope owner/flagged access; atomic writes
+```
+
+`core/security.py` owns password verification and fixed JWT claims. `api/authentication.py` owns reusable CurrentUser/Staff/Admin dependencies. Auth repositories serialize SQLite credential/limit writes; services own session issuance, password-confirmed profiles and revocation. The HTTP adapter alone writes cookies. Role/status changes revoke sessions and mutating business services recheck authorization inside the transaction.
+
+Existing Users remain the identity store. Migration 0005 adds only revocable sessions and attempt counters; no plaintext password or complete JWT is persisted. All private reads, including counts, are scoped in SQL. Image evidence stays behind the same authorization and filesystem-containment boundary. Every unsafe API request requires an allowed Origin; credentialed CORS uses exact origins. Authentication errors and private reads are not cacheable.
+
+Review services conditionally update pending-review status, record the human decision/comment, and audit in one transaction. They preserve original Azure moderation results and decision snapshots. Administrator policy operations reuse the immutable version service. Administrator user changes deactivate accounts and protect self/last-admin access.
+
+Next.js uses request-local cached server checks and per-page role guards. The client SessionProvider handles expired-session navigation and cross-tab logout. It contains public user fields only. HttpOnly cookies are forwarded by server rendering and sent by credentialed browser requests; JWTs never enter client storage. Sample state and live data remain separate. Detailed role rules, limits, setup, and recovery are in [the authentication runbook](docs/authentication.md).

@@ -1,6 +1,6 @@
 # Implementation status
 
-**Phase 5 is implemented and verified with real Azure OpenAI on native Windows, 2026-12-11.**
+**Phase 6 authentication and role workflows are implemented on native Windows, 2026-12-11.** See [Phase 6 verification](docs/phase-6-verification.md) for executed checks and the browser-verification limit.
 
 ## Historical Phase 4 delivery
 
@@ -27,11 +27,11 @@
 
 See [Phase 4 verification](docs/phase-4-verification.md) and [the Azure runbook](docs/azure-content-safety.md).
 
-Historical evidence is retained in the Phase 1ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“3 verification records. The Phase 2 frontend remains the labelled sample workspace by the approved Phase 4 scope.
+Historical evidence is retained in the Phase 1ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ3 verification records. The Phase 2 frontend remains the labelled sample workspace by the approved Phase 4 scope.
 
 ## Operational boundaries
 
-Use moderation APIs locally until authentication and authorization are implemented. Live requests consume Azure quota. The frontend sample forms continue local preparation and sample scenarios. Phase 5 adds the dedicated live text/rewrite integration; other sample pages remain previews.
+Use the application locally. Phase 6 protects all live business APIs with real sessions and roles. Live requests consume Azure quota. Public sample pages retain local preparation and sample scenarios; private `/live` pages load actual stored data.
 
 Private images associated with recorded submissions are retained after provider failures. Interrupted processing is recovered explicitly with the backend stopped. Abrupt crashes can leave orphan uploads for operator review. No Docker or PostgreSQL was introduced.
 
@@ -59,3 +59,18 @@ Current verification is recorded in [Phase 5 verification](docs/phase-5-verifica
 - Configured credentials are absent from tracked files, Phase 5 patches, and browser bundles.
 - One opt-in real Azure OpenAI integration test passed. The live HTTP workflow verified severity reduction, persistence, and acceptance without changing original content/status.
 - Student quota is 1 request/minute and 1,000 tokens/minute. The user approved one guarded model call per rewrite; safety reanalysis and human approval remain mandatory.
+
+## Phase 6 delivery
+
+- [x] Registration, Argon2id hashing, login, fixed-expiry JWT cookies and database-backed logout revocation
+- [x] Durable credential throttles, Origin validation, exact credentialed CORS and sanitized validation errors
+- [x] Backend user/moderator/admin authorization, SQL-scoped counts/details and private image evidence
+- [x] Atomic human review/comments/audit, administrator account controls and immutable policy publishing
+- [x] Real account forms, protected role-aware navigation, profile confirmation and live role workspaces
+- [x] Explicit first-admin/password-reset CLI and removal of runtime operator bypass
+- [x] Verified local backup, migration 20261211_0005 and schema-drift check
+- [x] Authentication architecture, setup, recovery and verification documentation
+
+Current automated verification: 312 backend tests and 68 frontend unit tests passed; three Azure tests remain opt-in. Backend lint, formatting, strict types, frontend lint/types and a production build passed. New browser cases are implemented but have not been run: automatic approval review rejected starting the isolated frontend test server. Historical Phase 5 browser results above do not verify Phase 6.
+
+No real administrator was provisioned with a default password. The project owner must run the interactive bootstrap command with their chosen passphrase. Azure credentials and deployment configuration remain private and unchanged.

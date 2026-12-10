@@ -2,6 +2,8 @@
 
 Intelligent Multimodal Content Moderation Platform.
 
+Phase 6 adds real registration, cookie-based JWT sessions, Argon2id passwords, and backend-enforced user/moderator/admin permissions. The private `/live` workspace now includes image uploads, personal history, reviews, profiles, and administrator tools. See [authentication setup and permissions](docs/authentication.md).
+
 Phase 5 adds a dedicated [live text workspace](http://127.0.0.1:3000/live/moderation/text), Azure OpenAI rewriting, independent safety validation, and persisted accept/reject decisions. See [OpenAI deployment setup and rewriting](docs/azure-openai-rewriting.md). The verified private deployment is `safeguard-gpt` (GPT-4.1-mini). Its limited student quota requires bounded model requests; see the setup guide for current verification and limits.
 
 Phase 4 adds real Azure AI Content Safety text/image moderation, versioned policy evaluation, private image storage and atomic result persistence. See [Azure configuration and API usage](docs/azure-content-safety.md) and [Phase 4 verification](docs/phase-4-verification.md).
@@ -10,7 +12,7 @@ Phase 3 adds eight persistent business tables, typed read APIs, repositories/ser
 
 Phase 2 provides the complete responsive frontend preview: landing and account forms, moderation preparation, sample results and rewrites, review queue, history, analytics, users, policies and settings. The native Windows Phase 1 backend, persistent SQLite and migration baseline are extended by Phase 3.
 
-The sample workspace remains clearly labelled. The separate `/live` workspace connects text moderation and rewriting to the backend. Image moderation remains available through backend APIs. Authentication, email delivery, and conversion of the remaining sample pages belong to later phases.
+The sample workspace remains clearly labelled and public. `/live` requires a real account and connects to stored moderation records. Email recovery, MFA, and public deployment remain outside this phase.
 
 ## Prerequisites
 
@@ -37,7 +39,9 @@ if (-not (Test-Path -LiteralPath .env)) {
     Copy-Item -LiteralPath .env.example -Destination .env
 }
 .\.venv\Scripts\python.exe -m alembic upgrade head
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m app.cli init-auth
+.\.venv\Scripts\python.exe -m app.cli bootstrap-admin --username your-admin --email you@example.com
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000 --no-proxy-headers
 ```
 
 Activation is optional: these commands invoke the virtual environment directly. For a runtime-only installation, install `requirements.txt` instead.
@@ -55,7 +59,7 @@ if (-not (Test-Path -LiteralPath .env.local)) {
 npm.cmd run dev -- --hostname 127.0.0.1 --port 3000
 ```
 
-Open [SafeGuard AI](http://127.0.0.1:3000) and select **Explore preview**. The frontend preview works independently of the backend. [Service status](http://127.0.0.1:3000/status) checks actual backend/database availability on load and with **Retry checks**; stopping the backend keeps that page usable and reports the database as unverified.
+Open [SafeGuard AI](http://127.0.0.1:3000). Register a personal account or sign in as your bootstrapped administrator. Bootstrap is a first-install step and refuses when an active administrator already exists. Select **Explore preview** for public sample pages. The frontend preview works independently of the backend. [Service status](http://127.0.0.1:3000/status) checks actual backend/database availability on load and with **Retry checks**; stopping the backend keeps that page usable and reports the database as unverified.
 
 ### Production-mode frontend verification
 
@@ -67,7 +71,7 @@ npm.cmd run build
 npm.cmd run start -- --hostname 127.0.0.1 --port 3000
 ```
 
-This verifies a production build locally; public hosting and real authentication are not configured.
+This verifies a production build locally. Real authentication is configured through the backend; public hosting is outside this phase. Use 127.0.0.1 consistently for both applications.
 
 ## Explore Phase 2
 
@@ -87,7 +91,7 @@ This verifies a production build locally; public hosting and real authentication
 
 Try a sample text scenario, inspect its result and compare the alternative. Accepting a suggestion does not approve the original. Approve a pending sample in the review queue to see dashboard/history counts change together.
 
-Custom text (up to 5,000 Unicode code points) and PNG/JPEG files (up to 5 MiB) stay in the browser. Image progress reflects local file reading; nothing is uploaded or analyzed. Auth forms validate fictional details, then explain that no session/account/email was created.
+Custom text (up to 5,000 Unicode code points) and PNG/JPEG files (up to 5 MiB) stay in the browser. Image progress reflects local file reading; nothing is uploaded or analyzed. The public sample tools remain local. Login and registration now create real backend sessions; the recovery page explains that email delivery is not available.
 
 User, profile, policy, rewrite and review edits are temporary. They survive navigation within the workspace, then reset on refresh, leaving the workspace, or **Reset preview**. Only theme/sidebar preferences are stored locally. Preview roles do not restrict access. Policy changes do not reclassify sample submissions.
 
@@ -166,7 +170,7 @@ After installing backend requirements and applying migrations, follow [Azure set
 
 The backend exposes POST /api/v1/moderation/text, POST /api/v1/moderation/image and GET /api/v1/moderation/{submission_id}. Existing decision history remains at GET /api/v1/moderation/history. Use [Swagger](http://127.0.0.1:8000/docs) to exercise the live APIs.
 
-Text is limited to 5,000 Unicode code points. Backend images accept decoded PNG/JPEG, at most 4,000,000 bytes before/after normalization and dimensions from 50ï¿½7200 pixels. These live-backend limits differ from the frontend's local preview limits.
+Text is limited to 5,000 Unicode code points. Backend images accept decoded PNG/JPEG, at most 4,000,000 bytes before/after normalization and dimensions from 50Ã¯Â¿Â½7200 pixels. These live-backend limits differ from the frontend's local preview limits.
 
 The setup, policy-publication, error and interrupted-request recovery commands are in the Azure runbook. The opt-in live tests send two harmless requests to Azure using temporary databases. The standard backend tests use explicitly labelled test providers.
 
@@ -187,3 +191,16 @@ The setup, policy-publication, error and interrupted-request recovery commands a
 - **npm peer warnings:** the current Next.js ESLint preset accepts ESLint 10, while some bundled plugin peer ranges still stop at ESLint 9. The installed configuration is verified by linting; do not suppress peer validation with `--force` or `--legacy-peer-deps`.
 
 See [architecture](ARCHITECTURE.md), [project context](project_context.md), [Phase 2 requirements](backend/phase_2.md), and the original [Phase 1 requirements](phase_1.md).
+
+## Phase 6 live routes
+
+| Page | Route | Access |
+| --- | --- | --- |
+| Text / image moderation | `/live/moderation/text`, `/live/moderation/image` | Signed-in accounts |
+| Personal history / evidence | `/live/history`, `/live/submissions/{id}` | Owner; authorized staff evidence reads |
+| Profile | `/live/profile` | Current account, password-confirmed edits |
+| Review queue / decision | `/live/reviews`, `/live/reviews/{id}` | Moderator and administrator |
+| Users / policies | `/live/admin/users`, `/live/admin/policies` | Administrator |
+| Organization submissions / analytics / audits | `/live/admin/submissions`, `/live/admin/analytics`, `/live/admin/audit-logs` | Administrator |
+
+New submissions belong to the signed-in account. Historical local-operator records retain their owner and are accessible to administrators. See [Phase 6 verification](docs/phase-6-verification.md) for tests and remaining verification limits.
