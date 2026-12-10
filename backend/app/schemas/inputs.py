@@ -38,17 +38,16 @@ class WriteInput(BaseModel):
             "original_text",
             "rewritten_text",
             "password_hash",
+            "password",
+            "current_password",
         }:
             return value.strip()
         return value
 
 
-class UserInput(WriteInput):
+class IdentityInput(WriteInput):
     username: str = Field(min_length=2, max_length=80)
     email: str = Field(min_length=3, max_length=254)
-    password_hash: str = Field(min_length=1, max_length=512, repr=False)
-    role: Role = Role.USER
-    is_active: bool = True
 
     @field_validator("username", "email", mode="before")
     @classmethod
@@ -88,6 +87,12 @@ class UserInput(WriteInput):
         ):
             raise ValueError("Enter a valid email address")
         return value
+
+
+class UserInput(IdentityInput):
+    password_hash: str = Field(min_length=1, max_length=512, repr=False)
+    role: Role = Role.USER
+    is_active: bool = True
 
     @field_validator("password_hash")
     @classmethod
