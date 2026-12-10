@@ -43,9 +43,6 @@ class Settings(BaseSettings):
     azure_openai_api_version: str | None = Field(
         default=None, pattern=r"^\d{4}-\d{2}-\d{2}(?:-preview)?$"
     )
-    moderation_operator_user_id: int | None = Field(
-        default=None, gt=0, le=9223372036854775807
-    )
     upload_directory: Path = BACKEND_ROOT / "data" / "uploads"
 
     @field_validator(

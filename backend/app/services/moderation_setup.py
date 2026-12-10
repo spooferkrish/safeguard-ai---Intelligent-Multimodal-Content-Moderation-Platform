@@ -113,21 +113,25 @@ def setup(session: Session) -> int:
             session.flush()
         if not user.is_active or user.password_hash != "!disabled-local-operator":
             raise ValueError("Reserved local operator is unavailable")
-        if not repository.active_policies(session):
-            rows = repository.policy_versions(session, DEFAULT_VERSION)
-            if not rows:
-                for category in Category:
-                    session.add(
-                        ModerationPolicy(
-                            policy_name="Content Safety",
-                            policy_version=DEFAULT_VERSION,
-                            category=category,
-                            thresholds={"review": 4, "block": 6},
-                            is_active=True,
-                        )
-                    )
-                session.flush()
-            else:
-                repository.activate(session, DEFAULT_VERSION)
-        load_policy(session)
+        ensure_default_policy(session)
         return user.id
+
+
+def ensure_default_policy(session: Session) -> None:
+    if not repository.active_policies(session):
+        rows = repository.policy_versions(session, DEFAULT_VERSION)
+        if not rows:
+            for category in Category:
+                session.add(
+                    ModerationPolicy(
+                        policy_name="Content Safety",
+                        policy_version=DEFAULT_VERSION,
+                        category=category,
+                        thresholds={"review": 4, "block": 6},
+                        is_active=True,
+                    )
+                )
+            session.flush()
+        else:
+            repository.activate(session, DEFAULT_VERSION)
+    load_policy(session)

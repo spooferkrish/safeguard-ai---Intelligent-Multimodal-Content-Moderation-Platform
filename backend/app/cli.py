@@ -2,15 +2,20 @@
 
 import argparse
 import json
+import re
+from getpass import getpass
 from pathlib import Path
+from secrets import token_urlsafe
 
 from sqlalchemy.orm import Session
 
-from app.core.config import Settings
+from app.core.config import BACKEND_ROOT, Settings
 from app.database.session import create_database_engine
 from app.models import Submission
 from app.repositories import moderation as repository
 from app.repositories import rewrites
+from app.schemas.auth import Registration
+from app.services.auth_setup import bootstrap_admin, reset_password
 from app.services.moderation_policy import PolicySnapshot
 from app.services.moderation_setup import activate_policy, publish_policy, setup
 from app.services.rewrites import finish
@@ -20,6 +25,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("setup-moderation")
+    commands.add_parser("init-auth")
+    bootstrap = commands.add_parser("bootstrap-admin")
+    bootstrap.add_argument("--username", required=True)
+    bootstrap.add_argument("--email", required=True)
+    reset = commands.add_parser("reset-password")
+    reset.add_argument("--username", required=True)
     publish = commands.add_parser("publish-policy")
     publish.add_argument("file", type=Path)
     activate = commands.add_parser("activate-policy")
@@ -27,10 +38,40 @@ def main() -> None:
     commands.add_parser("recover-moderation")
     commands.add_parser("recover-rewrites")
     args = parser.parse_args()
-    engine = create_database_engine(Settings())
+    settings = Settings()
+    if args.command == "init-auth":
+        if settings.jwt_secret is None:
+            path = BACKEND_ROOT / ".env"
+            text = path.read_text(encoding="utf-8-sig") if path.exists() else ""
+            key = "JWT_SECRET=" + token_urlsafe(48)
+            pattern = r"(?m)^[ \t]*JWT_SECRET[ \t]*=[^\r\n]*"
+            text = (
+                re.sub(pattern, lambda _: key, text)
+                if re.search(pattern, text)
+                else text.rstrip() + "\n" + key + "\n"
+            )
+            path.write_text(text, encoding="utf-8")
+        print("Private authentication signing configuration is ready.")
+        return
+    engine = create_database_engine(settings)
     try:
         with Session(engine, expire_on_commit=False) as session:
-            if args.command == "setup-moderation":
+            if args.command in {"bootstrap-admin", "reset-password"}:
+                password = getpass("New passphrase (15-128 characters): ")
+                if password != getpass("Confirm passphrase: "):
+                    parser.error("Passphrases do not match")
+                if args.command == "bootstrap-admin":
+                    bootstrap_admin(
+                        session,
+                        Registration(
+                            username=args.username, email=args.email, password=password
+                        ),
+                    )
+                    print("Administrator created. Sign in through the app.")
+                else:
+                    reset_password(session, args.username, password)
+                    print("Passphrase reset and existing sessions revoked.")
+            elif args.command == "setup-moderation":
                 print(f"MODERATION_OPERATOR_USER_ID={setup(session)}")
             elif args.command == "publish-policy":
                 policy = PolicySnapshot.model_validate(
