@@ -2,13 +2,15 @@
 
 Intelligent Multimodal Content Moderation Platform.
 
+Phase 5 adds a dedicated [live text workspace](http://127.0.0.1:3000/live/moderation/text), Azure OpenAI rewriting, independent safety validation, and persisted accept/reject decisions. See [OpenAI deployment setup and rewriting](docs/azure-openai-rewriting.md). The configured deployment currently returns `DeploymentNotFound`; provide the exact Azure deployment name to enable real generation.
+
 Phase 4 adds real Azure AI Content Safety text/image moderation, versioned policy evaluation, private image storage and atomic result persistence. See [Azure configuration and API usage](docs/azure-content-safety.md) and [Phase 4 verification](docs/phase-4-verification.md).
 
 Phase 3 adds eight persistent business tables, typed read APIs, repositories/services and migrations. Phase 3 migrations create empty business tables, and Phase 4 setup adds the operator/policies. See [database schema and migration instructions](docs/database-schema.md) and [Phase 3 verification](docs/phase-3-verification.md).
 
 Phase 2 provides the complete responsive frontend preview: landing and account forms, moderation preparation, sample results and rewrites, review queue, history, analytics, users, policies and settings. The native Windows Phase 1 backend, persistent SQLite and migration baseline are extended by Phase 3.
 
-The frontend is a clearly labelled sample workspace. Real moderation and uploads are available through the Phase 4 backend APIs. Authentication, email delivery and frontend database integration belong to later phases.
+The sample workspace remains clearly labelled. The separate `/live` workspace connects text moderation and rewriting to the backend. Image moderation remains available through backend APIs. Authentication, email delivery, and conversion of the remaining sample pages belong to later phases.
 
 ## Prerequisites
 

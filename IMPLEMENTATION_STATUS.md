@@ -2,7 +2,7 @@
 
 **Phase 4 complete and verified on native Windows, 2026-12-10.**
 
-## Phase 4 delivery
+## Historical Phase 4 delivery
 
 - [x] Real Azure Content Safety text/image integration with supported four-level scores
 - [x] Validated private configuration and managed HTTP client lifecycle
@@ -15,7 +15,7 @@
 - [x] Migration 20261210_0003, verified backup and local setup
 - [x] Resource setup, API, configuration, policy and recovery documentation
 
-## Executed verification
+## Historical Phase 4 verification
 
 - 197 automated backend tests passed.
 - Two opt-in real Azure tests passed with persisted text/image results.
@@ -31,6 +31,19 @@ Historical evidence is retained in the Phase 1–3 verification records. The Pha
 
 ## Operational boundaries
 
-Use moderation APIs locally until authentication and authorization are implemented. Live requests consume Azure quota. The frontend sample forms continue local preparation and sample scenarios. Frontend API integration and Azure OpenAI rewriting await their phases.
+Use moderation APIs locally until authentication and authorization are implemented. Live requests consume Azure quota. The frontend sample forms continue local preparation and sample scenarios. Phase 5 adds the dedicated live text/rewrite integration; other sample pages remain previews.
 
 Private images associated with recorded submissions are retained after provider failures. Interrupted processing is recovered explicitly with the backend stopped. Abrupt crashes can leave orphan uploads for operator review. No Docker or PostgreSQL was introduced.
+
+
+## Phase 5 delivery
+
+- [x] Strict Azure OpenAI adapter, intent refusal, and independent Content Safety validation
+- [x] Recoverable attempts, idempotency, concurrency limits, source/policy evidence, and audits
+- [x] Rewrite/comparison/decision APIs with unsafe-text redaction on every read path
+- [x] Separate responsive live text and comparison screens; persisted accept/reject decisions
+- [x] SQLite backup and migration 20261211_0004; no schema drift
+- [x] Setup, policy, API, recovery, and limitation documentation
+- [ ] Successful real Azure OpenAI generation: configured deployment returns DeploymentNotFound
+
+Current verification is recorded in [Phase 5 verification](docs/phase-5-verification.md). The earlier sections retain Phase 4 evidence; their frontend-only boundaries describe that historical phase.

@@ -1,6 +1,6 @@
 # Architecture
 
-SafeGuard AI has two independently executable applications. Phase 1 establishes persistent SQLite and live service connectivity. Phase 2 adds a complete frontend preview with one validated sample workspace; Phase 3 adds business persistence and read APIs. Phase 4 integrates real Azure AI Content Safety and synchronous moderation workflows. Authentication and Azure OpenAI rewriting await their phases.
+SafeGuard AI has two independently executable applications. Phases 1–3 establish native infrastructure, the sample workspace, and persistent business records. Phase 4 adds real Azure Content Safety. Phase 5 adds guarded Azure OpenAI rewriting and a separate live text workspace. Authentication awaits its phase.
 
 ## Request flow
 
@@ -9,6 +9,9 @@ flowchart LR
     Browser -->|Page and assets| Next["Next.js frontend"]
     Next -->|Same-origin sample JSON| Preview["Validated in-memory workspace"]
     Browser -->|Cross-origin health requests on /status| API["FastAPI /api/v1"]
+    Browser -->|Validated live text and rewrite requests| API
+    API -->|Intent assessment and generation| OpenAI["Azure OpenAI"]
+    API -->|Original and candidate analysis| Safety["Azure Content Safety"]
     API -->|Request-scoped session| ORM["SQLAlchemy"]
     ORM --> DB[("SQLite file")]
     Alembic -->|Explicit migrations| DB
@@ -113,3 +116,14 @@ The screen answers: **Can this browser reach SafeGuard AI's backend and database
 The taste-skill direction was Achromatic ledger, seed `246230554`. A cool meter-like ground (`#f2f4f7`), locally bundled Geist, a shield/check mark, and small semantic status signals establish its identity. A sidebar from the dealt shell was omitted because the approved scope is one status page, without an application shell. There are no sample statistics, mock AI results, or stock photographs.
 
 Keyboard focus, skip navigation, textual status labels, reduced-motion support, and a JavaScript-disabled explanation accompany responsive layouts at desktop, tablet, and phone widths.
+
+
+## Phase 5 rewriting ownership
+
+The live route layout owns navigation without a PreviewProvider. Its typed client validates live response evidence, cancels superseded requests, gives writes a longer bounded deadline, and retains uncertain rewrite request keys. The sample fixture store and five-second health checks remain independent.
+
+The rewrite service owns eligibility, intent assessment, generation, safety reanalysis, attempt limits, and human decisions. The Azure adapter owns fixed prompts, strict JSON parsing, resource configuration, and sanitized transport errors. The repository acquires SQLite's writer lock before reservation reads; database uniqueness also protects request keys and pending attempts.
+
+Each attempt retains original text, its source result, the exact policy snapshot, original/candidate scores, model/deployment metadata, and an outcome code. A committed pending attempt precedes network calls. Final candidate evidence/status/audit commit together; failures remain recoverable. Independent public-disclosure checks withhold unsafe, unfinished, or unverifiable candidate text on every read route. Accepted/rejected user choices update only rewrite state and append audit evidence.
+
+There is no runtime AI fallback, automatic publication, rewrite job queue, or public authentication in Phase 5. See docs/azure-openai-rewriting.md for contracts, deployment limitations, and recovery.

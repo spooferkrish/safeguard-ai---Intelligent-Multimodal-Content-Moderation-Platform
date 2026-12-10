@@ -246,7 +246,7 @@ Phase 3 is implemented and verified on native Windows, 2026-12-10 (Asia/Colombo)
 Authentication/RBAC, real Azure calls, uploads, workflow write APIs and frontend database integration await their respective phases. The read APIs are intended for local development until access control is implemented. No Docker or PostgreSQL was introduced.
 
 
-## Current implementation - Phase 4
+## Historical implementation - Phase 4
 
 Phase 4 is implemented on native Windows, 2026-12-10 (Asia/Colombo). The original master instructions continue to govern subsequent phases.
 
@@ -264,3 +264,20 @@ Phase 4 is implemented on native Windows, 2026-12-10 (Asia/Colombo). The origina
 - The frontend remains the labelled sample workspace by the approved backend-only scope.
 
 Authentication/RBAC, frontend API integration and Azure OpenAI rewriting await their phases. Backend moderation APIs are intended for local development until access control is implemented. No Docker or PostgreSQL was introduced.
+
+
+## Current implementation - Phase 5
+
+Phase 5 adds the Azure OpenAI safe rewriting engine and dedicated live text workspace on native Windows, 2026-12-11 (Asia/Colombo). Original master instructions continue to govern future phases.
+
+- Real Azure OpenAI deployment-based Chat Completions uses strict structured intent and generation responses with no runtime fallback.
+- Conservative eligibility excludes blocked/high-severity, sexual/self-harm, already-safe, ambiguous, harmful-intent, and unsupported historical cases.
+- Every candidate is reanalyzed by Azure Content Safety; approval, no severity increase, and at least one reduction are required before disclosure.
+- Durable attempts support idempotency, three-attempt limits, one concurrent attempt, sanitized failure persistence, offline recovery, and audit events.
+- Rewrite comparison and accept/reject APIs persist human choices without publishing or changing the original moderation decision.
+- A migration preserves existing records and supports null-candidate failures plus source references and uniqueness constraints.
+- Separate /live routes reuse the user's existing warm glass design, themes, transitions, and responsive controls. Sample routes retain their isolated fixture state.
+- Private OpenAI credentials were moved from the tracked example into ignored backend/.env. The configured deployment name gpt-4.1-mini returned DeploymentNotFound; successful live generation remains unverified until a working deployment is supplied. An Azure Student offer does not determine its name.
+- Verification and operational evidence are recorded in docs/phase-5-verification.md; setup and limitations are documented in docs/azure-openai-rewriting.md.
+
+Authentication/RBAC, public deployment, image rewriting, and conversion of other sample screens remain outside Phase 5. No Docker or PostgreSQL was introduced.
