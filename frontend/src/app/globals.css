@@ -2285,3 +2285,29 @@ body::before {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.live-policy-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.live-policy-grid fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.live-policy-grid legend {
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+.data-table td .notice {
+  max-width: 300px;
+}
+.live-workspace .mobile-nav-content {
+  overflow-y: auto;
+}
+@media (max-width: 640px) {
+  .live-policy-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
