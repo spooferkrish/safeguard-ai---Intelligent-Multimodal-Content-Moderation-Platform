@@ -9,8 +9,8 @@ from app.core.config import Settings
 from app.database.session import SessionDependency
 from app.integrations.azure_openai import AzureOpenAI
 from app.integrations.content_safety import ContentSafetyProvider
-from app.schemas.rewrites import RewriteRequest, RewriteView
-from app.services.rewrites import get_view, rewrite
+from app.schemas.rewrites import RewriteDecisionRequest, RewriteRequest, RewriteView
+from app.services.rewrites import decide, get_view, rewrite
 
 router = APIRouter(prefix="/moderation", tags=["Rewriting"])
 
@@ -36,3 +36,18 @@ def read_rewrite(
     submission_id: RecordID, request: Request, session: SessionDependency
 ) -> RewriteView:
     return get_view(session, cast(Settings, request.app.state.settings), submission_id)
+
+
+@router.post(
+    "/{submission_id}/rewrite/{rewrite_id}/decision", response_model=RewriteView
+)
+def rewrite_decision(
+    submission_id: RecordID,
+    rewrite_id: RecordID,
+    body: RewriteDecisionRequest,
+    request: Request,
+    session: SessionDependency,
+) -> RewriteView:
+    settings = cast(Settings, request.app.state.settings)
+    decide(session, settings, submission_id, rewrite_id, body.action)
+    return get_view(session, settings, submission_id)

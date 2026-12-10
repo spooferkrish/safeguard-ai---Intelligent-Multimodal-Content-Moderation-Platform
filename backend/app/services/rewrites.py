@@ -8,8 +8,12 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.integrations.azure_openai import AzureOpenAI
-from app.integrations.content_safety import ContentSafetyProvider, ModerationError
-from app.models import AIRewrite, AuditLog
+from app.integrations.content_safety import (
+    Analysis,
+    ContentSafetyProvider,
+    ModerationError,
+)
+from app.models import AIRewrite, AuditLog, Submission
 from app.models.types import RewriteStatus
 from app.repositories import moderation, rewrites
 from app.schemas.rewrites import RewriteAttemptRead, RewriteView
@@ -113,6 +117,7 @@ def rewrite(
             )
     if denied:
         raise ModerationError(422, denied)
+    assert original is not None
 
     started = monotonic()
     candidate: str | None = None
@@ -246,3 +251,56 @@ def get_view(session: Session, settings: Settings, submission_id: int) -> Rewrit
             )
         ),
     )
+
+
+def decide(
+    session: Session,
+    settings: Settings,
+    submission_id: int,
+    attempt_id: int,
+    action: str,
+) -> None:
+    with session.begin():
+        submission = rewrites.lock_submission(
+            session, submission_id, settings.moderation_operator_user_id or 0
+        )
+        user_id = operator_id(session, settings)
+        if submission is None:
+            raise MissingRecord("Submission not found")
+        history = rewrites.attempts(session, submission_id)
+        row = history[0] if history else None
+        if row is None or row.id != attempt_id:
+            raise ModerationError(409, "rewrite_not_current")
+        target = (
+            RewriteStatus.ACCEPTED if action == "accept" else RewriteStatus.REJECTED
+        )
+        if (
+            row.rewrite_status == target
+            and (row.validation_result or {}).get("code")
+            == f"rewrite_{action}ed_by_user"
+        ):
+            return
+        evidence = validated_evidence(row)
+        if row.rewrite_status != RewriteStatus.VALIDATED or evidence is None:
+            raise ModerationError(409, "validated_rewrite_required")
+        source = rewrites.source(session, submission_id)
+        if (
+            source is None
+            or source.id != row.source_result_id
+            or submission.original_text != row.original_text
+        ):
+            raise ModerationError(409, "rewrite_source_changed")
+        if action == "accept":
+            policy = load_policy(session)
+            original = result_analysis(source)
+            candidate = Analysis("azure_content_safety", evidence.rewritten_scores, {})
+            if eligibility(submission, original, policy) or validation_failure(
+                original, candidate, policy
+            ):
+                raise ModerationError(409, "rewrite_policy_changed")
+        row.rewrite_status = target
+        row.validation_result = {
+            **(row.validation_result or {}),
+            "code": f"rewrite_{action}ed_by_user",
+        }
+        rewrites.audit(session, row, user_id, "decision", {"action": action})
