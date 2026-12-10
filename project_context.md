@@ -1,9 +1,9 @@
 
-# MASTER PROJECT INSTRUCTION ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“ SAFEGUARD AI
+# MASTER PROJECT INSTRUCTION ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ SAFEGUARD AI
 
 Act as a senior software architect, full-stack engineer, AI engineer, cybersecurity engineer, and technical project manager.
 
-I am building a professional portfolio project called **SafeGuard AI ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“ Intelligent Multimodal Content Moderation Platform**.
+I am building a professional portfolio project called **SafeGuard AI ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ Intelligent Multimodal Content Moderation Platform**.
 
 Your responsibility is to help me develop this application step by step using clean architecture, production-quality coding practices, and real AI integrations.
 
@@ -293,7 +293,7 @@ Phase 6 implements authentication and role-based access on native Windows, 2026-
 - Allowed Origin is mandatory on unsafe API requests. Credentialed CORS is exact. Login/registration throttles persist in SQLite. Run native Uvicorn with --no-proxy-headers and use 127.0.0.1 for both frontend/API.
 - The labelled public sample workspace remains. Private /live pages now include text/image moderation, history, evidence, reviews, profile and administrator pages; server-side guards and role-aware navigation use actual backend identities.
 - Migration 20261211_0005 adds auth_sessions/auth_attempts without reassigning historical content. A verified local backup precedes the migration. Runtime MODERATION_OPERATOR_USER_ID bypass is removed.
-- Automated proof: 312 backend tests, 68 frontend unit tests, lint/types, backend formatting/dependencies and production build. Phase 6 browser cases are added; execution was prevented by automatic review rejecting the isolated frontend server launch. Do not present older browser results as Phase 6 proof.
+- Automated proof: 315 backend tests, 69 frontend unit tests, lint/types, backend formatting/dependencies and production build. Phase 6 browser cases are added; execution was prevented by automatic review rejecting the isolated frontend server launch. Do not present older browser results as Phase 6 proof.
 - No new paid Azure calls are required for this authentication change. Existing safeguard-gpt configuration, one guarded call per rewrite, independent Content Safety validation and student quota remain unchanged.
 
 Setup and recovery: docs/authentication.md. Verification and operational limits: docs/phase-6-verification.md. Email recovery, MFA, refresh tokens and public hosting are outside this phase. No Docker or PostgreSQL was introduced.

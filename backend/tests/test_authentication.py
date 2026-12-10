@@ -59,7 +59,7 @@ def test_registration_hash_cookie_and_current_identity(client, database):
 
 
 @pytest.mark.parametrize(
-    "password", ["short", "x" * 14, "x" * 129, "x" * 15 + "\0", 15]
+    "password", ["short", "x" * 14, "x" * 129, "x" * 15 + "\0", " " * 15, 15]
 )
 def test_password_validation_never_echoes_credentials(client, password):
     result = register(client, password=password)
@@ -263,3 +263,43 @@ def test_production_cookie_is_secure(settings, database):
         response = register(client)
         assert "secure" in response.headers["set-cookie"].lower()
         assert client.get("/api/v1/auth/me").status_code == 200
+
+
+def test_blank_example_secret_is_unconfigured_and_init_can_load_it(
+    settings, database, tmp_path
+):
+    from app.core.config import Settings
+
+    example = tmp_path / ".env"
+    example.write_text("JWT_SECRET=\n", encoding="utf-8")
+    unconfigured = Settings(_env_file=example, database_url=settings.database_url)
+    assert unconfigured.jwt_secret is None
+    with TestClient(create_app(unconfigured)) as client:
+        assert client.get("/api/v1/health").status_code == 200
+        assert client.get("/api/v1/auth/me").status_code == 503
+        result = client.post(
+            "/api/v1/auth/login",
+            headers={"Origin": "http://127.0.0.1:3000"},
+            json={"email": "member@example.com", "password": PASSWORD},
+        )
+        assert result.status_code == 503
+
+
+def test_unicode_and_significant_spaces_survive_registration_and_login(client):
+    password = " " + "\U0001f642" * 126 + " "
+    assert register(client, password=password).status_code == 201
+    assert client.post("/api/v1/auth/logout").status_code == 204
+    assert (
+        client.post(
+            "/api/v1/auth/login",
+            json={"email": "member@example.com", "password": password.strip()},
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/api/v1/auth/login",
+            json={"email": "member@example.com", "password": password},
+        ).status_code
+        == 200
+    )

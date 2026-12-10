@@ -119,9 +119,11 @@ function RegistrationFields({
 export function AuthForm({
   mode,
   next,
+  updated = false,
 }: {
   mode: "login" | "register" | "forgot";
   next?: string;
+  updated?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -192,6 +194,11 @@ export function AuthForm({
             ? "Start with a personal account. An administrator can assign staff access."
             : "Use your SafeGuard AI account."}
         </p>
+        {updated && mode === "login" && (
+          <Notice>
+            Your profile was updated. Sign in with your current email.
+          </Notice>
+        )}
         {mode === "register" ? (
           <RegistrationFields submit={submit} busy={busy} />
         ) : mode === "login" ? (

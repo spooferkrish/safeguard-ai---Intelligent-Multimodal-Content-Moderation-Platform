@@ -6,12 +6,13 @@ Date: 2026-12-11, Asia/Colombo. Native Windows, SQLite, Python 3.12, Next.js 16.
 
 | Check | Result |
 | --- | --- |
-| Backend pytest suite | 312 passed; 3 opt-in Azure tests skipped |
-| Frontend Vitest | 68 passed across 8 files |
+| Backend pytest suite | 315 passed; 3 opt-in Azure tests skipped |
+| Frontend Vitest | 69 passed across 8 files |
 | Backend Ruff lint/format, strict mypy | Passed; 64 application source files checked |
 | Frontend ESLint and TypeScript | Passed |
 | Frontend optimized build | Passed; protected routes rendered dynamically |
 | Python dependency consistency | `pip check` passed |
+| Configured credential scan | JWT/Azure secrets absent from tracked files, Phase 6 patches, and browser bundles |
 | SQLite migration | Upgraded real local file from 0004 to `20261211_0005` |
 | Schema drift | `alembic check`: no new upgrade operations |
 | Database preservation | All rows/columns in eight historical tables exactly match pre-migration backup |
@@ -76,9 +77,15 @@ npm.cmd run test:e2e
 
 Global setup logs in to the isolated backend and writes ignored HttpOnly cookie states under `frontend/playwright/.auth`. Fixtures are intentionally test-only. No test authenticates production by overriding a dependency. Private browser traces/cookie states are ignored and must not be shared publicly. Stop both test processes afterward. Clear the two NEXT environment overrides before building the regular application on ports 3000/8000.
 
+## Final hardening
+
+Blank signing-key entries from the tracked example are treated as unconfigured so `init-auth` works on a fresh installation; authentication remains unavailable until a real key is generated. Unicode passphrase limits count code points consistently in registration, login and profile confirmation, preserving significant spaces. Live image selection uses the same 4,000,000-byte limit as the backend. The staff queue exposes only its pending-review filter, and profile saves explain the required re-login. Browser tests default to the isolated ports, never the regular workspace database.
+
 ## Local data and remaining setup
 
 The verified backup is `backend/data/backups/phase6-before-20261210T214050Z.db` (UTC filename), outside Git. The upgraded database retained every original business record and had zero active administrators at verification time. No real account was given a default or test password. Run the interactive [administrator bootstrap](authentication.md#first-administrator) with your chosen credentials.
+
+The updated backend was restarted on port 8000 and returned healthy/ready while rejecting anonymous business reads. The prior frontend was stopped before building the updated application; start the regular frontend manually with `npm.cmd run start -- --hostname 127.0.0.1 --port 3000` from `frontend/`.
 
 The private signing key was generated in ignored `backend/.env`. Azure endpoints/keys and `safeguard-gpt` deployment configuration remain there. The student quota is unchanged: one request/minute and 1,000 tokens/minute. This phase does not create cloud resources or require paid smoke calls.
 

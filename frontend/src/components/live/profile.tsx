@@ -9,11 +9,11 @@ import { Button } from "@/components/ui/button";
 import { InputField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/feedback";
 import { PageHeading } from "@/components/workspace/page-heading";
-import { identitySchema } from "@/lib/auth";
+import { credentialPasswordSchema, identitySchema } from "@/lib/auth";
 import { updateProfile } from "@/services/auth";
 
 const schema = identitySchema.extend({
-  currentPassword: z.string().min(1, "Confirm your current password.").max(128),
+  currentPassword: credentialPasswordSchema,
 });
 export function LiveProfile() {
   const { user, endSession } = useIdentity();

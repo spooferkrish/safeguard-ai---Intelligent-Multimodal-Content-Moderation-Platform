@@ -30,10 +30,12 @@ export function LiveImageModeration() {
           if (
             !file ||
             !["image/png", "image/jpeg"].includes(file.type) ||
-            file.size > 4 * 1024 * 1024 ||
+            file.size > 4_000_000 ||
             file.size === 0
           ) {
-            setError("Choose a nonempty PNG or JPEG of at most 4 MiB.");
+            setError(
+              "Choose a nonempty PNG or JPEG of at most 4 MB (4,000,000 bytes).",
+            );
             return;
           }
           working.current = true;

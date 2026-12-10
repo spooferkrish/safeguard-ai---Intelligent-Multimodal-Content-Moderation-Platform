@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const api = process.env.E2E_API_BASE_URL ?? "http://127.0.0.1:8000/api/v1";
+const api = process.env.E2E_API_BASE_URL ?? "http://127.0.0.1:8001/api/v1";
 const docs = api.replace(/\/api\/v1$/, "") + "/docs";
 const apiPattern = `${api}/**`;
 
@@ -60,7 +60,7 @@ test("distinguishes database failure from backend availability", async ({
       contentType: "application/json",
       headers: {
         "access-control-allow-origin":
-          process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000",
+          process.env.E2E_BASE_URL ?? "http://127.0.0.1:3001",
       },
       body: JSON.stringify({ status: "not_ready", database: "unavailable" }),
     }),
@@ -153,7 +153,7 @@ test("provides a JavaScript-disabled fallback", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   try {
     const page = await context.newPage();
-    await page.goto("http://127.0.0.1:3000/status");
+    await page.goto("http://127.0.0.1:3001/status");
     await expect(
       page.getByText(/Enable JavaScript to check live connections/),
     ).toBeVisible();

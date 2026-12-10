@@ -26,12 +26,19 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///data/safeguard.db"
     jwt_secret: SecretStr | None = None
 
-    @field_validator("jwt_secret")
+    @field_validator("jwt_secret", mode="before")
     @classmethod
-    def signing_secret(cls, value: SecretStr | None) -> SecretStr | None:
-        if value is not None and len(value.get_secret_value().encode()) < 32:
+    def signing_secret(cls, value: object) -> SecretStr | None:
+        if value is None:
+            return None
+        raw = value.get_secret_value() if isinstance(value, SecretStr) else value
+        if not isinstance(raw, str):
+            raise ValueError("JWT_SECRET must be a string")
+        if not raw.strip():
+            return None
+        if len(raw.encode()) < 32:
             raise ValueError("JWT_SECRET must contain at least 32 bytes")
-        return value
+        return SecretStr(raw)
 
     azure_content_safety_endpoint: str | None = None
     azure_content_safety_key: SecretStr | None = None

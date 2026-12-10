@@ -40,9 +40,11 @@ export function LiveHistory({
               : "My submission history"
         }
         description={
-          all
-            ? "Inspect stored content and its current moderation status."
-            : "Your content and decisions, kept together."
+          reviews
+            ? "Inspect flagged content and record a human decision. Comments are visible to submitters."
+            : all
+              ? "Inspect stored content and its current moderation status."
+              : "Your content and decisions, kept together."
         }
       >
         <Link className="button button-primary" href="/live/moderation/text">
@@ -51,24 +53,26 @@ export function LiveHistory({
       </PageHeading>
       <section className="glass panel stack">
         <div className="row wrap">
-          <label className="field">
-            Status
-            <select
-              className="select"
-              value={status}
-              onChange={(event) => {
-                setStatus(event.target.value);
-                setOffset(0);
-              }}
-            >
-              <option value="">All statuses</option>
-              {Object.entries(statusLabels).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
+          {!reviews && (
+            <label className="field">
+              Status
+              <select
+                className="select"
+                value={status}
+                onChange={(event) => {
+                  setStatus(event.target.value);
+                  setOffset(0);
+                }}
+              >
+                <option value="">All statuses</option>
+                {Object.entries(statusLabels).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="field">
             Content type
             <select

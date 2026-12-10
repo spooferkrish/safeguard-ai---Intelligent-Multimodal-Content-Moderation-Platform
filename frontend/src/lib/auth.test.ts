@@ -13,6 +13,20 @@ const values = {
   confirmPassword: "A private long passphrase.",
 };
 describe("real authentication boundaries", () => {
+  it("keeps Unicode password limits consistent across registration and sign-in", () => {
+    const password = "\u{1F642}".repeat(128);
+    expect(
+      registrationSchema.safeParse({
+        ...values,
+        password,
+        confirmPassword: password,
+      }).success,
+    ).toBe(true);
+    expect(loginSchema.safeParse({ ...values, password }).success).toBe(true);
+    expect(
+      loginSchema.safeParse({ ...values, password: password + "x" }).success,
+    ).toBe(false);
+  });
   it("normalizes identities without trimming passphrases", () => {
     const result = registrationSchema.parse({
       ...values,

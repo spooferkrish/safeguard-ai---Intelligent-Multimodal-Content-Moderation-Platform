@@ -37,16 +37,20 @@ export function safeReturnPath(
   return roleHome(role);
 }
 
-const password = z
+export const credentialPasswordSchema = z
   .string()
+  .min(1, "Enter your password.")
+  .refine(
+    (value) => Array.from(value).length <= 128,
+    "Use no more than 128 characters.",
+  );
+
+const password = credentialPasswordSchema
   .refine(
     (value) => Array.from(value).length >= 15,
     "Use at least 15 characters.",
   )
-  .refine(
-    (value) => Array.from(value).length <= 128,
-    "Use no more than 128 characters.",
-  )
+
   .refine(
     (value) => value.trim().length > 0 && !value.includes("\0"),
     "Use a nonblank passphrase without null characters.",
@@ -72,5 +76,5 @@ export const registrationSchema = identitySchema
   });
 export const loginSchema = z.object({
   email: z.email("Enter a valid email address.").max(254),
-  password: z.string().min(1, "Enter your password.").max(128),
+  password: credentialPasswordSchema,
 });

@@ -27,7 +27,7 @@
 
 See [Phase 4 verification](docs/phase-4-verification.md) and [the Azure runbook](docs/azure-content-safety.md).
 
-Historical evidence is retained in the Phase 1ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ3 verification records. The Phase 2 frontend remains the labelled sample workspace by the approved Phase 4 scope.
+Historical evidence is retained in the Phase 1ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“3 verification records. The Phase 2 frontend remains the labelled sample workspace by the approved Phase 4 scope.
 
 ## Operational boundaries
 
@@ -71,6 +71,6 @@ Current verification is recorded in [Phase 5 verification](docs/phase-5-verifica
 - [x] Verified local backup, migration 20261211_0005 and schema-drift check
 - [x] Authentication architecture, setup, recovery and verification documentation
 
-Current automated verification: 312 backend tests and 68 frontend unit tests passed; three Azure tests remain opt-in. Backend lint, formatting, strict types, frontend lint/types and a production build passed. New browser cases are implemented but have not been run: automatic approval review rejected starting the isolated frontend test server. Historical Phase 5 browser results above do not verify Phase 6.
+Current automated verification: 315 backend tests and 69 frontend unit tests passed; three Azure tests remain opt-in. Backend lint, formatting, strict types, frontend lint/types and a production build passed. New browser cases are implemented but have not been run: automatic approval review rejected starting the isolated frontend test server. Historical Phase 5 browser results above do not verify Phase 6.
 
 No real administrator was provisioned with a default password. The project owner must run the interactive bootstrap command with their chosen passphrase. Azure credentials and deployment configuration remain private and unchanged.

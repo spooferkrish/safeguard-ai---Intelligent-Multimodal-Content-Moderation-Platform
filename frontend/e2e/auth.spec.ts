@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-const api = process.env.E2E_API_BASE_URL ?? "http://127.0.0.1:8000/api/v1";
-const origin = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000";
+const api = process.env.E2E_API_BASE_URL ?? "http://127.0.0.1:8001/api/v1";
+const origin = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3001";
 const password = "Browser testing passphrase only.";
 
 test("server guards, real sign-in, HttpOnly cookies and cross-tab logout", async ({
