@@ -62,8 +62,11 @@ class Settings(BaseSettings):
         return value.strip().rstrip("/")
 
     @field_validator(
-        "azure_content_safety_key", "azure_openai_api_key",
-        "azure_openai_deployment", "azure_openai_api_version", mode="before"
+        "azure_content_safety_key",
+        "azure_openai_api_key",
+        "azure_openai_deployment",
+        "azure_openai_api_version",
+        mode="before",
     )
     @classmethod
     def azure_key(cls, value: str | None) -> str | None:

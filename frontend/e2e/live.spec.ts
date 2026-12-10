@@ -87,7 +87,9 @@ test("live text validates before sending and stays distinct from sample data", a
     page.getByText("Sample data. No live AI", { exact: false }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Analyze text", exact: true }).click();
-  await expect(page.getByRole("main").getByRole("alert")).toContainText("Enter some text");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "Enter some text",
+  );
   expect(keys).toHaveLength(0);
 });
 
@@ -180,7 +182,9 @@ test("missing deployment is explained without a fabricated suggestion", async ({
   await page
     .getByRole("button", { name: "Suggest a safer alternative" })
     .click();
-  await expect(page.getByRole("main").getByRole("alert")).toContainText("deployment name");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "deployment name",
+  );
   await expect(page.getByText(candidate, { exact: true })).toHaveCount(0);
 });
 
@@ -197,7 +201,9 @@ test("withholds malformed unsafe response text", async ({ page }) => {
     created_at: "2026-12-11T00:00:00Z",
   };
   await page.goto("/live/submissions/55");
-  await expect(page.getByRole("main").getByRole("alert")).toContainText("invalid response");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "invalid response",
+  );
   await expect(page.getByText("UNSAFE-DO-NOT-RENDER")).toHaveCount(0);
 });
 

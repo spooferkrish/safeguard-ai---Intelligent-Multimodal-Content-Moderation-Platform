@@ -69,7 +69,9 @@ def moderate(
         analysis.validate()
         decision, reason = evaluate(analysis, policy)
         with session.begin():
-            repository.complete(session, record_id, analysis, policy, decision, reason)
+            repository.complete(
+                session, record_id, analysis, policy, decision, reason, source_text=text
+            )
     except Exception as exc:
         # The result and decision either commit together or roll back together.
         if isinstance(exc, ModerationError):

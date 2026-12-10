@@ -1,9 +1,9 @@
 
-# MASTER PROJECT INSTRUCTION – SAFEGUARD AI
+# MASTER PROJECT INSTRUCTION Ã¢â‚¬â€œ SAFEGUARD AI
 
 Act as a senior software architect, full-stack engineer, AI engineer, cybersecurity engineer, and technical project manager.
 
-I am building a professional portfolio project called **SafeGuard AI – Intelligent Multimodal Content Moderation Platform**.
+I am building a professional portfolio project called **SafeGuard AI Ã¢â‚¬â€œ Intelligent Multimodal Content Moderation Platform**.
 
 Your responsibility is to help me develop this application step by step using clean architecture, production-quality coding practices, and real AI integrations.
 
@@ -270,14 +270,14 @@ Authentication/RBAC, frontend API integration and Azure OpenAI rewriting await t
 
 Phase 5 adds the Azure OpenAI safe rewriting engine and dedicated live text workspace on native Windows, 2026-12-11 (Asia/Colombo). Original master instructions continue to govern future phases.
 
-- Real Azure OpenAI deployment-based Chat Completions uses strict structured intent and generation responses with no runtime fallback.
+- Real Azure OpenAI deployment-based Chat Completions uses one strict structured intent/refusal/rewrite response with no runtime fallback. The user approved this adaptation for a locked student quota of 1 request/minute and 1,000 tokens/minute; completions are capped at 512 tokens and truncation fails closed.
 - Conservative eligibility excludes blocked/high-severity, sexual/self-harm, already-safe, ambiguous, harmful-intent, and unsupported historical cases.
 - Every candidate is reanalyzed by Azure Content Safety; approval, no severity increase, and at least one reduction are required before disclosure.
 - Durable attempts support idempotency, three-attempt limits, one concurrent attempt, sanitized failure persistence, offline recovery, and audit events.
 - Rewrite comparison and accept/reject APIs persist human choices without publishing or changing the original moderation decision.
 - A migration preserves existing records and supports null-candidate failures plus source references and uniqueness constraints.
 - Separate /live routes reuse the user's existing warm glass design, themes, transitions, and responsive controls. Sample routes retain their isolated fixture state.
-- Private OpenAI credentials were moved from the tracked example into ignored backend/.env. The configured deployment name gpt-4.1-mini returned DeploymentNotFound; successful live generation remains unverified until a working deployment is supplied. An Azure Student offer does not determine its name.
-- Verification and operational evidence are recorded in docs/phase-5-verification.md; setup and limitations are documented in docs/azure-openai-rewriting.md.
+- Private OpenAI credentials remain in ignored backend/.env. The exact deployment safeguard-gpt is verified as gpt-4.1-mini-2025-04-14 using API version 2024-10-21. One real Azure rewrite test and a running-backend HTTP rewrite/acceptance smoke passed; hate severity fell from 2 to 0 without changing the original content or moderation status.
+- Verification: 252 backend tests, 54 frontend unit tests, all 47 production Edge browser tests, and two separately enabled real Content Safety tests passed. Lint, formatting, strict typing, build, dependency, schema-drift, integrity, and credential checks passed. One additional OpenAI live test passed and remains opt-in for subsequent runs. Evidence is in docs/phase-5-verification.md; setup and limitations are in docs/azure-openai-rewriting.md.
 
 Authentication/RBAC, public deployment, image rewriting, and conversion of other sample screens remain outside Phase 5. No Docker or PostgreSQL was introduced.

@@ -1,11 +1,31 @@
 """Conservative eligibility and independent candidate validation."""
 
+from hashlib import sha256
+
 from app.integrations.content_safety import Analysis, ModerationError
 from app.models import ModerationResult, Submission
 from app.models.types import Category, ContentType, Decision, Status
 from app.services.moderation_policy import PolicySnapshot, evaluate
 
 MAX_ATTEMPTS = 3
+
+
+def source_analysis(
+    row: Submission, source: ModerationResult | None
+) -> Analysis | None:
+    if (
+        source is None
+        or row.original_text is None
+        or (
+            (source.raw_result or {}).get("source_text_sha256")
+            != sha256(row.original_text.encode()).hexdigest()
+        )
+    ):
+        return None
+    try:
+        return result_analysis(source)
+    except (ValueError, ModerationError):
+        return None
 
 
 def result_analysis(result: ModerationResult) -> Analysis:

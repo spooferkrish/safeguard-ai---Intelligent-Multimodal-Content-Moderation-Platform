@@ -93,3 +93,12 @@ Keep write transactions short and use one worker. The five-second busy timeout b
 ## Phase 4 extension
 
 Revision 20261210_0003 adds nullable policy_snapshot JSON to moderation_decisions. Older records retain null. New real moderation decisions store their captured policy version and category thresholds. Phase 4 adds atomic moderation writes, explicit local operator setup and policy-publication CLI commands, documented in [the Azure runbook](azure-content-safety.md). Existing Phase 3 read APIs remain available.
+
+
+## Phase 5 extension
+
+Revision `20261211_0004` allows null candidate text for pending/refused/failed attempts and adds nullable `source_result_id` and per-submission UUID `request_key` evidence. Historical rows remain unchanged. A unique request key prevents duplicate paid work, while a partial unique index and serialized reservations prevent simultaneous pending attempts. Rewrite workflow status and human decisions are mutable; their audit events remain append-only.
+
+The `validation_result` JSON records the original and candidate scores, policy snapshot, deployment/API/model metadata, validation flag, and safe outcome code. New original text analyses retain a fingerprint in private result metadata. Rewriting requires that fingerprint to match the current text. Generated scores do not enter the original's moderation result history. Public read DTOs withhold unvalidated or unverifiable candidate text, including historical alternatives.
+
+See [the rewrite runbook](azure-openai-rewriting.md) for migration rollback protection, recovery, and public comparison contracts.

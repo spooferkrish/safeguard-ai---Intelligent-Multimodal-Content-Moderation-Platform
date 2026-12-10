@@ -1,6 +1,6 @@
 # Architecture
 
-SafeGuard AI has two independently executable applications. Phases 1–3 establish native infrastructure, the sample workspace, and persistent business records. Phase 4 adds real Azure Content Safety. Phase 5 adds guarded Azure OpenAI rewriting and a separate live text workspace. Authentication awaits its phase.
+SafeGuard AI has two independently executable applications. Phases 1â€“3 establish native infrastructure, the sample workspace, and persistent business records. Phase 4 adds real Azure Content Safety. Phase 5 adds guarded Azure OpenAI rewriting and a separate live text workspace. Authentication awaits its phase.
 
 ## Request flow
 
@@ -122,7 +122,7 @@ Keyboard focus, skip navigation, textual status labels, reduced-motion support, 
 
 The live route layout owns navigation without a PreviewProvider. Its typed client validates live response evidence, cancels superseded requests, gives writes a longer bounded deadline, and retains uncertain rewrite request keys. The sample fixture store and five-second health checks remain independent.
 
-The rewrite service owns eligibility, intent assessment, generation, safety reanalysis, attempt limits, and human decisions. The Azure adapter owns fixed prompts, strict JSON parsing, resource configuration, and sanitized transport errors. The repository acquires SQLite's writer lock before reservation reads; database uniqueness also protects request keys and pending attempts.
+The rewrite service owns eligibility, one guarded intent/refusal/generation call, independent safety reanalysis, attempt limits, and human decisions. The user-approved single-call design and 512-token output budget fit the limited Azure Student quota; the parser requires null candidate text on refusal and fails closed on inconsistent or truncated responses. The Azure adapter owns fixed prompts, strict JSON parsing, resource configuration, and sanitized transport errors. The repository acquires SQLite's writer lock before reservation reads; database uniqueness also protects request keys and pending attempts.
 
 Each attempt retains original text, its source result, the exact policy snapshot, original/candidate scores, model/deployment metadata, and an outcome code. A committed pending attempt precedes network calls. Final candidate evidence/status/audit commit together; failures remain recoverable. Independent public-disclosure checks withhold unsafe, unfinished, or unverifiable candidate text on every read route. Accepted/rejected user choices update only rewrite state and append audit evidence.
 

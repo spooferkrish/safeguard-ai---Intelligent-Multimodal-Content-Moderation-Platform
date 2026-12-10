@@ -2,7 +2,7 @@
 
 Intelligent Multimodal Content Moderation Platform.
 
-Phase 5 adds a dedicated [live text workspace](http://127.0.0.1:3000/live/moderation/text), Azure OpenAI rewriting, independent safety validation, and persisted accept/reject decisions. See [OpenAI deployment setup and rewriting](docs/azure-openai-rewriting.md). The configured deployment currently returns `DeploymentNotFound`; provide the exact Azure deployment name to enable real generation.
+Phase 5 adds a dedicated [live text workspace](http://127.0.0.1:3000/live/moderation/text), Azure OpenAI rewriting, independent safety validation, and persisted accept/reject decisions. See [OpenAI deployment setup and rewriting](docs/azure-openai-rewriting.md). The verified private deployment is `safeguard-gpt` (GPT-4.1-mini). Its limited student quota requires bounded model requests; see the setup guide for current verification and limits.
 
 Phase 4 adds real Azure AI Content Safety text/image moderation, versioned policy evaluation, private image storage and atomic result persistence. See [Azure configuration and API usage](docs/azure-content-safety.md) and [Phase 4 verification](docs/phase-4-verification.md).
 
@@ -156,7 +156,7 @@ See [Phase 2 verification](docs/phase-2-verification.md) for executed checks, sc
 
 The backend provides database-backed GET endpoints at /api/v1/submissions, /api/v1/submissions/{record_id}, /api/v1/moderation/history, /api/v1/analytics/overview, /api/v1/reviews and /api/v1/reviews/{record_id}. Lists use limit/offset pagination. Reviews identify pending submissions by submission ID. Swagger documents parameters and response schemas.
 
-Phase 4 explicitly provisions a local operator and default policies. The frontend sample workspace continues independently. Real moderation POST APIs are documented in the Azure runbook. Authentication and frontend API integration await their respective phases. Run the backend on 127.0.0.1 for local development.
+Phase 4 explicitly provisions a local operator and default policies. The frontend sample workspace continues independently. Real moderation POST APIs are documented in the Azure runbook. Authentication and integration of the remaining sample screens await their respective phases. Phase 5 connects its dedicated live text/rewrite pages. Run the backend on 127.0.0.1 for local development.
 
 Before upgrading an existing database, stop the backend and follow the [backup and migration runbook](docs/database-schema.md).
 
@@ -166,7 +166,7 @@ After installing backend requirements and applying migrations, follow [Azure set
 
 The backend exposes POST /api/v1/moderation/text, POST /api/v1/moderation/image and GET /api/v1/moderation/{submission_id}. Existing decision history remains at GET /api/v1/moderation/history. Use [Swagger](http://127.0.0.1:8000/docs) to exercise the live APIs.
 
-Text is limited to 5,000 Unicode code points. Backend images accept decoded PNG/JPEG, at most 4,000,000 bytes before/after normalization and dimensions from 50�7200 pixels. These live-backend limits differ from the frontend's local preview limits.
+Text is limited to 5,000 Unicode code points. Backend images accept decoded PNG/JPEG, at most 4,000,000 bytes before/after normalization and dimensions from 50ï¿½7200 pixels. These live-backend limits differ from the frontend's local preview limits.
 
 The setup, policy-publication, error and interrupted-request recovery commands are in the Azure runbook. The opt-in live tests send two harmless requests to Azure using temporary databases. The standard backend tests use explicitly labelled test providers.
 

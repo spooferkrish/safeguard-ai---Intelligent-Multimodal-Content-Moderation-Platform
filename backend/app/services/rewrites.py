@@ -23,6 +23,7 @@ from app.services.rewrite_policy import (
     MAX_ATTEMPTS,
     eligibility,
     result_analysis,
+    source_analysis,
     validation_failure,
 )
 from app.services.rewrite_visibility import validated_evidence
@@ -76,10 +77,7 @@ def rewrite(
             raise ModerationError(429, "rewrite_attempt_limit")
         policy = load_policy(session)
         source = rewrites.source(session, submission_id)
-        try:
-            original = result_analysis(source) if source is not None else None
-        except (ValueError, ModerationError):
-            original = None
+        original = source_analysis(row, source)
         denied = eligibility(row, original, policy)
         if denied:
             session.add(
@@ -128,13 +126,14 @@ def rewrite(
     started = monotonic()
     candidate: str | None = None
     try:
-        assessment = ai.assess(text)
-        if assessment.purpose == "harmful_or_ambiguous":
+        suggestion = ai.suggest(text)
+        evidence["model"] = suggestion.model
+        evidence["purpose"] = suggestion.purpose
+        if suggestion.purpose == "harmful_or_ambiguous":
             evidence["code"] = "harmful_or_ambiguous_intent"
         else:
-            generated = ai.generate(text)
-            candidate = generated.text
-            evidence["model"] = generated.model
+            assert suggestion.text is not None
+            candidate = suggestion.text
             analysis = safety.analyze_text(candidate)
             analysis.validate()
             evidence["rewritten_scores"] = {
@@ -210,10 +209,7 @@ def get_view(session: Session, settings: Settings, submission_id: int) -> Rewrit
         raise MissingRecord("Submission not found")
     policy = load_policy(session)
     source = rewrites.source(session, submission_id)
-    try:
-        original = result_analysis(source) if source is not None else None
-    except (ValueError, ModerationError):
-        original = None
+    original = source_analysis(row, source)
     reason = eligibility(row, original, policy)
     history = rewrites.attempts(session, submission_id)
     if any(
@@ -232,6 +228,13 @@ def get_view(session: Session, settings: Settings, submission_id: int) -> Rewrit
     if not remaining and reason is None:
         reason = "rewrite_attempt_limit"
     evidence = validated_evidence(latest) if latest is not None else None
+    if latest is not None and (
+        source is None
+        or source.id != latest.source_result_id
+        or row.original_text != latest.original_text
+    ):
+        evidence = None
+        reason = "rewrite_source_changed"
     metadata = latest.validation_result or {} if latest is not None else {}
     return RewriteView(
         submission_id=submission_id,

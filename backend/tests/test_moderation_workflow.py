@@ -131,8 +131,8 @@ def test_final_persistence_failure_rolls_back_evidence(runtime, monkeypatch):
     client, provider, database, settings = runtime
     original = repository.complete
 
-    def fail(*args):
-        original(*args)
+    def fail(*args, **kwargs):
+        original(*args, **kwargs)
         raise OperationalError("PRIVATE-SQL", {}, Exception("private detail"))
 
     monkeypatch.setattr(repository, "complete", fail)

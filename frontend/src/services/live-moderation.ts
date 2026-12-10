@@ -78,6 +78,8 @@ const submissionSchema = z.object({
 });
 
 const messages: Record<string, string> = {
+  rewrite_source_changed:
+    "The original text or its moderation evidence changed. Submit it again for a fresh analysis.",
   connection_failed:
     "Could not reach the backend. Check that it is running, then refresh the saved status.",
   request_timeout:

@@ -1,6 +1,7 @@
 """Full rewrite behavior with explicit test doubles and migrated SQLite."""
 
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 from threading import Event
 from uuid import uuid4
 
@@ -8,7 +9,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.integrations.azure_openai import Generated, IntentAssessment
+from app.integrations.azure_openai import Suggestion
 from app.integrations.content_safety import Analysis, ModerationError
 from app.models import AIRewrite, AuditLog, ModerationResult, Submission
 from app.models.types import Category, RewriteStatus
@@ -27,16 +28,19 @@ class TestAI:
     def check_available(self):
         pass
 
-    def assess(self, text):
+    def suggest(self, text):
         self.calls += 1
         if self.callback:
             self.callback()
         if self.error:
             raise self.error
-        return IntentAssessment(purpose=self.purpose)
-
-    def generate(self, text):
-        return Generated("Please address this concern respectfully.", "test-model")
+        return Suggestion(
+            self.purpose,
+            None
+            if self.purpose == "harmful_or_ambiguous"
+            else "Please address this concern respectfully.",
+            "test-model",
+        )
 
 
 class TestSafety:
@@ -76,6 +80,11 @@ def runtime(database, settings, client, api):
                     self_harm_severity=0,
                     sexual_severity=0,
                     provider="azure_content_safety",
+                    raw_result={
+                        "source_text_sha256": sha256(
+                            row.original_text.encode()
+                        ).hexdigest()
+                    },
                 )
             )
         record_id = row.id
@@ -148,6 +157,9 @@ def test_harmful_or_injected_intent_refused(runtime, source):
     client, ai, safety, database, settings, record_id = runtime
     with Session(database) as session, session.begin():
         session.get(Submission, record_id).original_text = source
+        session.scalar(select(ModerationResult)).raw_result = {
+            "source_text_sha256": sha256(source.encode()).hexdigest()
+        }
     ai.purpose = "harmful_or_ambiguous"
     response = create(runtime)
     assert response.status_code == 200, response.text
@@ -357,3 +369,51 @@ def test_recovery_of_interrupted_attempt(runtime, monkeypatch):
     assert view["latest"]["rewrite_status"] == "failed"
     assert view["latest"]["code"] == "interrupted_request"
     assert ai.calls == 0
+
+
+@pytest.mark.parametrize("changed", [True, False])
+def test_rewrite_requires_evidence_for_exact_current_text(runtime, changed):
+    client, ai, safety, database, settings, record_id = runtime
+    with Session(database) as session, session.begin():
+        if changed:
+            session.get(
+                Submission, record_id
+            ).original_text = "Different unmoderated input"
+        else:
+            session.scalar(select(ModerationResult)).raw_result = None
+    response = create(runtime)
+    assert response.status_code == 422
+    assert response.json()["detail"] == "verified_moderation_required"
+    assert ai.calls == safety.calls == 0
+
+
+def test_changed_original_withholds_old_comparison(runtime):
+    client, ai, safety, database, settings, record_id = runtime
+    assert create(runtime).json()["latest"]["validation_passed"]
+    with Session(database) as session, session.begin():
+        session.get(Submission, record_id).original_text = "Different unmoderated input"
+    data = client.get(f"/api/v1/moderation/{record_id}/rewrite").json()
+    assert data["latest"]["rewritten_text"] is None
+    assert data["eligibility_reason"] == "rewrite_source_changed"
+
+
+def test_replaying_older_key_returns_current_view_without_another_call(runtime):
+    client, ai, safety, database, settings, record_id = runtime
+    key = str(uuid4())
+    assert create(runtime, key).status_code == 200
+    newer = create(runtime).json()
+    replay = create(runtime, key).json()
+    assert replay["latest"]["id"] == newer["latest"]["id"]
+    assert replay["attempts_remaining"] == 1
+    assert ai.calls == safety.calls == 2
+
+
+def test_no_severity_improvement_is_withheld(runtime):
+    client, ai, safety, database, settings, record_id = runtime
+    with Session(database) as session, session.begin():
+        session.scalar(select(ModerationResult)).hate_severity = 2
+    safety.scores = {**dict.fromkeys(Category, 0), Category.HATE: 2}
+    response = create(runtime)
+    assert response.status_code == 200
+    assert response.json()["latest"]["code"] == "rewrite_not_improved"
+    assert response.json()["latest"]["rewritten_text"] is None

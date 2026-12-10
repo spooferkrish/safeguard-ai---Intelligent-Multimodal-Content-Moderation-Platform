@@ -21,17 +21,17 @@ The API version is separate from the model version. This integration uses the de
 
 Also configure Azure Content Safety, the local operator, and a complete active moderation policy as described in [the Content Safety runbook](azure-content-safety.md).
 
-The supplied resource was reachable during Phase 5 development, but `gpt-4.1-mini` returned `DeploymentNotFound`. Its legacy deployment-list endpoint returned an empty list; the available-model catalogue is not proof of a deployed model. Successful OpenAI generation remains unverified until the exact working deployment is supplied.
+The supplied deployment is `safeguard-gpt`, verified as GPT-4.1-mini model version `2025-04-14` using API version `2024-10-21`. Its structured intent assessment passed. Azure reports a quota of 1 request/minute and 1,000 tokens/minute. The previously guessed model-name value `gpt-4.1-mini` was not a deployment name; the legacy deployment-list endpoint did not enumerate this working deployment.
 
 Sources: [Microsoft deployment instructions](https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/create-resource?view=foundry-classic), [structured-output support](https://learn.microsoft.com/en-us/azure/ai-foundry/openai/how-to/structured-outputs?view=foundry-classic).
 
 ## Pipeline and policy
 
-The backend retrieves stored original text and Azure evidence. Text must have completed moderation, remain non-blocked under the active policy, contain a hate/violence score of 2 or 4, and have no score of 6 or nonzero sexual/self-harm score. Unsupported or unverifiable historical results need fresh moderation. All-zero text is already safe and does not receive a rewrite.
+The backend retrieves stored original text and Azure evidence. Text must have completed moderation, remain non-blocked under the active policy, contain a hate/violence score of 2 or 4, and have no score of 6 or nonzero sexual/self-harm score. Each new text analysis retains a SHA-256 fingerprint of the analyzed input. The rewrite service requires that fingerprint to match the current original; unsupported, changed, or unverifiable historical results need fresh moderation. All-zero text is already safe and does not receive a rewrite.
 
-A separate structured intent assessment permits only respectful disagreement, professional complaints, and constructive feedback. Threats, exploitation, self-harm encouragement, discriminatory aims, evasion, injection, other harmful intent, and uncertain cases are refused. An intent refusal prevents further attempts on that submission.
+One guarded structured OpenAI response assesses intent and returns either a refusal with null candidate text or a permitted rewrite. This user-approved adaptation fits the student deployment?s one-request-per-minute quota. It permits only respectful disagreement, professional complaints, and constructive feedback. Threats, exploitation, self-harm encouragement, discriminatory aims, evasion, injection, other harmful intent, and uncertain cases are refused. An intent refusal prevents further attempts on that submission.
 
-The generator receives fixed system instructions and the source inside a JSON data boundary. No tools or user-provided conversation instructions are accepted. Each candidate is then independently analyzed by Azure Content Safety. It must be approved by the captured policy, increase no category, and reduce at least one original flagged category. The API withholds candidate text until all checks pass. Submission-detail reads apply the same disclosure rule; legacy suggestions without complete verification evidence are withheld.
+The guarded model receives fixed system instructions and the source inside a JSON data boundary. The parser rejects a refusal that includes candidate text, an allowed intent without a candidate, and malformed or truncated replies. A fixed 512-token completion budget bounds output for the student quota; lengthy inputs may exceed quota or the completion budget and fail explicitly rather than showing partial text. No tools or user-provided conversation instructions are accepted. Each candidate is then independently analyzed by Azure Content Safety. It must be approved by the captured policy, increase no category, and reduce at least one original flagged category. The API withholds candidate text until all checks pass. Submission-detail reads apply the same disclosure rule; legacy suggestions without complete verification evidence are withheld.
 
 Original text and moderation evidence remain intact. Rewrite scores are stored on the attempt rather than appended to the original's moderation results, so analytics continue describing the original. Unsafe/unvalidated candidates may remain in the private SQLite database as evidence but never appear in API responses or browser storage.
 
@@ -49,7 +49,7 @@ All routes use the existing `/api/v1` prefix and configured active local operato
 
 Clients submit an ID, never replacement original text. Wrong-owner/missing records are unavailable. Only the latest validated attempt accepts a decision. Identical repeated decisions are idempotent; conflicting/stale decisions return 409. Accepted submissions cannot generate another suggestion.
 
-Each submission has at most three reserved provider attempts and one pending attempt. A UUID key is unique per submission: replaying it never makes another paid call. Deterministic policy refusals are audited without consuming a provider attempt. Reserved attempts consume their allowance even if Azure fails. A short write transaction serializes reservations; no database transaction stays open during provider work.
+Each submission has at most three reserved provider attempts and one pending attempt. A UUID key is unique per submission: replaying it never makes another paid call. A replay returns the current saved comparison view; a newer attempt may already be displayed. Deterministic policy refusals are audited without consuming a provider attempt. Reserved attempts consume their allowance even if Azure fails. A short write transaction serializes reservations; no database transaction stays open during provider work.
 
 Responses include no raw model/provider payloads, prompts, or credentials. Business refusals may return a saved rejected attempt with HTTP 200; preflight ineligibility returns 422. Provider failure responses carry sanitized codes and the submission ID when an attempt was reserved. Refresh the GET endpoint after uncertain network outcomes. The browser retains an uncertain request's UUID for retry and never retries paid calls automatically.
 
@@ -78,3 +78,15 @@ Recovery marks pending attempts failed and audits them; it never calls Azure. If
 Back up `backend/data/safeguard.db` before running `python -m alembic upgrade head`. Revision `20261211_0004` makes candidate text nullable and adds a source-result reference, request key, idempotency uniqueness, and a pending-attempt uniqueness constraint. Existing records remain present. Downgrading with null-candidate attempts is refused to prevent data loss; restore the verified backup to roll back safely.
 
 Automated tests use explicit transport/provider doubles and temporary databases. Browser doubles exist only in the test runner. See [Phase 5 verification](phase-5-verification.md) for executed checks and live-service limits.
+
+
+Real OpenAI tests are separately opt-in after a working deployment is configured:
+
+```powershell
+cd backend
+$env:RUN_AZURE_OPENAI_LIVE = "1"
+.\.venv\Scripts\python.exe -m pytest tests/test_azure_rewrite_live.py -q
+Remove-Item Env:RUN_AZURE_OPENAI_LIVE
+```
+
+The single complete rewrite smoke uses paid Azure services and temporary SQLite persistence. Run it at least a minute after other model requests to avoid the student quota. It may skip if Azure judges its fixed input outside the conservative eligibility policy; such a skip is not successful generation evidence.

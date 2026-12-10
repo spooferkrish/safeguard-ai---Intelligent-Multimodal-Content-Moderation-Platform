@@ -1,5 +1,7 @@
 """Atomic persistence operations for synchronous moderation workflows."""
 
+from hashlib import sha256
+
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -54,6 +56,8 @@ def complete(
     policy: PolicySnapshot,
     decision: Decision,
     reason: str,
+    *,
+    source_text: str | None = None,
 ) -> None:
     record = session.get(Submission, record_id)
     if record is None or record.status != Status.PROCESSING:
@@ -62,7 +66,14 @@ def complete(
         ModerationResult(
             submission_id=record_id,
             provider=analysis.provider,
-            raw_result=analysis.raw_result,
+            raw_result={
+                **analysis.raw_result,
+                **(
+                    {"source_text_sha256": sha256(source_text.encode()).hexdigest()}
+                    if source_text is not None
+                    else {}
+                ),
+            },
             hate_severity=analysis.severities[Category.HATE],
             violence_severity=analysis.severities[Category.VIOLENCE],
             self_harm_severity=analysis.severities[Category.SELF_HARM],
