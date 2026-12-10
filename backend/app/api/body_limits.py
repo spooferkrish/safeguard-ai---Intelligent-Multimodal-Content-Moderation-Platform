@@ -14,7 +14,7 @@ class ModerationBodyLimits:
         if (
             scope["type"] != "http"
             or scope.get("method") != "POST"
-            or path not in {"/api/v1/moderation/text", "/api/v1/moderation/image"}
+            or not path.startswith("/api/v1/moderation/")
         ):
             await self.app(scope, receive, send)
             return

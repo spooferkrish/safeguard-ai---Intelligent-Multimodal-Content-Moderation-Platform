@@ -1,0 +1,38 @@
+"""Local-operator rewrite endpoints; Azure credentials remain server-side."""
+
+from typing import cast
+
+from fastapi import APIRouter, Request
+
+from app.api.v1.workspace import RecordID
+from app.core.config import Settings
+from app.database.session import SessionDependency
+from app.integrations.azure_openai import AzureOpenAI
+from app.integrations.content_safety import ContentSafetyProvider
+from app.schemas.rewrites import RewriteRequest, RewriteView
+from app.services.rewrites import get_view, rewrite
+
+router = APIRouter(prefix="/moderation", tags=["Rewriting"])
+
+
+@router.post("/rewrite", response_model=RewriteView)
+def create_rewrite(
+    body: RewriteRequest, request: Request, session: SessionDependency
+) -> RewriteView:
+    settings = cast(Settings, request.app.state.settings)
+    rewrite(
+        session,
+        settings,
+        cast(AzureOpenAI, request.app.state.openai),
+        cast(ContentSafetyProvider, request.app.state.content_safety),
+        body.submission_id,
+        str(body.request_key),
+    )
+    return get_view(session, settings, body.submission_id)
+
+
+@router.get("/{submission_id}/rewrite", response_model=RewriteView)
+def read_rewrite(
+    submission_id: RecordID, request: Request, session: SessionDependency
+) -> RewriteView:
+    return get_view(session, cast(Settings, request.app.state.settings), submission_id)

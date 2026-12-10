@@ -12,6 +12,7 @@ from app.integrations.content_safety import ContentSafetyProvider, ModerationErr
 from app.models import AIRewrite, AuditLog
 from app.models.types import RewriteStatus
 from app.repositories import moderation, rewrites
+from app.schemas.rewrites import RewriteAttemptRead, RewriteView
 from app.services.moderation_setup import load_policy
 from app.services.records import MissingRecord
 from app.services.rewrite_policy import (
@@ -20,6 +21,7 @@ from app.services.rewrite_policy import (
     result_analysis,
     validation_failure,
 )
+from app.services.rewrite_visibility import validated_evidence
 
 logger = logging.getLogger(__name__)
 
@@ -188,3 +190,59 @@ def finish(
         },
     )
     session.flush()
+
+
+def get_view(session: Session, settings: Settings, submission_id: int) -> RewriteView:
+    user_id = operator_id(session, settings)
+    row = session.get(Submission, submission_id)
+    if row is None or row.user_id != user_id:
+        raise MissingRecord("Submission not found")
+    policy = load_policy(session)
+    source = rewrites.source(session, submission_id)
+    try:
+        original = result_analysis(source) if source is not None else None
+    except ValueError:
+        original = None
+    reason = eligibility(row, original, policy)
+    history = rewrites.attempts(session, submission_id)
+    latest = history[0] if history else None
+    remaining = max(0, MAX_ATTEMPTS - len(history))
+    if latest is not None:
+        if latest.rewrite_status == RewriteStatus.PENDING_VALIDATION:
+            reason = "rewrite_in_progress"
+        elif latest.rewrite_status == RewriteStatus.ACCEPTED:
+            reason = "rewrite_already_accepted"
+    if not remaining and reason is None:
+        reason = "rewrite_attempt_limit"
+    evidence = validated_evidence(latest) if latest is not None else None
+    metadata = latest.validation_result or {} if latest is not None else {}
+    return RewriteView(
+        submission_id=submission_id,
+        original_text=row.original_text,
+        original_scores=original.severities if original is not None else None,
+        latest=RewriteAttemptRead(
+            id=latest.id,
+            rewrite_status=latest.rewrite_status,
+            rewritten_text=latest.rewritten_text if evidence else None,
+            rewritten_scores=evidence.rewritten_scores if evidence else None,
+            validation_passed=evidence is not None,
+            code=str(metadata.get("code", "rewrite_unverified")),
+            model=metadata.get("model")
+            if isinstance(metadata.get("model"), str)
+            else None,
+            created_at=latest.created_at,
+        )
+        if latest is not None
+        else None,
+        eligible=reason is None,
+        eligibility_reason=reason,
+        attempts_remaining=remaining,
+        configured=all(
+            (
+                settings.azure_openai_endpoint,
+                settings.azure_openai_api_key,
+                settings.azure_openai_deployment,
+                settings.azure_openai_api_version,
+            )
+        ),
+    )

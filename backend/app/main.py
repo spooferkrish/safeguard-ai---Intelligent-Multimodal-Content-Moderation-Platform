@@ -15,11 +15,13 @@ from starlette.responses import JSONResponse, Response
 from app.api.body_limits import ModerationBodyLimits
 from app.api.v1.health import router as health_router
 from app.api.v1.moderation import router as moderation_router
+from app.api.v1.rewrites import router as rewrites_router
 from app.api.v1.workspace import router as workspace_router
 from app.core.config import Settings
 from app.core.logging import configure_logging
 from app.database.session import create_database_engine
 from app.integrations.azure_content_safety import AzureContentSafety
+from app.integrations.azure_openai import AzureOpenAI
 from app.integrations.content_safety import ModerationError
 from app.services.records import InvalidOperation, MissingRecord
 
@@ -42,6 +44,7 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
             transport=httpx2.HTTPTransport(retries=0),
         )
         application.state.content_safety = AzureContentSafety(settings, client)
+        application.state.openai = AzureOpenAI(settings, client)
         try:
             yield
         finally:
@@ -134,6 +137,7 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
     )
     application.include_router(health_router, prefix="/api/v1")
     application.include_router(workspace_router, prefix="/api/v1")
+    application.include_router(rewrites_router, prefix="/api/v1")
     application.include_router(moderation_router, prefix="/api/v1")
     # Wrapping the application also supplies CORS headers on unexpected errors.
     return CORSMiddleware(
