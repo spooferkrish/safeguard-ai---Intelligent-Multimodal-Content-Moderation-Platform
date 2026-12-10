@@ -141,6 +141,8 @@ class AzureOpenAI:
             raw = response.json()
             choice = raw["choices"][0]
             message = choice["message"]
+            if not isinstance(message, dict):
+                raise ValueError("Invalid message")
             if message.get("refusal") or choice["finish_reason"] == "content_filter":
                 raise ModerationError(422, "openai_refused")
             if choice["finish_reason"] != "stop":
