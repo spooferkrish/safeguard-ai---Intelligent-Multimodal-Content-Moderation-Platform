@@ -1,0 +1,190 @@
+"""Reserve, generate, independently validate, and persist rewrite attempts."""
+
+import logging
+from time import monotonic
+
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from app.core.config import Settings
+from app.integrations.azure_openai import AzureOpenAI
+from app.integrations.content_safety import ContentSafetyProvider, ModerationError
+from app.models import AIRewrite, AuditLog
+from app.models.types import RewriteStatus
+from app.repositories import moderation, rewrites
+from app.services.moderation_setup import load_policy
+from app.services.records import MissingRecord
+from app.services.rewrite_policy import (
+    MAX_ATTEMPTS,
+    eligibility,
+    result_analysis,
+    validation_failure,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def operator_id(session: Session, settings: Settings) -> int:
+    user = moderation.operator(session, settings.moderation_operator_user_id or 0)
+    if (
+        user is None
+        or not user.is_active
+        or user.username != "local-moderation"
+        or user.password_hash != "!disabled-local-operator"
+    ):
+        raise ModerationError(503, "operator_not_configured")
+    return user.id
+
+
+def rewrite(
+    session: Session,
+    settings: Settings,
+    ai: AzureOpenAI,
+    safety: ContentSafetyProvider,
+    submission_id: int,
+    request_key: str,
+) -> int:
+    denied: str | None = None
+    with session.begin():
+        row = rewrites.lock_submission(
+            session, submission_id, settings.moderation_operator_user_id or 0
+        )
+        user_id = operator_id(session, settings)
+        if row is None:
+            raise MissingRecord("Submission not found")
+        history = rewrites.attempts(session, submission_id)
+        previous = next((r for r in history if r.request_key == request_key), None)
+        if previous is not None:
+            return previous.id
+        if any(r.rewrite_status == RewriteStatus.PENDING_VALIDATION for r in history):
+            raise ModerationError(409, "rewrite_in_progress")
+        if any(r.rewrite_status == RewriteStatus.ACCEPTED for r in history):
+            raise ModerationError(409, "rewrite_already_accepted")
+        if len(history) >= MAX_ATTEMPTS:
+            raise ModerationError(429, "rewrite_attempt_limit")
+        policy = load_policy(session)
+        source = rewrites.source(session, submission_id)
+        try:
+            original = result_analysis(source) if source is not None else None
+        except ValueError:
+            original = None
+        denied = eligibility(row, original, policy)
+        if denied:
+            session.add(
+                AuditLog(
+                    user_id=user_id,
+                    action="rewrite.denied",
+                    entity_type="submission",
+                    entity_id=str(submission_id),
+                    event_metadata={"code": denied},
+                )
+            )
+        else:
+            ai.check_available()
+            safety.check_available()
+            assert original is not None and source is not None
+            text = row.original_text or ""
+            evidence = {
+                "contract_version": 1,
+                "validation_passed": False,
+                "code": "rewrite_pending",
+                "source_result_id": source.id,
+                "original_scores": {c.value: s for c, s in original.severities.items()},
+                "policy_snapshot": policy.model_dump(mode="json"),
+                "deployment": settings.azure_openai_deployment,
+                "api_version": settings.azure_openai_api_version,
+            }
+            attempt = AIRewrite(
+                submission_id=submission_id,
+                original_text=text,
+                rewritten_text=None,
+                source_result_id=source.id,
+                request_key=request_key,
+                rewrite_status=RewriteStatus.PENDING_VALIDATION,
+                validation_result=evidence,
+            )
+            session.add(attempt)
+            session.flush()
+            attempt_id = attempt.id
+            rewrites.audit(
+                session, attempt, user_id, "started", {"source_result_id": source.id}
+            )
+    if denied:
+        raise ModerationError(422, denied)
+
+    started = monotonic()
+    candidate: str | None = None
+    try:
+        assessment = ai.assess(text)
+        if assessment.purpose == "harmful_or_ambiguous":
+            evidence["code"] = "harmful_or_ambiguous_intent"
+        else:
+            generated = ai.generate(text)
+            candidate = generated.text
+            evidence["model"] = generated.model
+            analysis = safety.analyze_text(candidate)
+            analysis.validate()
+            evidence["rewritten_scores"] = {
+                c.value: s for c, s in analysis.severities.items()
+            }
+            failure = validation_failure(original, analysis, policy)
+            evidence["code"] = failure or "rewrite_validated"
+            evidence["validation_passed"] = failure is None
+        if monotonic() - started > 90:
+            raise ModerationError(504, "rewrite_timeout")
+        with session.begin():
+            finish(session, attempt_id, user_id, candidate, evidence)
+    except Exception as exc:
+        error = (
+            exc
+            if isinstance(exc, ModerationError)
+            else ModerationError(503, "rewrite_persistence_failed")
+            if isinstance(exc, SQLAlchemyError)
+            else ModerationError(500, "rewrite_failed")
+        )
+        evidence.update(validation_passed=False, code=error.code)
+        try:
+            with session.begin():
+                finish(session, attempt_id, user_id, candidate, evidence, failed=True)
+        except SQLAlchemyError:
+            logger.error(
+                "Could not persist rewrite failure",
+                extra={"submission_id": submission_id},
+            )
+        error.submission_id = submission_id
+        raise error from None
+    return attempt_id
+
+
+def finish(
+    session: Session,
+    attempt_id: int,
+    user_id: int,
+    candidate: str | None,
+    evidence: dict[str, object],
+    *,
+    failed: bool = False,
+) -> None:
+    row = session.get(AIRewrite, attempt_id)
+    if row is None or row.rewrite_status != RewriteStatus.PENDING_VALIDATION:
+        raise ModerationError(409, "rewrite_no_longer_pending")
+    row.rewritten_text = candidate
+    row.validation_result = evidence.copy()
+    row.rewrite_status = (
+        RewriteStatus.FAILED
+        if failed
+        else RewriteStatus.VALIDATED
+        if evidence.get("validation_passed") is True
+        else RewriteStatus.REJECTED
+    )
+    rewrites.audit(
+        session,
+        row,
+        user_id,
+        "completed",
+        {
+            "code": evidence["code"],
+            "status": row.rewrite_status.value,
+        },
+    )
+    session.flush()
