@@ -32,6 +32,16 @@ import { useSidebarPreference } from "@/hooks/use-sidebar-preference";
 
 const navigation = [
   {
+    label: "Live tools",
+    items: [
+      {
+        href: "/live/moderation/text",
+        label: "Live text moderation",
+        icon: ShieldCheck,
+      },
+    ],
+  },
+  {
     label: "Workspace",
     items: [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },

@@ -23,6 +23,9 @@ export function PublicFrame({ children }: { children: React.ReactNode }) {
             Sign in
           </Link>
           <ThemeToggle />
+          <Link className="desktop-public-link" href="/live/moderation/text">
+            Live moderation
+          </Link>
           <Link className="button button-primary" href="/dashboard">
             Explore preview
           </Link>
