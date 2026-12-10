@@ -78,6 +78,12 @@ const submissionSchema = z.object({
 });
 
 const messages: Record<string, string> = {
+  connection_failed:
+    "Could not reach the backend. Check that it is running, then refresh the saved status.",
+  request_timeout:
+    "The request timed out. Refresh the saved status before starting another attempt.",
+  invalid_response:
+    "The service returned an invalid response. Refresh the saved status.",
   already_safe: "This text has no flagged categories. A rewrite is not needed.",
   text_required: "Rewriting is available for text submissions only.",
   submission_not_eligible:

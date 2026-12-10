@@ -54,23 +54,25 @@ export function LiveTextModeration() {
             className="stack"
             noValidate
             aria-busy={isSubmitting}
-            onSubmit={handleSubmit(async ({ content }) => {
-              setFailure(null);
-              const current = new AbortController();
-              controller.current = current;
-              try {
-                const result = await moderateText(content, current.signal);
-                if (!current.signal.aborted)
-                  router.push(`/live/submissions/${result.id}`);
-              } catch (error) {
-                if (!current.signal.aborted)
-                  setFailure(
-                    error instanceof LiveApiError
-                      ? error
-                      : new LiveApiError("request_failed"),
-                  );
-              }
-            })}
+            onSubmit={(event) =>
+              void handleSubmit(async ({ content }) => {
+                setFailure(null);
+                const current = new AbortController();
+                controller.current = current;
+                try {
+                  const result = await moderateText(content, current.signal);
+                  if (!current.signal.aborted)
+                    router.push(`/live/submissions/${result.id}`);
+                } catch (error) {
+                  if (!current.signal.aborted)
+                    setFailure(
+                      error instanceof LiveApiError
+                        ? error
+                        : new LiveApiError("request_failed"),
+                    );
+                }
+              })(event)
+            }
           >
             <div className="field">
               <label htmlFor="live-text">Content to analyze</label>
