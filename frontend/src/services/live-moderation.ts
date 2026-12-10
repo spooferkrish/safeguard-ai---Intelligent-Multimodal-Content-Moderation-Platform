@@ -78,6 +78,17 @@ const submissionSchema = z.object({
 });
 
 const messages: Record<string, string> = {
+  authentication_required: "Your session has expired. Sign in again.",
+  invalid_credentials: "The email or password is incorrect.",
+  permission_denied: "Your account does not have permission for this action.",
+  registration_conflict:
+    "An account could not be created with those details. Try another username/email or sign in.",
+  password_confirmation_failed: "The current password is incorrect.",
+  account_changed: "Your account changed. Reload the page and try again.",
+  auth_rate_limited:
+    "Too many sign-in or registration attempts. Try again in 15 minutes.",
+  auth_busy: "Sign-in is busy. Try again shortly.",
+  auth_not_configured: "Authentication is not configured on the backend.",
   rewrite_source_changed:
     "The original text or its moderation evidence changed. Submit it again for a fresh analysis.",
   connection_failed:
@@ -172,7 +183,11 @@ export class LiveApiError extends Error {
 export async function requestLive<T>(
   path: string,
   schema: z.ZodType<T>,
-  options: { body?: unknown; signal?: AbortSignal } = {},
+  options: {
+    body?: unknown;
+    signal?: AbortSignal;
+    method?: "GET" | "POST" | "PATCH";
+  } = {},
 ): Promise<T> {
   const timeout = AbortSignal.timeout(
     options.body === undefined ? 10_000 : 100_000,
@@ -182,24 +197,36 @@ export async function requestLive<T>(
     : timeout;
   try {
     const response = await fetch(apiBaseUrl + path, {
-      method: options.body === undefined ? "GET" : "POST",
+      method: options.method ?? (options.body === undefined ? "GET" : "POST"),
       cache: "no-store",
-      credentials: "omit",
+      credentials: "include",
       signal,
       headers: {
         Accept: "application/json",
-        ...(options.body === undefined
+        ...(options.body === undefined || options.body instanceof FormData
           ? {}
           : { "Content-Type": "application/json" }),
       },
       body:
-        options.body === undefined ? undefined : JSON.stringify(options.body),
+        options.body === undefined
+          ? undefined
+          : options.body instanceof FormData
+            ? options.body
+            : JSON.stringify(options.body),
     });
     const body: unknown = await response.json().catch(() => null);
     if (!response.ok) {
       const error = z
         .object({ detail: z.string(), submission_id: id.optional() })
         .safeParse(body);
+      const code = error.success ? error.data.detail : "request_failed";
+      if (
+        typeof window !== "undefined" &&
+        ((response.status === 401 && code !== "invalid_credentials") ||
+          code === "permission_denied")
+      ) {
+        window.dispatchEvent(new Event("auth:expired"));
+      }
       throw new LiveApiError(
         error.success ? error.data.detail : "request_failed",
         response.status,
