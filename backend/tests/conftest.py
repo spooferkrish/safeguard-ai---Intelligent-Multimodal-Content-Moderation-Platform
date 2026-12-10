@@ -39,6 +39,7 @@ def settings(tmp_path: Path) -> Settings:
     return Settings(
         _env_file=None,
         app_env="test",
+        jwt_secret="test-only-signing-secret-at-least-64-bytes-for-secure-test-signatures",
         database_url=f"sqlite:///{(tmp_path / 'test.db').as_posix()}",
     )
 
@@ -56,7 +57,11 @@ def api(application: CORSMiddleware) -> FastAPI:
 
 @pytest.fixture
 def client(application: CORSMiddleware) -> Iterator[TestClient]:
-    with TestClient(application, raise_server_exceptions=False) as connection:
+    with TestClient(
+        application,
+        raise_server_exceptions=False,
+        headers={"Origin": "http://127.0.0.1:3000"},
+    ) as connection:
         yield connection
 
 
