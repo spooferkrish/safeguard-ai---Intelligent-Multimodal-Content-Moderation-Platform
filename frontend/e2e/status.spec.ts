@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-const api = "http://127.0.0.1:8000/api/v1";
+const api = process.env.E2E_API_BASE_URL ?? "http://127.0.0.1:8000/api/v1";
+const docs = api.replace(/\/api\/v1$/, "") + "/docs";
 const apiPattern = `${api}/**`;
 
 test("connects the browser to the real backend and SQLite", async ({
@@ -25,8 +26,8 @@ test("connects the browser to the real backend and SQLite", async ({
   ).toContainText("Available");
   await expect(
     page.getByRole("link", { name: /API reference/ }),
-  ).toHaveAttribute("href", "http://127.0.0.1:8000/docs");
-  expect((await request.get("http://127.0.0.1:8000/docs")).ok()).toBe(true);
+  ).toHaveAttribute("href", docs);
+  expect((await request.get(docs)).ok()).toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -57,7 +58,10 @@ test("distinguishes database failure from backend availability", async ({
     route.fulfill({
       status: 503,
       contentType: "application/json",
-      headers: { "access-control-allow-origin": "http://127.0.0.1:3000" },
+      headers: {
+        "access-control-allow-origin":
+          process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000",
+      },
       body: JSON.stringify({ status: "not_ready", database: "unavailable" }),
     }),
   );

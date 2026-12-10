@@ -16,9 +16,29 @@ async function mockLive(page: Page, mode = "validated") {
     eligibility_reason: null as string | null,
     attempts_remaining: 3,
     configured: true,
+    can_request: true,
+    can_decide: false,
   };
   const decisions: string[] = [];
   const keys: string[] = [];
+  await page.route("**/api/v1/submissions/55", (route) =>
+    route.fulfill({
+      json: {
+        id: 55,
+        user_id: 3,
+        content_type: "text",
+        status: "review",
+        original_text: original,
+        created_at: "2026-12-11T00:00:00Z",
+        updated_at: "2026-12-11T00:00:00Z",
+        image_available: false,
+        results: [],
+        decisions: [],
+        rewrites: [],
+        review_actions: [],
+      },
+    }),
+  );
   await page.route("**/api/v1/moderation/**", async (route) => {
     const request = route.request();
     const url = request.url();
@@ -35,12 +55,14 @@ async function mockLive(page: Page, mode = "validated") {
     if (request.method() === "POST" && url.endsWith("/decision")) {
       const { action } = request.postDataJSON();
       decisions.push(action);
+      state.can_decide = false;
       state.latest = {
         ...state.latest,
         rewrite_status: action === "accept" ? "accepted" : "rejected",
         code: `rewrite_${action}ed_by_user`,
       };
       if (action === "accept") {
+        state.can_request = false;
         state.eligible = false;
         state.eligibility_reason = "rewrite_already_accepted";
       }
@@ -52,6 +74,8 @@ async function mockLive(page: Page, mode = "validated") {
           json: { detail: "openai_deployment_not_found", submission_id: 55 },
         });
       state.attempts_remaining--;
+      state.can_decide = mode !== "refused";
+      state.can_request = mode !== "refused" && state.attempts_remaining > 0;
       state.latest = {
         id: 3 - state.attempts_remaining,
         rewrite_status: mode === "refused" ? "rejected" : "validated",
@@ -66,6 +90,7 @@ async function mockLive(page: Page, mode = "validated") {
         created_at: "2026-12-11T00:00:00Z",
       };
       if (mode === "refused") {
+        state.can_request = false;
         state.eligible = false;
         state.eligibility_reason = "harmful_or_ambiguous_intent";
       }
@@ -229,10 +254,13 @@ for (const width of [1440, 768, 390]) {
         .locator(".route-arrival")
         .evaluate((element) => getComputedStyle(element).animationName),
     ).toBe("none");
-    if (width === 390)
+    if (width === 390) {
+      await page.getByRole("button", { name: "Open navigation" }).click();
       await expect(
         page.getByRole("navigation", { name: "Live mobile navigation" }),
       ).toBeVisible();
+      await page.keyboard.press("Escape");
+    }
     await page.screenshot({
       path: `test-results/live-comparison-${width}.png`,
       fullPage: true,

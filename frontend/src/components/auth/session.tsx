@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useState,
+  useRef,
 } from "react";
 import { type User, userSchema } from "@/lib/auth";
 import { requestLive } from "@/services/live-moderation";
@@ -23,14 +24,11 @@ export function SessionProvider({
 }) {
   const router = useRouter();
   const [ended, setEnded] = useState(false);
+  const channelRef = useRef<BroadcastChannel | null>(null);
   const endSession = useCallback(
     (destination = "/login") => {
       setEnded(true);
-      if (typeof BroadcastChannel !== "undefined") {
-        const channel = new BroadcastChannel("safeguard-auth");
-        channel.postMessage("signed-out");
-        channel.close();
-      }
+      channelRef.current?.postMessage("signed-out");
       router.replace(destination);
       router.refresh();
     },
@@ -42,11 +40,16 @@ export function SessionProvider({
       router.replace("/login");
       router.refresh();
     };
-    const channel =
-      typeof BroadcastChannel !== "undefined"
-        ? new BroadcastChannel("safeguard-auth")
-        : null;
-    if (channel) channel.onmessage = expired;
+    let channel: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        channel = new BroadcastChannel("safeguard-auth");
+        channel.onmessage = expired;
+        channelRef.current = channel;
+      }
+    } catch {
+      /* Server revocation remains authoritative if browser messaging is blocked. */
+    }
     const check = () => {
       void requestLive("/auth/me", userSchema)
         .then((current) => {
@@ -62,6 +65,7 @@ export function SessionProvider({
     return () => {
       window.removeEventListener("auth:expired", expired);
       window.removeEventListener("focus", check);
+      channelRef.current = null;
       channel?.close();
     };
   }, [router, user.id, user.role]);

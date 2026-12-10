@@ -12,7 +12,7 @@ class Registration(IdentityInput):
     @field_validator("password")
     @classmethod
     def valid_password(cls, value: str) -> str:
-        if "\x00" in value:
+        if not value.strip() or "\x00" in value:
             raise ValueError("Password cannot contain null characters")
         return value
 

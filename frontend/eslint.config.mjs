@@ -9,6 +9,8 @@ export default defineConfig([
   prettier,
   globalIgnores([
     ".next/**",
+    ".next-e2e/**",
+    "playwright/.auth/**",
     "out/**",
     "coverage/**",
     "playwright-report/**",

@@ -30,6 +30,8 @@ const view = {
   eligibility_reason: null,
   attempts_remaining: 2,
   configured: true,
+  can_request: true,
+  can_decide: true,
 };
 beforeEach(() => {
   fetchMock.mockReset();
@@ -52,7 +54,7 @@ describe("live moderation contracts", () => {
       expect.objectContaining({
         method: "POST",
         body: JSON.stringify({ text: " Original " }),
-        credentials: "omit",
+        credentials: "include",
         cache: "no-store",
       }),
     );

@@ -78,70 +78,36 @@ test("landing sample scenarios and workflow controls work", async ({
   ).toBeVisible();
 });
 
-test("auth forms validate without credentials, sessions or email delivery", async ({
+test("auth forms reject invalid registration before sending", async ({
   page,
 }) => {
+  await page.context().clearCookies();
   const posts: string[] = [];
   page.on("request", (request) => {
     if (request.method() === "POST") posts.push(request.url());
   });
   await page.goto("/register");
-  await page
-    .getByRole("button", { name: "Create account", exact: true })
-    .click();
-  await expect(
-    page.getByText("Enter your name.", { exact: true }),
-  ).toBeVisible();
-  await page.getByLabel("Full name", { exact: true }).fill("Preview Member");
+  await page.getByLabel("Username", { exact: true }).fill("browser-invalid");
   await page
     .getByLabel("Email address", { exact: true })
-    .fill("member@safeguard.example");
+    .fill("invalid@example.test");
   await page
     .getByLabel("Password", { exact: true })
-    .fill("sample-password-123");
+    .fill("A sufficiently long password.");
   await page
     .getByLabel("Confirm password", { exact: true })
-    .fill("different-password");
+    .fill("A different long password.");
   await page
     .getByRole("button", { name: "Create account", exact: true })
     .click();
   await expect(
     page.getByText("Passwords must match.", { exact: true }),
   ).toBeVisible();
-  await page
-    .getByLabel("Confirm password", { exact: true })
-    .fill("sample-password-123");
-  await page
-    .getByRole("button", { name: "Create account", exact: true })
-    .click();
-  await expect(page.getByRole("status")).toContainText(
-    "No account was created",
-  );
-  await expect(page.getByLabel("Password", { exact: true })).toHaveValue("");
-  await page.goto("/login");
-  await page
-    .getByLabel("Email address", { exact: true })
-    .fill("member@safeguard.example");
-  await page
-    .getByLabel("Password", { exact: true })
-    .fill("sample-password-123");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText(
-    "No session was created",
-  );
-  await page.goto("/forgot-password");
-  await page
-    .getByLabel("Email address", { exact: true })
-    .fill("member@safeguard.example");
-  await page.getByRole("button", { name: "Request reset" }).click();
-  await expect(page.getByRole("status")).toContainText("No email was sent");
   expect(posts).toEqual([]);
-  expect(await page.context().cookies()).toEqual([]);
-  expect(
-    await page.evaluate(
-      () => JSON.stringify(localStorage) + JSON.stringify(sessionStorage),
-    ),
-  ).not.toContain("sample-password-123");
+  await page.goto("/forgot-password");
+  await expect(
+    page.getByRole("heading", { name: "Account recovery", exact: true }),
+  ).toBeVisible();
 });
 
 test("custom text stays local and never inherits a fabricated sample result", async ({

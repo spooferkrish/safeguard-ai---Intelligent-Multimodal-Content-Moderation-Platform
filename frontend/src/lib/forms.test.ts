@@ -1,65 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  authFormSchema,
-  imageFileSchema,
-  MAX_IMAGE_SIZE,
-  textSubmissionSchema,
-} from "./forms";
-
-const account = {
-  name: "Asha Silva",
-  email: "asha@safeguard.example",
-  password: "sample-password-123",
-  confirmPassword: "sample-password-123",
-};
-
-describe("authentication preview validation", () => {
-  it("checks registration and matching passwords without a session action", () => {
-    expect(authFormSchema("register").safeParse(account).success).toBe(true);
-    expect(
-      authFormSchema("register").safeParse({
-        ...account,
-        confirmPassword: "different",
-      }).success,
-    ).toBe(false);
-    expect(
-      authFormSchema("register").safeParse({ ...account, name: " " }).success,
-    ).toBe(false);
-    expect(
-      authFormSchema("register").safeParse({
-        ...account,
-        password: "short",
-        confirmPassword: "short",
-      }).success,
-    ).toBe(false);
-  });
-  it("requires valid email addresses and bounded password input", () => {
-    for (const mode of ["login", "register", "forgot"] as const) {
-      expect(
-        authFormSchema(mode).safeParse({ ...account, email: "invalid" })
-          .success,
-      ).toBe(false);
-    }
-    expect(
-      authFormSchema("login").safeParse({ ...account, password: "" }).success,
-    ).toBe(false);
-    expect(
-      authFormSchema("login").safeParse({
-        ...account,
-        password: "x".repeat(129),
-      }).success,
-    ).toBe(false);
-    expect(
-      authFormSchema("forgot").safeParse({
-        ...account,
-        password: "",
-        confirmPassword: "",
-        name: "",
-      }).success,
-    ).toBe(true);
-  });
-});
+import { imageFileSchema, MAX_IMAGE_SIZE, textSubmissionSchema } from "./forms";
 
 describe("local content preparation boundaries", () => {
   it("rejects blank text and counts Unicode characters consistently", () => {
