@@ -20,10 +20,11 @@ export function LiveShell({ children }: { children: React.ReactNode }) {
       key={href}
       href={href}
       className="nav-item"
+      title={label}
       aria-current={pathname === href ? "page" : undefined}
     >
       <Icon size={18} aria-hidden="true" />
-      <span>{label}</span>
+      <span className="nav-label">{label}</span>
     </Link>
   ));
   return (
@@ -58,7 +59,7 @@ export function LiveShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <div className="topbar-right">
-            <span className="preview-badge">Azure connected workflow</span>
+            <span className="preview-badge">Live Azure tools</span>
             <ThemeToggle />
           </div>
         </header>
