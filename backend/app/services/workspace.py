@@ -2,6 +2,7 @@
 
 from sqlalchemy.orm import Session
 
+from app.core.security import Principal
 from app.models import Submission
 from app.repositories import workspace
 from app.schemas.workspace import (
@@ -20,9 +21,15 @@ from app.services.rewrite_visibility import validated_evidence
 
 
 def list_submissions(
-    session: Session, filters: Filters, *, reviews: bool = False
+    session: Session,
+    filters: Filters,
+    *,
+    reviews: bool = False,
+    owner_id: int | None = None,
 ) -> Page[SubmissionSummary]:
-    rows, total = workspace.submissions(session, filters, reviews=reviews)
+    rows, total = workspace.submissions(
+        session, filters, reviews=reviews, owner_id=owner_id
+    )
     return Page(
         items=[SubmissionSummary.model_validate(row) for row in rows],
         total=total,
@@ -67,16 +74,22 @@ def public_detail(row: Submission) -> SubmissionDetail:
 
 
 def get_submission(
-    session: Session, record_id: int, *, reviews: bool = False
+    session: Session,
+    record_id: int,
+    *,
+    reviews: bool = False,
+    actor: Principal | None = None,
 ) -> SubmissionDetail:
-    row = workspace.detail(session, record_id, reviews=reviews)
+    row = workspace.detail(session, record_id, reviews=reviews, actor=actor)
     if row is None:
         raise MissingRecord("Review not found" if reviews else "Submission not found")
     return public_detail(row)
 
 
-def list_history(session: Session, filters: Filters) -> Page[HistoryRead]:
-    rows, total = workspace.history(session, filters)
+def list_history(
+    session: Session, filters: Filters, owner_id: int | None = None
+) -> Page[HistoryRead]:
+    rows, total = workspace.history(session, filters, owner_id)
     return Page(
         items=[
             HistoryRead(

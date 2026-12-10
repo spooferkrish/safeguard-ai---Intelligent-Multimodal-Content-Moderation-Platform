@@ -1,16 +1,21 @@
 """Database-backed filtering, stable pagination and eager detail loading."""
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy.sql.elements import ColumnElement
 
+from app.core.security import Principal
 from app.models import ModerationDecision, Submission
-from app.models.types import Status
+from app.models.types import Decision, Role, Status
 from app.schemas.workspace import Filters
 
 
-def conditions(filters: Filters) -> list[ColumnElement[bool]]:
+def conditions(
+    filters: Filters, owner_id: int | None = None
+) -> list[ColumnElement[bool]]:
     clauses: list[ColumnElement[bool]] = []
+    if owner_id is not None:
+        clauses.append(Submission.user_id == owner_id)
     if filters.from_date:
         clauses.append(Submission.created_at >= filters.start())
     if filters.to_date:
@@ -23,9 +28,13 @@ def conditions(filters: Filters) -> list[ColumnElement[bool]]:
 
 
 def submissions(
-    session: Session, filters: Filters, *, reviews: bool = False
+    session: Session,
+    filters: Filters,
+    *,
+    reviews: bool = False,
+    owner_id: int | None = None,
 ) -> tuple[list[Submission], int]:
-    clauses = conditions(filters)
+    clauses = conditions(filters, owner_id)
     if reviews:
         clauses.append(Submission.status == Status.REVIEW)
     statement = select(Submission).where(*clauses)
@@ -43,13 +52,30 @@ def submissions(
 
 
 def detail(
-    session: Session, record_id: int, *, reviews: bool = False
+    session: Session,
+    record_id: int,
+    *,
+    reviews: bool = False,
+    actor: Principal | None = None,
 ) -> Submission | None:
     statement: Select[tuple[Submission]] = select(Submission).where(
         Submission.id == record_id
     )
+    flagged = (
+        select(ModerationDecision.id)
+        .where(
+            ModerationDecision.submission_id == Submission.id,
+            ModerationDecision.decision.in_([Decision.REVIEW, Decision.BLOCKED]),
+        )
+        .exists()
+    )
+    if actor is not None and actor.role != Role.ADMIN:
+        scope = Submission.user_id == actor.id
+        if actor.role == Role.MODERATOR:
+            scope = or_(scope, flagged)
+        statement = statement.where(scope)
     if reviews:
-        statement = statement.where(Submission.status == Status.REVIEW)
+        statement = statement.where(flagged)
     return session.scalar(
         statement.options(
             selectinload(Submission.results),
@@ -60,8 +86,14 @@ def detail(
     )
 
 
-def history(session: Session, filters: Filters) -> tuple[list[ModerationDecision], int]:
-    statement = select(ModerationDecision).join(Submission).where(*conditions(filters))
+def history(
+    session: Session, filters: Filters, owner_id: int | None = None
+) -> tuple[list[ModerationDecision], int]:
+    statement = (
+        select(ModerationDecision)
+        .join(Submission)
+        .where(*conditions(filters, owner_id))
+    )
     if filters.decision:
         statement = statement.where(ModerationDecision.decision == filters.decision)
     total = session.scalar(select(func.count()).select_from(statement.subquery())) or 0

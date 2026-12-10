@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Path, Query
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 
+from app.api.authentication import Admin, CurrentUser, Staff
 from app.database.session import SessionDependency
 from app.models.types import ContentType, Decision, Status
 from app.schemas.workspace import (
@@ -58,33 +59,41 @@ FilterDependency = Annotated[Filters, Depends(filters)]
 
 @router.get("/submissions", response_model=Page[SubmissionSummary])
 def submissions(
-    session: SessionDependency, query: FilterDependency
+    session: SessionDependency, query: FilterDependency, actor: CurrentUser
 ) -> Page[SubmissionSummary]:
-    return workspace.list_submissions(session, query)
+    return workspace.list_submissions(session, query, owner_id=actor.id)
 
 
 @router.get("/submissions/{record_id}", response_model=SubmissionDetail)
-def submission(record_id: RecordID, session: SessionDependency) -> SubmissionDetail:
-    return workspace.get_submission(session, record_id)
+def submission(
+    record_id: RecordID, session: SessionDependency, actor: CurrentUser
+) -> SubmissionDetail:
+    return workspace.get_submission(session, record_id, actor=actor)
 
 
 @router.get("/moderation/history", response_model=Page[HistoryRead])
-def history(session: SessionDependency, query: FilterDependency) -> Page[HistoryRead]:
-    return workspace.list_history(session, query)
+def history(
+    session: SessionDependency, query: FilterDependency, actor: CurrentUser
+) -> Page[HistoryRead]:
+    return workspace.list_history(session, query, owner_id=actor.id)
 
 
 @router.get("/analytics/overview", response_model=Overview)
-def overview(session: SessionDependency, query: FilterDependency) -> Overview:
+def overview(
+    session: SessionDependency, query: FilterDependency, actor: Admin
+) -> Overview:
     return analytics.get_overview(session, query)
 
 
 @router.get("/reviews", response_model=Page[SubmissionSummary])
 def reviews(
-    session: SessionDependency, query: FilterDependency
+    session: SessionDependency, query: FilterDependency, actor: Staff
 ) -> Page[SubmissionSummary]:
     return workspace.list_submissions(session, query, reviews=True)
 
 
 @router.get("/reviews/{record_id}", response_model=SubmissionDetail)
-def review(record_id: RecordID, session: SessionDependency) -> SubmissionDetail:
-    return workspace.get_submission(session, record_id, reviews=True)
+def review(
+    record_id: RecordID, session: SessionDependency, actor: Staff
+) -> SubmissionDetail:
+    return workspace.get_submission(session, record_id, reviews=True, actor=actor)

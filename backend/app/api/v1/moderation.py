@@ -4,6 +4,7 @@ from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, File, Request, UploadFile
 
+from app.api.authentication import CurrentUser
 from app.api.v1.workspace import RecordID
 from app.core.config import Settings
 from app.database.session import SessionDependency
@@ -63,6 +64,6 @@ def image_moderation(
 
 @router.get("/{submission_id}", response_model=SubmissionDetail)
 def moderation_detail(
-    submission_id: RecordID, session: SessionDependency
+    submission_id: RecordID, session: SessionDependency, actor: CurrentUser
 ) -> SubmissionDetail:
-    return get_submission(session, submission_id)
+    return get_submission(session, submission_id, actor=actor)
