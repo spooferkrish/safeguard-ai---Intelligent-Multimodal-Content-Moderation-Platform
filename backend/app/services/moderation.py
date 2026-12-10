@@ -6,10 +6,12 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.core.security import Principal
 from app.integrations.content_safety import ContentSafetyProvider, ModerationError
 from app.models.types import ContentType
 from app.repositories import moderation as repository
 from app.schemas.workspace import SubmissionDetail
+from app.services.auth import require_actor
 from app.services.image_storage import PreparedImage, discard_image, save_image
 from app.services.moderation_policy import evaluate
 from app.services.moderation_setup import load_policy
@@ -22,21 +24,14 @@ def moderate(
     session: Session,
     settings: Settings,
     provider: ContentSafetyProvider,
+    actor: Principal,
     *,
     text: str | None = None,
     image: PreparedImage | None = None,
 ) -> SubmissionDetail:
     provider.check_available()
     with session.begin():
-        user_id = settings.moderation_operator_user_id
-        user = repository.operator(session, user_id) if user_id is not None else None
-        if (
-            user is None
-            or not user.is_active
-            or user.username != "local-moderation"
-            or user.password_hash != "!disabled-local-operator"
-        ):
-            raise ModerationError(503, "operator_not_configured")
+        user = require_actor(session, actor)
         policy = load_policy(session)
     filename = None
     try:
@@ -94,4 +89,4 @@ def moderate(
         "Moderation completed",
         extra={"submission_id": record_id, "provider": analysis.provider},
     )
-    return get_submission(session, record_id)
+    return get_submission(session, record_id, actor=actor)

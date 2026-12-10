@@ -4,6 +4,7 @@ from typing import cast
 
 from fastapi import APIRouter, Request
 
+from app.api.authentication import CurrentUser
 from app.api.v1.workspace import RecordID
 from app.core.config import Settings
 from app.database.session import SessionDependency
@@ -17,7 +18,10 @@ router = APIRouter(prefix="/moderation", tags=["Rewriting"])
 
 @router.post("/rewrite", response_model=RewriteView)
 def create_rewrite(
-    body: RewriteRequest, request: Request, session: SessionDependency
+    body: RewriteRequest,
+    request: Request,
+    session: SessionDependency,
+    actor: CurrentUser,
 ) -> RewriteView:
     settings = cast(Settings, request.app.state.settings)
     rewrite(
@@ -27,15 +31,21 @@ def create_rewrite(
         cast(ContentSafetyProvider, request.app.state.content_safety),
         body.submission_id,
         str(body.request_key),
+        actor,
     )
-    return get_view(session, settings, body.submission_id)
+    return get_view(session, settings, body.submission_id, actor)
 
 
 @router.get("/{submission_id}/rewrite", response_model=RewriteView)
 def read_rewrite(
-    submission_id: RecordID, request: Request, session: SessionDependency
+    submission_id: RecordID,
+    request: Request,
+    session: SessionDependency,
+    actor: CurrentUser,
 ) -> RewriteView:
-    return get_view(session, cast(Settings, request.app.state.settings), submission_id)
+    return get_view(
+        session, cast(Settings, request.app.state.settings), submission_id, actor
+    )
 
 
 @router.post(
@@ -44,10 +54,11 @@ def read_rewrite(
 def rewrite_decision(
     submission_id: RecordID,
     rewrite_id: RecordID,
+    actor: CurrentUser,
     body: RewriteDecisionRequest,
     request: Request,
     session: SessionDependency,
 ) -> RewriteView:
     settings = cast(Settings, request.app.state.settings)
-    decide(session, settings, submission_id, rewrite_id, body.action)
-    return get_view(session, settings, submission_id)
+    decide(session, settings, submission_id, rewrite_id, body.action, actor)
+    return get_view(session, settings, submission_id, actor)

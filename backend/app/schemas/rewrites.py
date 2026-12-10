@@ -59,3 +59,5 @@ class RewriteView(BaseModel):
     eligibility_reason: str | None
     attempts_remaining: int
     configured: bool
+    can_request: bool
+    can_decide: bool

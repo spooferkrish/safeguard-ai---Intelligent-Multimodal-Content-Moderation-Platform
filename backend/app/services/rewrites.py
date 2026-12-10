@@ -7,16 +7,18 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.core.security import Principal
 from app.integrations.azure_openai import AzureOpenAI
 from app.integrations.content_safety import (
     Analysis,
     ContentSafetyProvider,
     ModerationError,
 )
-from app.models import AIRewrite, AuditLog, Submission
+from app.models import AIRewrite, AuditLog
 from app.models.types import RewriteStatus
-from app.repositories import moderation, rewrites
+from app.repositories import rewrites, workspace
 from app.schemas.rewrites import RewriteAttemptRead, RewriteView
+from app.services.auth import require_actor
 from app.services.moderation_setup import load_policy
 from app.services.records import MissingRecord
 from app.services.rewrite_policy import (
@@ -31,18 +33,6 @@ from app.services.rewrite_visibility import validated_evidence
 logger = logging.getLogger(__name__)
 
 
-def operator_id(session: Session, settings: Settings) -> int:
-    user = moderation.operator(session, settings.moderation_operator_user_id or 0)
-    if (
-        user is None
-        or not user.is_active
-        or user.username != "local-moderation"
-        or user.password_hash != "!disabled-local-operator"
-    ):
-        raise ModerationError(503, "operator_not_configured")
-    return user.id
-
-
 def rewrite(
     session: Session,
     settings: Settings,
@@ -50,13 +40,12 @@ def rewrite(
     safety: ContentSafetyProvider,
     submission_id: int,
     request_key: str,
+    actor: Principal,
 ) -> int:
     denied: str | None = None
     with session.begin():
-        row = rewrites.lock_submission(
-            session, submission_id, settings.moderation_operator_user_id or 0
-        )
-        user_id = operator_id(session, settings)
+        row = rewrites.lock_submission(session, submission_id, actor.id)
+        user_id = require_actor(session, actor).id
         if row is None:
             raise MissingRecord("Submission not found")
         history = rewrites.attempts(session, submission_id)
@@ -202,10 +191,12 @@ def finish(
     session.flush()
 
 
-def get_view(session: Session, settings: Settings, submission_id: int) -> RewriteView:
-    user_id = operator_id(session, settings)
-    row = session.get(Submission, submission_id)
-    if row is None or row.user_id != user_id:
+def get_view(
+    session: Session, settings: Settings, submission_id: int, actor: Principal
+) -> RewriteView:
+    user_id = require_actor(session, actor).id
+    row = workspace.detail(session, submission_id, actor=actor)
+    if row is None:
         raise MissingRecord("Submission not found")
     policy = load_policy(session)
     source = rewrites.source(session, submission_id)
@@ -255,6 +246,11 @@ def get_view(session: Session, settings: Settings, submission_id: int) -> Rewrit
         )
         if latest is not None
         else None,
+        can_request=row.user_id == user_id and reason is None,
+        can_decide=row.user_id == user_id
+        and evidence is not None
+        and latest is not None
+        and latest.rewrite_status == RewriteStatus.VALIDATED,
         eligible=reason is None,
         eligibility_reason=reason,
         attempts_remaining=remaining,
@@ -275,12 +271,11 @@ def decide(
     submission_id: int,
     attempt_id: int,
     action: str,
+    actor: Principal,
 ) -> None:
     with session.begin():
-        submission = rewrites.lock_submission(
-            session, submission_id, settings.moderation_operator_user_id or 0
-        )
-        user_id = operator_id(session, settings)
+        submission = rewrites.lock_submission(session, submission_id, actor.id)
+        user_id = require_actor(session, actor).id
         if submission is None:
             raise MissingRecord("Submission not found")
         history = rewrites.attempts(session, submission_id)

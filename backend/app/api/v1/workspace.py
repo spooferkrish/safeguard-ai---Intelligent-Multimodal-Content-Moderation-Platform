@@ -1,15 +1,19 @@
 """Thin, typed read-only workspace routes."""
 
 from datetime import date
-from typing import Annotated
+from pathlib import Path as FilePath
+from typing import Annotated, cast
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Depends, Path, Query, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse
 from pydantic import ValidationError
 
 from app.api.authentication import Admin, CurrentUser, Staff
+from app.core.config import Settings
 from app.database.session import SessionDependency
 from app.models.types import ContentType, Decision, Status
+from app.repositories import workspace as repository
 from app.schemas.workspace import (
     Filters,
     HistoryRead,
@@ -19,6 +23,7 @@ from app.schemas.workspace import (
     SubmissionSummary,
 )
 from app.services import analytics, workspace
+from app.services.records import MissingRecord
 
 router = APIRouter(tags=["Workspace"])
 RecordID = Annotated[int, Path(gt=0, le=9223372036854775807)]
@@ -69,6 +74,31 @@ def submission(
     record_id: RecordID, session: SessionDependency, actor: CurrentUser
 ) -> SubmissionDetail:
     return workspace.get_submission(session, record_id, actor=actor)
+
+
+@router.get("/submissions/{record_id}/image", response_class=FileResponse)
+def image_evidence(
+    record_id: RecordID,
+    request: Request,
+    actor: CurrentUser,
+    session: SessionDependency,
+) -> FileResponse:
+    row = repository.detail(session, record_id, actor=actor)
+    if row is None or row.image_path is None:
+        raise MissingRecord("Image not found")
+    root = cast(Settings, request.app.state.settings).upload_directory.resolve()
+    path = (root / FilePath(row.image_path)).resolve()
+    if (
+        not path.is_relative_to(root)
+        or not path.is_file()
+        or path.suffix not in {".png", ".jpg"}
+    ):
+        raise MissingRecord("Image not found")
+    return FileResponse(
+        path,
+        media_type="image/png" if path.suffix == ".png" else "image/jpeg",
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.get("/moderation/history", response_model=Page[HistoryRead])

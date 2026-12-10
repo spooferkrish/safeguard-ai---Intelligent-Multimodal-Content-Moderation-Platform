@@ -2,7 +2,8 @@
 
 from typing import Annotated, cast
 
-from fastapi import APIRouter, Depends, File, Request, UploadFile
+from fastapi import APIRouter, Depends, Request
+from starlette.datastructures import UploadFile
 
 from app.api.authentication import CurrentUser
 from app.api.v1.workspace import RecordID
@@ -20,29 +21,52 @@ router = APIRouter(prefix="/moderation", tags=["Moderation"])
 
 @router.post("/text", response_model=SubmissionDetail, status_code=201)
 def text_moderation(
-    body: TextRequest, request: Request, session: SessionDependency
+    body: TextRequest, request: Request, session: SessionDependency, actor: CurrentUser
 ) -> SubmissionDetail:
     return moderate(
         session,
         cast(Settings, request.app.state.settings),
         cast(ContentSafetyProvider, request.app.state.content_safety),
+        actor,
         text=body.text,
     )
 
 
-async def single_image(
-    request: Request, file: Annotated[UploadFile, File()]
-) -> UploadFile:
-    form = await request.form()
-    if set(form) != {"file"} or len(form.getlist("file")) != 1:
+async def single_image(request: Request, actor: CurrentUser) -> UploadFile:
+    form = await request.form(max_files=1, max_fields=0)
+    file = form.get("file")
+    if (
+        set(form) != {"file"}
+        or len(form.getlist("file")) != 1
+        or not isinstance(file, UploadFile)
+    ):
         raise ModerationError(422, "one_image_file_required")
     return file
 
 
-@router.post("/image", response_model=SubmissionDetail, status_code=201)
+@router.post(
+    "/image",
+    response_model=SubmissionDetail,
+    status_code=201,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "multipart/form-data": {
+                    "schema": {
+                        "type": "object",
+                        "required": ["file"],
+                        "properties": {"file": {"type": "string", "format": "binary"}},
+                    }
+                }
+            },
+        }
+    },
+)
 def image_moderation(
     request: Request,
     session: SessionDependency,
+    actor: CurrentUser,
     file: Annotated[UploadFile, Depends(single_image)],
 ) -> SubmissionDetail:
     try:
@@ -56,6 +80,7 @@ def image_moderation(
             session,
             cast(Settings, request.app.state.settings),
             cast(ContentSafetyProvider, request.app.state.content_safety),
+            actor,
             image=image,
         )
     finally:
