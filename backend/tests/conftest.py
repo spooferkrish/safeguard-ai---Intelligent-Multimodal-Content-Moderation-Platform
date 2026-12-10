@@ -23,6 +23,10 @@ def clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         "DATABASE_URL",
         "AZURE_CONTENT_SAFETY_ENDPOINT",
         "AZURE_CONTENT_SAFETY_KEY",
+        "AZURE_OPENAI_ENDPOINT",
+        "AZURE_OPENAI_API_KEY",
+        "AZURE_OPENAI_DEPLOYMENT",
+        "AZURE_OPENAI_API_VERSION",
         "MODERATION_OPERATOR_USER_ID",
         "UPLOAD_DIRECTORY",
     ):

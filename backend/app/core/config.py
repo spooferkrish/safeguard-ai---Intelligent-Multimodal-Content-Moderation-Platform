@@ -27,12 +27,22 @@ class Settings(BaseSettings):
 
     azure_content_safety_endpoint: str | None = None
     azure_content_safety_key: SecretStr | None = None
+    azure_openai_endpoint: str | None = None
+    azure_openai_api_key: SecretStr | None = None
+    azure_openai_deployment: str | None = Field(
+        default=None, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$"
+    )
+    azure_openai_api_version: str | None = Field(
+        default=None, pattern=r"^\d{4}-\d{2}-\d{2}(?:-preview)?$"
+    )
     moderation_operator_user_id: int | None = Field(
         default=None, gt=0, le=9223372036854775807
     )
     upload_directory: Path = BACKEND_ROOT / "data" / "uploads"
 
-    @field_validator("azure_content_safety_endpoint", mode="before")
+    @field_validator(
+        "azure_content_safety_endpoint", "azure_openai_endpoint", mode="before"
+    )
     @classmethod
     def azure_endpoint(cls, value: str | None) -> str | None:
         if value is None or not value.strip():
@@ -51,7 +61,10 @@ class Settings(BaseSettings):
             raise ValueError("Azure endpoint must be an HTTPS resource origin")
         return value.strip().rstrip("/")
 
-    @field_validator("azure_content_safety_key", mode="before")
+    @field_validator(
+        "azure_content_safety_key", "azure_openai_api_key",
+        "azure_openai_deployment", "azure_openai_api_version", mode="before"
+    )
     @classmethod
     def azure_key(cls, value: str | None) -> str | None:
         return value.strip() or None if isinstance(value, str) else value
