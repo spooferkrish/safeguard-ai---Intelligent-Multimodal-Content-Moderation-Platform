@@ -1,0 +1,33 @@
+"""One disclosure rule shared by every public rewrite read and human decision."""
+
+from pydantic import ValidationError
+
+from app.integrations.content_safety import Analysis
+from app.models import AIRewrite
+from app.models.types import RewriteStatus
+from app.schemas.rewrites import ValidatedEvidence
+from app.services.rewrite_policy import validation_failure
+
+
+def validated_evidence(row: AIRewrite) -> ValidatedEvidence | None:
+    if (
+        row.rewrite_status
+        not in {RewriteStatus.VALIDATED, RewriteStatus.ACCEPTED, RewriteStatus.REJECTED}
+        or not row.request_key
+        or not row.source_result_id
+        or not row.rewritten_text
+        or not row.rewritten_text.strip()
+        or len(row.rewritten_text) > 5000
+    ):
+        return None
+    try:
+        evidence = ValidatedEvidence.model_validate(row.validation_result)
+        if evidence.source_result_id != row.source_result_id:
+            return None
+        original = Analysis("azure_content_safety", evidence.original_scores, {})
+        candidate = Analysis("azure_content_safety", evidence.rewritten_scores, {})
+        if validation_failure(original, candidate, evidence.policy_snapshot):
+            return None
+        return evidence
+    except (ValueError, ValidationError):
+        return None

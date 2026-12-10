@@ -86,7 +86,7 @@ class RewriteRead(ReadModel):
     id: PositiveID
     submission_id: PositiveID
     original_text: str
-    rewritten_text: str
+    rewritten_text: str | None
     rewrite_status: RewriteStatus
     created_at: datetime
 

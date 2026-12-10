@@ -16,6 +16,7 @@ from app.schemas.workspace import (
     SubmissionSummary,
 )
 from app.services.records import MissingRecord
+from app.services.rewrite_visibility import validated_evidence
 
 
 def list_submissions(
@@ -47,7 +48,17 @@ def public_detail(row: Submission) -> SubmissionDetail:
             [DecisionRead.model_validate(item) for item in row.decisions], key=order
         ),
         rewrites=sorted(
-            [RewriteRead.model_validate(item) for item in row.rewrites], key=order
+            [
+                RewriteRead.model_validate(item).model_copy(
+                    update={
+                        "rewritten_text": item.rewritten_text
+                        if validated_evidence(item) is not None
+                        else None,
+                    }
+                )
+                for item in row.rewrites
+            ],
+            key=order,
         ),
         review_actions=sorted(
             [ReviewRead.model_validate(item) for item in row.review_actions], key=order

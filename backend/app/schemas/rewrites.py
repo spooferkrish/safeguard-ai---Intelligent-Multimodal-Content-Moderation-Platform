@@ -1,0 +1,60 @@
+"""Public comparison contracts and independently checkable stored evidence."""
+
+from datetime import datetime
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, field_validator
+
+from app.integrations.content_safety import Analysis
+from app.models.types import Category, RewriteStatus
+from app.schemas.inputs import PositiveID
+from app.services.moderation_policy import PolicySnapshot
+
+
+class RewriteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    submission_id: PositiveID
+    request_key: UUID
+
+
+class RewriteDecisionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    action: Literal["accept", "reject"]
+
+
+class ValidatedEvidence(BaseModel):
+    contract_version: Literal[1]
+    validation_passed: Literal[True]
+    source_result_id: PositiveID
+    original_scores: dict[Category, int]
+    rewritten_scores: dict[Category, int]
+    policy_snapshot: PolicySnapshot
+
+    @field_validator("original_scores", "rewritten_scores")
+    @classmethod
+    def supported_scores(cls, value: dict[Category, int]) -> dict[Category, int]:
+        Analysis("azure_content_safety", value, {}).validate()
+        return value
+
+
+class RewriteAttemptRead(BaseModel):
+    id: PositiveID
+    rewrite_status: RewriteStatus
+    rewritten_text: str | None
+    rewritten_scores: dict[Category, int] | None
+    validation_passed: bool
+    code: str
+    model: str | None
+    created_at: datetime
+
+
+class RewriteView(BaseModel):
+    submission_id: PositiveID
+    original_text: str | None
+    original_scores: dict[Category, int] | None
+    latest: RewriteAttemptRead | None
+    eligible: bool
+    eligibility_reason: str | None
+    attempts_remaining: int
+    configured: bool
