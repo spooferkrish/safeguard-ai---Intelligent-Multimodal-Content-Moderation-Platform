@@ -1,13 +1,16 @@
 """Explicit local operator setup and immutable policy publication."""
 
 from pydantic import ValidationError
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
+from app.core.security import AuthError, Principal
 from app.integrations.content_safety import ModerationError
-from app.models import ModerationPolicy, User
+from app.models import AuditLog, ModerationPolicy, User
 from app.models.types import Category, Role
 from app.repositories import moderation as repository
 from app.schemas.inputs import Thresholds
+from app.services.auth import require_actor
 from app.services.moderation_policy import PolicySnapshot
 
 DEFAULT_VERSION = "azure-four-level-v1"
@@ -29,8 +32,15 @@ def load_policy(session: Session) -> PolicySnapshot:
         raise ModerationError(503, "policy_not_configured") from None
 
 
-def publish_policy(session: Session, policy: PolicySnapshot) -> None:
+def publish_policy(
+    session: Session, policy: PolicySnapshot, *, actor: Principal | None = None
+) -> None:
     with session.begin():
+        session.execute(
+            update(ModerationPolicy).values(is_active=ModerationPolicy.is_active)
+        )
+        if actor is not None and require_actor(session, actor).role != Role.ADMIN:
+            raise AuthError(403, "permission_denied")
         if repository.policy_versions(session, policy.version):
             raise ValueError("Policy versions are immutable; choose a new version")
         for category, thresholds in policy.thresholds.items():
@@ -45,10 +55,27 @@ def publish_policy(session: Session, policy: PolicySnapshot) -> None:
             )
         session.flush()
         repository.activate(session, policy.version)
+        if actor is not None:
+            session.add(
+                AuditLog(
+                    user_id=actor.id,
+                    action="policy.published",
+                    entity_type="policy",
+                    entity_id=policy.version,
+                    event_metadata={},
+                )
+            )
 
 
-def activate_policy(session: Session, version: str) -> None:
+def activate_policy(
+    session: Session, version: str, *, actor: Principal | None = None
+) -> None:
     with session.begin():
+        session.execute(
+            update(ModerationPolicy).values(is_active=ModerationPolicy.is_active)
+        )
+        if actor is not None and require_actor(session, actor).role != Role.ADMIN:
+            raise AuthError(403, "permission_denied")
         rows = repository.policy_versions(session, version)
         PolicySnapshot(
             version=version,
@@ -59,6 +86,16 @@ def activate_policy(session: Session, version: str) -> None:
         if len(rows) != 4:
             raise ValueError("A complete policy version is required")
         repository.activate(session, version)
+        if actor is not None:
+            session.add(
+                AuditLog(
+                    user_id=actor.id,
+                    action="policy.activated",
+                    entity_type="policy",
+                    entity_id=version,
+                    event_metadata={},
+                )
+            )
 
 
 def setup(session: Session) -> int:

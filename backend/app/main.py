@@ -14,6 +14,7 @@ from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import JSONResponse, Response
 
 from app.api.body_limits import ModerationBodyLimits
+from app.api.v1.admin import router as admin_router
 from app.api.v1.auth import clear_session
 from app.api.v1.auth import router as auth_router
 from app.api.v1.health import router as health_router
@@ -173,6 +174,7 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
     application.add_middleware(
         ModerationBodyLimits, allowed_origins=settings.cors_origins
     )
+    application.include_router(admin_router, prefix="/api/v1")
     application.include_router(auth_router, prefix="/api/v1")
     application.include_router(health_router, prefix="/api/v1")
     application.include_router(workspace_router, prefix="/api/v1")
