@@ -1,3 +1,4 @@
+import { ProtectedPage } from "@/lib/auth-server";
 import { notFound } from "next/navigation";
 import { LiveComparison } from "@/components/live/comparison";
 
@@ -9,5 +10,9 @@ export default async function LiveSubmissionPage({
   const { id } = await params;
   const recordId = Number(id);
   if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(recordId)) notFound();
-  return <LiveComparison id={recordId} />;
+  return (
+    <ProtectedPage>
+      <LiveComparison id={recordId} />
+    </ProtectedPage>
+  );
 }
