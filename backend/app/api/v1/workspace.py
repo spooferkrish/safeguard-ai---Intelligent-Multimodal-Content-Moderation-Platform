@@ -24,6 +24,8 @@ from app.schemas.workspace import (
 )
 from app.services import analytics, workspace
 from app.services.records import MissingRecord
+from app.services.reviews import ReviewDecision
+from app.services.reviews import decide as decide_review
 
 router = APIRouter(tags=["Workspace"])
 RecordID = Annotated[int, Path(gt=0, le=9223372036854775807)]
@@ -127,3 +129,10 @@ def review(
     record_id: RecordID, session: SessionDependency, actor: Staff
 ) -> SubmissionDetail:
     return workspace.get_submission(session, record_id, reviews=True, actor=actor)
+
+
+@router.post("/reviews/{record_id}/decision", response_model=SubmissionDetail)
+def review_decision(
+    record_id: RecordID, body: ReviewDecision, actor: Staff, session: SessionDependency
+) -> SubmissionDetail:
+    return decide_review(session, actor, record_id, body)
