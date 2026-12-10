@@ -7,3 +7,5 @@ uvicorn==0.56.0
 httpx2==2.18.1
 Pillow==13.0.0
 python-multipart==0.0.34
+pwdlib[argon2]==0.4.2
+PyJWT==2.15.1

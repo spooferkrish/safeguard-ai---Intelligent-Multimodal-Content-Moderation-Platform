@@ -24,6 +24,14 @@ class Settings(BaseSettings):
         "http://127.0.0.1:3000",
     ]
     database_url: str = "sqlite:///data/safeguard.db"
+    jwt_secret: SecretStr | None = None
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def signing_secret(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is not None and len(value.get_secret_value().encode()) < 32:
+            raise ValueError("JWT_SECRET must contain at least 32 bytes")
+        return value
 
     azure_content_safety_endpoint: str | None = None
     azure_content_safety_key: SecretStr | None = None

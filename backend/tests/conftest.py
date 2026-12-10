@@ -18,6 +18,7 @@ from app.main import create_app
 def clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in (
         "APP_ENV",
+        "JWT_SECRET",
         "LOG_LEVEL",
         "CORS_ORIGINS",
         "DATABASE_URL",
