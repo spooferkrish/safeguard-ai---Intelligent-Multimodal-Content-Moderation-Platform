@@ -147,7 +147,10 @@ export function LiveComparison({ id }: { id: number }) {
 
   const latest = view?.latest;
   const validated = latest?.validation_passed === true;
-  const canDecide = validated && latest?.rewrite_status === "validated";
+  const canDecide =
+    view?.can_decide === true &&
+    validated &&
+    latest?.rewrite_status === "validated";
   return (
     <>
       <PageHeading
@@ -297,7 +300,12 @@ export function LiveComparison({ id }: { id: number }) {
                 </p>
               </div>
               <Button
-                disabled={Boolean(busy) || !view.eligible || !view.configured}
+                disabled={
+                  Boolean(busy) ||
+                  !view.eligible ||
+                  !view.configured ||
+                  !view.can_request
+                }
                 onClick={() => void run("request")}
               >
                 {latest

@@ -58,6 +58,8 @@ export const rewriteViewSchema = z.object({
   eligibility_reason: z.string().nullable(),
   attempts_remaining: z.number().int().min(0).max(3),
   configured: z.boolean(),
+  can_request: z.boolean(),
+  can_decide: z.boolean(),
 });
 export type RewriteView = z.infer<typeof rewriteViewSchema>;
 
