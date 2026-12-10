@@ -16,7 +16,16 @@ from app.main import create_app
 
 @pytest.fixture(autouse=True)
 def clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in ("APP_ENV", "LOG_LEVEL", "CORS_ORIGINS", "DATABASE_URL"):
+    for name in (
+        "APP_ENV",
+        "LOG_LEVEL",
+        "CORS_ORIGINS",
+        "DATABASE_URL",
+        "AZURE_CONTENT_SAFETY_ENDPOINT",
+        "AZURE_CONTENT_SAFETY_KEY",
+        "MODERATION_OPERATOR_USER_ID",
+        "UPLOAD_DIRECTORY",
+    ):
         monkeypatch.delenv(name, raising=False)
 
 

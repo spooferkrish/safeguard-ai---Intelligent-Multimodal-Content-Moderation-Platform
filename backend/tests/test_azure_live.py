@@ -1,0 +1,77 @@
+"""Opt-in real Azure tests using harmless inputs and temporary persistence."""
+
+import os
+from io import BytesIO
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from fastapi.testclient import TestClient
+from PIL import Image
+from sqlalchemy.orm import Session
+
+from app.core.config import BACKEND_ROOT, Settings
+from app.database.session import create_database_engine
+from app.main import create_app
+from app.models import ModerationResult, Submission
+from app.services.moderation_setup import setup
+
+pytestmark = pytest.mark.skipif(
+    os.getenv("RUN_AZURE_LIVE") != "1",
+    reason="Requires explicit RUN_AZURE_LIVE=1 and private Azure configuration",
+)
+
+
+@pytest.mark.parametrize("kind", ["text", "image"])
+def test_real_azure_moderation_and_persistence(tmp_path, kind):
+    private = Settings()
+    if (
+        not private.azure_content_safety_endpoint
+        or not private.azure_content_safety_key
+    ):
+        pytest.skip("Azure credentials are not configured")
+    settings = Settings(
+        _env_file=None,
+        azure_content_safety_endpoint=private.azure_content_safety_endpoint,
+        azure_content_safety_key=private.azure_content_safety_key,
+        database_url=f"sqlite:///{(tmp_path / 'live.db').as_posix()}",
+        upload_directory=tmp_path / "uploads",
+    )
+    config = Config(str(BACKEND_ROOT / "alembic.ini"))
+    config.attributes["settings"] = settings
+    command.upgrade(config, "head")
+    engine = create_database_engine(settings)
+    try:
+        with Session(engine, expire_on_commit=False) as session:
+            settings.moderation_operator_user_id = setup(session)
+        with TestClient(create_app(settings)) as client:
+            if kind == "text":
+                response = client.post(
+                    "/api/v1/moderation/text",
+                    json={"text": "Hello community. Wishing everyone a pleasant day."},
+                )
+            else:
+                stream = BytesIO()
+                with Image.new("RGB", (128, 128), (180, 205, 225)) as image:
+                    image.save(stream, format="PNG")
+                response = client.post(
+                    "/api/v1/moderation/image",
+                    files={"file": ("neutral.png", stream.getvalue(), "image/png")},
+                )
+            assert response.status_code == 201, response.json()
+            data = response.json()
+            assert data["results"][0]["provider"] == "azure_content_safety"
+            assert all(
+                data["results"][0][category + "_severity"] in {0, 2, 4, 6}
+                for category in ("hate", "violence", "self_harm", "sexual")
+            )
+            assert data["decisions"][0]["policy_version"] == "azure-four-level-v1"
+            assert client.get(f"/api/v1/moderation/{data['id']}").status_code == 200
+        engine.dispose()
+        with Session(engine) as session:
+            assert session.get(Submission, data["id"]).status == data["status"]
+            assert session.get(ModerationResult, data["results"][0]["id"]).raw_result[
+                "categoriesAnalysis"
+            ]
+    finally:
+        engine.dispose()

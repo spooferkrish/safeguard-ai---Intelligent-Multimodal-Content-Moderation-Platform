@@ -63,7 +63,7 @@ def test_disallowed_origins_and_methods(client: TestClient) -> None:
         "/api/v1/health",
         headers={
             "Origin": "http://localhost:3000",
-            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Method": "DELETE",
         },
     )
     assert response.status_code == 400
