@@ -9,7 +9,13 @@ import { DataState } from "@/components/live/data";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { submissionPageSchema, statusLabels } from "@/services/workspace";
 
-export function LiveHistory({ all = false }: { all?: boolean }) {
+export function LiveHistory({
+  all = false,
+  reviews = false,
+}: {
+  all?: boolean;
+  reviews?: boolean;
+}) {
   const [status, setStatus] = useState("");
   const [type, setType] = useState("");
   const [offset, setOffset] = useState(0);
@@ -20,13 +26,19 @@ export function LiveHistory({ all = false }: { all?: boolean }) {
     ...(type ? { content_type: type } : {}),
   });
   const resource = useLiveQuery(
-    `${all ? "/admin/submissions" : "/submissions"}?${query}`,
+    `${reviews ? "/reviews" : all ? "/admin/submissions" : "/submissions"}?${query}`,
     submissionPageSchema,
   );
   return (
     <>
       <PageHeading
-        title={all ? "All submissions" : "My submission history"}
+        title={
+          reviews
+            ? "Human review queue"
+            : all
+              ? "All submissions"
+              : "My submission history"
+        }
         description={
           all
             ? "Inspect stored content and its current moderation status."
@@ -93,7 +105,7 @@ export function LiveHistory({ all = false }: { all?: boolean }) {
                         <td data-label="Submission">
                           <Link
                             className="text-link"
-                            href={`/live/submissions/${row.id}`}
+                            href={`/live/${reviews ? "reviews" : "submissions"}/${row.id}`}
                           >
                             Submission {row.id}
                           </Link>
@@ -140,7 +152,7 @@ export function LiveHistory({ all = false }: { all?: boolean }) {
             </>
           ) : (
             <EmptyState
-              title="No submissions found"
+              title={reviews ? "No pending reviews" : "No submissions found"}
               description="Analyze text or an image, or try another filter."
             />
           ))}
