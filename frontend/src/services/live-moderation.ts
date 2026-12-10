@@ -43,6 +43,14 @@ const attemptSchema = z
 
 export const rewriteViewSchema = z.object({
   submission_id: id,
+  submission_status: z.enum([
+    "pending",
+    "processing",
+    "approved",
+    "review",
+    "blocked",
+    "failed",
+  ]),
   original_text: z.string().nullable(),
   original_scores: scoresSchema.nullable(),
   latest: attemptSchema.nullable(),

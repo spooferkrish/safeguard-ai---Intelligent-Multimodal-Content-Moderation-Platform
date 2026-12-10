@@ -235,6 +235,7 @@ def get_view(session: Session, settings: Settings, submission_id: int) -> Rewrit
     metadata = latest.validation_result or {} if latest is not None else {}
     return RewriteView(
         submission_id=submission_id,
+        submission_status=row.status,
         original_text=row.original_text,
         original_scores=original.severities if original is not None else None,
         latest=RewriteAttemptRead(

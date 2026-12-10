@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, StrictInt, field_validator
 
 from app.integrations.content_safety import Analysis
-from app.models.types import Category, RewriteStatus
+from app.models.types import Category, RewriteStatus, Status
 from app.schemas.inputs import PositiveID
 from app.services.moderation_policy import PolicySnapshot
 
@@ -51,6 +51,7 @@ class RewriteAttemptRead(BaseModel):
 
 class RewriteView(BaseModel):
     submission_id: PositiveID
+    submission_status: Status
     original_text: str | None
     original_scores: dict[Category, int] | None
     latest: RewriteAttemptRead | None
