@@ -1,7 +1,7 @@
 """Public read contracts deliberately omit persistence-only and secret fields."""
 
 from datetime import UTC, date, datetime, time
-from typing import Self, TypeVar
+from typing import Any, Self, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -78,6 +78,7 @@ class DecisionRead(ReadModel):
     decision: Decision
     reason: str
     policy_version: str
+    policy_snapshot: dict[str, Any] | None = None
     created_at: datetime
 
 
