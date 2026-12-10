@@ -1,6 +1,6 @@
 """Conservative eligibility and independent candidate validation."""
 
-from app.integrations.content_safety import Analysis
+from app.integrations.content_safety import Analysis, ModerationError
 from app.models import ModerationResult, Submission
 from app.models.types import Category, ContentType, Decision, Status
 from app.services.moderation_policy import PolicySnapshot, evaluate
@@ -34,7 +34,7 @@ def eligibility(
         return "verified_moderation_required"
     try:
         original.validate()
-    except ValueError:
+    except (ValueError, ModerationError):
         return "verified_moderation_required"
     if evaluate(original, policy)[0] == Decision.BLOCKED:
         return "submission_not_eligible"

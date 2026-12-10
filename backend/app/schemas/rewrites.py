@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, StrictInt, field_validator
 
 from app.integrations.content_safety import Analysis
 from app.models.types import Category, RewriteStatus
@@ -27,8 +27,8 @@ class ValidatedEvidence(BaseModel):
     contract_version: Literal[1]
     validation_passed: Literal[True]
     source_result_id: PositiveID
-    original_scores: dict[Category, int]
-    rewritten_scores: dict[Category, int]
+    original_scores: dict[Category, StrictInt]
+    rewritten_scores: dict[Category, StrictInt]
     policy_snapshot: PolicySnapshot
 
     @field_validator("original_scores", "rewritten_scores")

@@ -2,7 +2,7 @@
 
 from pydantic import ValidationError
 
-from app.integrations.content_safety import Analysis
+from app.integrations.content_safety import Analysis, ModerationError
 from app.models import AIRewrite
 from app.models.types import RewriteStatus
 from app.schemas.rewrites import ValidatedEvidence
@@ -29,5 +29,5 @@ def validated_evidence(row: AIRewrite) -> ValidatedEvidence | None:
         if validation_failure(original, candidate, evidence.policy_snapshot):
             return None
         return evidence
-    except (ValueError, ValidationError):
+    except (ValueError, ValidationError, ModerationError):
         return None

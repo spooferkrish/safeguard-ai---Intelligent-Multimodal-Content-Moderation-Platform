@@ -62,6 +62,12 @@ def rewrite(
         previous = next((r for r in history if r.request_key == request_key), None)
         if previous is not None:
             return previous.id
+        if any(
+            (r.validation_result or {}).get("code")
+            in {"harmful_or_ambiguous_intent", "openai_refused"}
+            for r in history
+        ):
+            raise ModerationError(422, "harmful_or_ambiguous_intent")
         if any(r.rewrite_status == RewriteStatus.PENDING_VALIDATION for r in history):
             raise ModerationError(409, "rewrite_in_progress")
         if any(r.rewrite_status == RewriteStatus.ACCEPTED for r in history):
@@ -72,7 +78,7 @@ def rewrite(
         source = rewrites.source(session, submission_id)
         try:
             original = result_analysis(source) if source is not None else None
-        except ValueError:
+        except (ValueError, ModerationError):
             original = None
         denied = eligibility(row, original, policy)
         if denied:
@@ -107,7 +113,7 @@ def rewrite(
                 source_result_id=source.id,
                 request_key=request_key,
                 rewrite_status=RewriteStatus.PENDING_VALIDATION,
-                validation_result=evidence,
+                validation_result=evidence.copy(),
             )
             session.add(attempt)
             session.flush()
@@ -206,10 +212,16 @@ def get_view(session: Session, settings: Settings, submission_id: int) -> Rewrit
     source = rewrites.source(session, submission_id)
     try:
         original = result_analysis(source) if source is not None else None
-    except ValueError:
+    except (ValueError, ModerationError):
         original = None
     reason = eligibility(row, original, policy)
     history = rewrites.attempts(session, submission_id)
+    if any(
+        (r.validation_result or {}).get("code")
+        in {"harmful_or_ambiguous_intent", "openai_refused"}
+        for r in history
+    ):
+        reason = "harmful_or_ambiguous_intent"
     latest = history[0] if history else None
     remaining = max(0, MAX_ATTEMPTS - len(history))
     if latest is not None:
