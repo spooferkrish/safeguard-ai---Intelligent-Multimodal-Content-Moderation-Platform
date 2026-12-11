@@ -187,7 +187,7 @@ def test_review_decision_is_atomic_visible_and_preserves_azure_evidence(scope):
     assert response.json()["status"] == "approved"
     assert (
         client.post(
-            f"/api/v1/reviews/{ids['alpha']}/decision", json={"action": "reject"}
+            f"/api/v1/reviews/{ids['alpha']}/decision", json={"action": "reject", "comments": "Stale review"}
         ).status_code
         == 409
     )

@@ -1,60 +1,93 @@
-"""Human decisions preserve Azure evidence and commit operational state atomically."""
+"""Serialized human decisions preserve evidence and append an action and audit."""
 
-from typing import Literal
-
-from pydantic import Field
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.core.security import AuthError, Principal
 from app.models import AuditLog, ReviewAction, Submission
-from app.models.types import ReviewActionType, Role, Status
-from app.schemas.inputs import WriteInput
-from app.schemas.workspace import SubmissionDetail
+from app.models.types import Category, Role, Status, utc_now
+from app.models.types import ReviewActionType as Action
+from app.repositories import workspace as repository
+from app.schemas.reviews import ReviewDecision, ReviewDetail, Submitter
+from app.services import review_rules, workspace
 from app.services.auth import require_actor
-from app.services.records import InvalidOperation
-from app.services.workspace import get_submission
+from app.services.records import InvalidOperation, MissingRecord
 
 
-class ReviewDecision(WriteInput):
-    action: Literal["approve", "reject"]
-    comments: str | None = Field(default=None, max_length=5000)
+def get_review(session: Session, actor: Principal, record_id: int) -> ReviewDetail:
+    row = repository.detail(session, record_id, reviews=True, actor=actor)
+    if row is None:
+        raise MissingRecord("Review not found")
+    latest = max(row.results, key=lambda r: (r.created_at, r.id), default=None)
+    severity = (
+        max(getattr(latest, c.value.replace("-", "_") + "_severity") for c in Category)
+        if latest
+        else None
+    )
+    return ReviewDetail(
+        **workspace.public_detail(row).model_dump(),
+        submitter=Submitter(id=row.user.id, username=row.user.username),
+        workflow=review_rules.workflow(row.status, row.review_actions, actor, severity),
+    )
 
 
 def decide(
     session: Session, actor: Principal, record_id: int, body: ReviewDecision
-) -> SubmissionDetail:
-    target = Status.APPROVED if body.action == "approve" else Status.BLOCKED
+) -> ReviewDetail:
     with session.begin():
-        record = session.scalar(
+        session.execute(
             update(Submission)
-            .where(
-                Submission.id == record_id,
-                Submission.status == Status.REVIEW,
+            .where(Submission.id == record_id)
+            .values(
+                id=Submission.id,
+                updated_at=Submission.updated_at,
             )
-            .values(status=target)
-            .returning(Submission.id)
         )
         user = require_actor(session, actor)
         if user.role not in {Role.ADMIN, Role.MODERATOR}:
             raise AuthError(403, "permission_denied")
-        if record is None:
+        current_actor = Principal(user.id, user.role, actor.session_id)
+        detail = get_review(session, current_actor, record_id)
+        if detail.status != Status.REVIEW:
             raise InvalidOperation("Submission is no longer awaiting review")
-        session.add(
-            ReviewAction(
-                submission_id=record_id,
-                moderator_id=user.id,
-                action=ReviewActionType(body.action),
-                comments=body.comments,
+        if body.expected_review_action_id != detail.workflow.latest_review_action_id:
+            raise InvalidOperation(
+                "Another review changed this submission; refresh first"
             )
+        if body.action not in detail.workflow.allowed_actions:
+            if body.action in {Action.ESCALATE, Action.REQUEST_REVIEW}:
+                raise InvalidOperation("This handoff is already active or unavailable")
+            raise AuthError(403, "permission_denied")
+        row = session.get(Submission, record_id)
+        assert row is not None
+        previous = row.status
+        row.status = (
+            Status.APPROVED
+            if body.action == Action.APPROVE
+            else Status.BLOCKED
+            if body.action == Action.REJECT
+            else Status.REVIEW
         )
+        row.updated_at = utc_now()
+        action = ReviewAction(
+            submission_id=record_id,
+            moderator_id=user.id,
+            action=body.action,
+            comments=body.comments,
+        )
+        row.review_actions.append(action)
+        session.flush()
         session.add(
             AuditLog(
                 user_id=user.id,
                 action=f"review.{body.action}",
                 entity_type="submission",
                 entity_id=str(record_id),
-                event_metadata={"status": target.value},
+                event_metadata={
+                    "review_action_id": action.id,
+                    "previous_status": previous.value,
+                    "status": row.status.value,
+                },
             )
         )
-    return get_submission(session, record_id, actor=actor)
+    return get_review(session, current_actor, record_id)
