@@ -7,7 +7,7 @@ from app.models.moderation import (
     ModerationResult,
     ReviewAction,
 )
-from app.models.policy import AuditLog, ModerationPolicy
+from app.models.policy import AuditLog, ModerationPolicy, PolicyRules
 from app.models.submission import Submission
 from app.models.user import User
 
@@ -22,4 +22,5 @@ __all__ = [
     "ReviewAction",
     "AuditLog",
     "ModerationPolicy",
+    "PolicyRules",
 ]

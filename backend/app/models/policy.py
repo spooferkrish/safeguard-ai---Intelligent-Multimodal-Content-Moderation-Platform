@@ -62,3 +62,9 @@ class AuditLog(Created, Base):
     entity_type: Mapped[str] = mapped_column(String(80))
     entity_id: Mapped[str] = mapped_column(String(80))
     event_metadata: Mapped[dict[str, Any]] = mapped_column("metadata", JSON)
+
+
+class PolicyRules(Base):
+    __tablename__ = "policy_rules"
+    version: Mapped[str] = mapped_column(String(80), primary_key=True)
+    blocklist: Mapped[list[dict[str, str]]] = mapped_column(JSON)

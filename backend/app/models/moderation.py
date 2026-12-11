@@ -141,4 +141,5 @@ class ReviewAction(Created, Base):
     )
     action: Mapped[ReviewActionType] = mapped_column(enum_type(ReviewActionType))
     comments: Mapped[str | None] = mapped_column(Text)
+    feedback: Mapped[list[str] | None] = mapped_column(JSON(none_as_null=True))
     submission: Mapped[Submission] = relationship(back_populates="review_actions")

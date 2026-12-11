@@ -4,7 +4,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
@@ -36,6 +44,9 @@ class Submission(Updated, Base):
         Index("ix_submissions_status_date", "status", "created_at", "id"),
         Index("ix_submissions_owner_date", "user_id", "created_at", "id"),
         Index("ix_submissions_date", "created_at", "id"),
+        Index(
+            "ix_submissions_owner_fingerprint", "user_id", "content_type", "fingerprint"
+        ),
     )
     id: Mapped[int] = mapped_column(
         Integer, CheckConstraint("id > 0", name="ck_submissions_id"), primary_key=True
@@ -45,6 +56,12 @@ class Submission(Updated, Base):
     original_text: Mapped[str | None] = mapped_column(Text)
     image_path: Mapped[str | None] = mapped_column(String(1024))
     status: Mapped[Status] = mapped_column(enum_type(Status), default=Status.PENDING)
+    language: Mapped[str | None] = mapped_column(String(3))
+    context: Mapped[str | None] = mapped_column(Text)
+    fingerprint: Mapped[str | None] = mapped_column(String(64))
+    duplicate_detected: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="0"
+    )
     user: Mapped[User] = relationship(back_populates="submissions")
     results: Mapped[list[ModerationResult]] = relationship(
         back_populates="submission", passive_deletes="all"
