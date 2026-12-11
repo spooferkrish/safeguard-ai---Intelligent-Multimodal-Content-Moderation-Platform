@@ -1,0 +1,120 @@
+name: safeguard
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  backend:
+    image: safeguard-backend:phase9
+    build:
+      context: ./backend
+      target: runtime
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    environment:
+      APP_ENV: production
+      LOG_LEVEL: INFO
+      DATABASE_URL: sqlite:////app/data/safeguard.db
+      UPLOAD_DIRECTORY: /app/data/uploads
+      SECRETS_DIRECTORY: /run/secrets
+      CORS_ORIGINS: '["${PUBLIC_ORIGIN:-https://localhost}"]'
+      FORWARDED_ALLOW_IPS: 172.30.90.2
+      AZURE_CONTENT_SAFETY_ENDPOINT: ${AZURE_CONTENT_SAFETY_ENDPOINT:-}
+      AZURE_PROMPT_SHIELDS_ENABLED: ${AZURE_PROMPT_SHIELDS_ENABLED:-false}
+      AZURE_OPENAI_ENDPOINT: ${AZURE_OPENAI_ENDPOINT:-}
+      AZURE_OPENAI_DEPLOYMENT: ${AZURE_OPENAI_DEPLOYMENT:-}
+      AZURE_OPENAI_API_VERSION: ${AZURE_OPENAI_API_VERSION:-2024-10-21}
+    secrets:
+      - source: jwt_secret
+        target: JWT_SECRET
+      - source: safety_key
+        target: AZURE_CONTENT_SAFETY_KEY
+      - source: openai_key
+        target: AZURE_OPENAI_API_KEY
+    volumes:
+      - backend_data:/app/data
+    networks: [application]
+    logging: *logging
+    stop_grace_period: 40s
+
+  frontend:
+    image: safeguard-frontend:phase9
+    build:
+      context: ./frontend
+      target: runtime
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${PUBLIC_ORIGIN:-https://localhost}/api/v1
+    init: true
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    environment:
+      INTERNAL_API_BASE_URL: http://backend:8000/api/v1
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+      - /app/.next/cache:size=64m,uid=10001,gid=10001,mode=0750
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [application]
+    logging: *logging
+    stop_grace_period: 30s
+
+  proxy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    environment:
+      APP_HOST: ${APP_HOST:-localhost}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:80:80"
+      - "${BIND_ADDRESS:-127.0.0.1}:443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - proxy_data:/data
+      - proxy_config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    networks:
+      application:
+        ipv4_address: 172.30.90.2
+    logging: *logging
+    stop_grace_period: 20s
+
+networks:
+  application:
+    ipam:
+      config:
+        - subnet: 172.30.90.0/24
+          ip_range: 172.30.90.128/25
+
+volumes:
+  backend_data:
+  proxy_data:
+  proxy_config:
+
+secrets:
+  jwt_secret:
+    file: ${SECRETS_PATH:-./.local/secrets}/JWT_SECRET
+  safety_key:
+    file: ${SECRETS_PATH:-./.local/secrets}/AZURE_CONTENT_SAFETY_KEY
+  openai_key:
+    file: ${SECRETS_PATH:-./.local/secrets}/AZURE_OPENAI_API_KEY
