@@ -9,7 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse
 from pydantic import ValidationError
 
-from app.api.authentication import Admin, CurrentUser, Staff
+from app.api.authentication import CurrentUser, Staff
 from app.core.config import Settings
 from app.database.session import SessionDependency
 from app.models.types import ContentType, Decision, Status
@@ -19,13 +19,12 @@ from app.schemas.reviews import ReviewDetail, ReviewFilters, ReviewSummary
 from app.schemas.workspace import (
     Filters,
     HistoryRead,
-    Overview,
     Page,
     SubmissionDetail,
     SubmissionSummary,
 )
-from app.services import analytics, workspace
 from app.services import reviews as review_service
+from app.services import workspace
 from app.services.records import MissingRecord
 from app.services.reviews import ReviewDecision
 from app.services.reviews import decide as decide_review
@@ -111,13 +110,6 @@ def history(
     session: SessionDependency, query: FilterDependency, actor: CurrentUser
 ) -> Page[HistoryRead]:
     return workspace.list_history(session, query, owner_id=actor.id)
-
-
-@router.get("/analytics/overview", response_model=Overview)
-def overview(
-    session: SessionDependency, query: FilterDependency, actor: Admin
-) -> Overview:
-    return analytics.get_overview(session, query)
 
 
 @router.get("/reviews", response_model=Page[ReviewSummary])

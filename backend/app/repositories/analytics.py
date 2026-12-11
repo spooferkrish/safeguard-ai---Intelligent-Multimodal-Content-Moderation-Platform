@@ -1,14 +1,15 @@
 """Aggregate source records without multiplying submissions by their history."""
 
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import ModerationResult, Submission
 from app.models.types import ContentType, Status
-from app.repositories.moderation_evidence import latest_result_id
+from app.repositories.moderation_evidence import latest_result_id, maximum_severity
 from app.repositories.workspace import conditions
+from app.schemas.analytics import TrendBucket, TrendFilters, Trends
 from app.schemas.workspace import Filters, Overview, TrendPoint
 
 CATEGORIES = ("hate", "violence", "self_harm", "sexual")
@@ -60,8 +61,38 @@ def overview(session: Session, filters: Filters) -> Overview:
         by_content_type=types,
         category_flags=flags,
         unassessed_count=unassessed,
+        high_risk_count=session.scalar(
+            select(func.count()).select_from(
+                joined.where(maximum_severity() >= 6).subquery()
+            )
+        )
+        or 0,
         daily_submissions=[
             TrendPoint(date=date.fromisoformat(str(day)), total=count)
             for day, count in daily
         ],
     )
+
+
+def trends(session: Session, filters: TrendFilters) -> Trends:
+    assert filters.from_date is not None and filters.to_date is not None
+    grouped = session.execute(
+        select(func.date(Submission.created_at), Submission.status, func.count())
+        .where(*conditions(filters))
+        .group_by(func.date(Submission.created_at), Submission.status)
+    )
+    counts: dict[str, dict[Status, int]] = {}
+    for day, status, count in grouped:
+        counts.setdefault(str(day), {})[status] = count
+    days = [
+        filters.from_date + timedelta(days=offset)
+        for offset in range((filters.to_date - filters.from_date).days + 1)
+    ]
+    items = []
+    for day in days:
+        statuses = dict.fromkeys(Status, 0)
+        statuses.update(counts.get(day.isoformat(), {}))
+        items.append(
+            TrendBucket(date=day, total=sum(statuses.values()), by_status=statuses)
+        )
+    return Trends(from_date=filters.from_date, to_date=filters.to_date, items=items)

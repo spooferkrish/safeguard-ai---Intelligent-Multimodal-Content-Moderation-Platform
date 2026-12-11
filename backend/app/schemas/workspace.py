@@ -124,4 +124,5 @@ class Overview(BaseModel):
     by_content_type: dict[ContentType, int]
     category_flags: dict[str, int]
     unassessed_count: int
+    high_risk_count: int
     daily_submissions: list[TrendPoint]
