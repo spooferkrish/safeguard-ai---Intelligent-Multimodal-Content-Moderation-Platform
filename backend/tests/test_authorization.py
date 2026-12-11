@@ -187,7 +187,8 @@ def test_review_decision_is_atomic_visible_and_preserves_azure_evidence(scope):
     assert response.json()["status"] == "approved"
     assert (
         client.post(
-            f"/api/v1/reviews/{ids['alpha']}/decision", json={"action": "reject", "comments": "Stale review"}
+            f"/api/v1/reviews/{ids['alpha']}/decision",
+            json={"action": "reject", "comments": "Stale review"},
         ).status_code
         == 409
     )
@@ -221,7 +222,12 @@ def test_admin_sees_all_and_policy_versions_remain_immutable(scope):
         == 200
     )
     logs = client.get("/api/v1/admin/audit-logs").json()
-    assert logs["total"] == 2
+    assert logs["total"] == 3
+    assert {row["action"] for row in logs["items"]} == {
+        "policy.initialized",
+        "policy.published",
+        "policy.activated",
+    }
     assert all("event_metadata" not in row for row in logs["items"])
 
 
