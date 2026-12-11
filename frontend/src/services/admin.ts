@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { reviewActionSchema, statusSchema } from "@/services/workspace";
 import { userSchema } from "@/lib/auth";
 
 export const userPageSchema = z.object({
@@ -44,6 +45,7 @@ export const overviewSchema = z.object({
   by_content_type: z.record(z.string(), z.number().int().nonnegative()),
   category_flags: z.record(z.string(), z.number().int().nonnegative()),
   unassessed_count: z.number().int().nonnegative(),
+  high_risk_count: z.number().int().nonnegative(),
   daily_submissions: z.array(
     z.object({ date: z.iso.date(), total: z.number().int().nonnegative() }),
   ),
@@ -53,6 +55,7 @@ export const auditPageSchema = z.object({
     z.object({
       id: z.number().int().positive(),
       user_id: z.number().int().positive().nullable(),
+      actor_username: z.string().nullable(),
       action: z.string(),
       entity_type: z.string(),
       entity_id: z.string(),
@@ -62,4 +65,56 @@ export const auditPageSchema = z.object({
   total: z.number().int().nonnegative(),
   limit: z.number().int().positive(),
   offset: z.number().int().nonnegative(),
+});
+
+const count = z.number().int().nonnegative();
+export const trendsSchema = z.object({
+  from_date: z.iso.date(),
+  to_date: z.iso.date(),
+  items: z.array(
+    z.object({
+      date: z.iso.date(),
+      total: count,
+      by_status: z.record(statusSchema, count),
+    }),
+  ),
+});
+export const categoryAnalyticsSchema = z.object({
+  total_submissions: count,
+  assessed_count: count,
+  unassessed_count: count,
+  items: z.array(
+    z.object({
+      category: z.enum(categories),
+      flagged_count: count,
+      severity_counts: z.record(z.string(), count),
+    }),
+  ),
+});
+export const moderatorAnalyticsSchema = z.object({
+  moderators: z.object({
+    total: count,
+    limit: z.number().int().positive(),
+    offset: count,
+    items: z.array(
+      z.object({
+        moderator_id: z.number().int().positive(),
+        username: z.string(),
+        is_active: z.boolean(),
+        total_actions: count,
+        submissions_reviewed: count,
+        action_counts: z.record(reviewActionSchema, count),
+      }),
+    ),
+  }),
+  recent_actions: z.array(
+    z.object({
+      id: z.number().int().positive(),
+      moderator_id: z.number().int().positive(),
+      moderator_username: z.string(),
+      submission_id: z.number().int().positive(),
+      action: reviewActionSchema,
+      created_at: z.iso.datetime(),
+    }),
+  ),
 });

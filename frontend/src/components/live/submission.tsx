@@ -8,6 +8,7 @@ import { useLiveQuery } from "@/hooks/use-live-query";
 import { apiBaseUrl } from "@/lib/config";
 import {
   submissionDetailSchema,
+  reviewOutcomeLabels,
   type SubmissionDetail,
 } from "@/services/workspace";
 
@@ -19,7 +20,7 @@ export function ReviewComments({ item }: { item: SubmissionDetail }) {
       {item.review_actions.map((action) => (
         <div className="stack" key={action.id}>
           <h3>
-            {action.action === "approve" ? "Approved" : "Rejected"} by moderator{" "}
+            {reviewOutcomeLabels[action.action]} by reviewer{" "}
             {action.moderator_id}
           </h3>
           <p className="content-quote">

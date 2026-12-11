@@ -1,6 +1,18 @@
 import { z } from "zod";
 
 const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+export const reviewActionSchema = z.enum([
+  "approve",
+  "reject",
+  "escalate",
+  "request_review",
+]);
+export const reviewOutcomeLabels = {
+  approve: "Approved",
+  reject: "Rejected",
+  escalate: "Escalated",
+  request_review: "Requested additional review",
+} as const;
 export const statusSchema = z.enum([
   "pending",
   "processing",
@@ -45,6 +57,16 @@ export const submissionDetailSchema = submissionSummarySchema.extend({
       decision: z.enum(["approved", "review", "blocked"]),
       reason: z.string(),
       policy_version: z.string(),
+      policy_snapshot: z
+        .object({
+          version: z.string(),
+          thresholds: z.record(
+            z.string(),
+            z.object({ review: severity, block: severity }),
+          ),
+        })
+        .nullable()
+        .optional(),
       created_at: z.iso.datetime(),
     }),
   ),
@@ -59,7 +81,7 @@ export const submissionDetailSchema = submissionSummarySchema.extend({
     z.object({
       id,
       moderator_id: id,
-      action: z.enum(["approve", "reject"]),
+      action: reviewActionSchema,
       comments: z.string().nullable(),
       created_at: z.iso.datetime(),
     }),
