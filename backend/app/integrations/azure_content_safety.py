@@ -31,15 +31,45 @@ class AzureContentSafety:
         )
 
     def _analyze(self, kind: str, payload: dict[str, Any]) -> Analysis:
-        self.check_available()
-        assert self.settings.azure_content_safety_key is not None
-        key = self.settings.azure_content_safety_key.get_secret_value()
         payload.update(
             categories=list(AZURE_CATEGORIES), outputType="FourSeverityLevels"
         )
+        raw = self._request(f"{kind}:analyze", payload)
+        try:
+            rows = raw["categoriesAnalysis"]
+            if not isinstance(rows, list) or len(rows) != 4:
+                raise ValueError("Invalid category count")
+            severities: dict[Category, int] = {}
+            for row in rows:
+                category = AZURE_CATEGORIES[row["category"]]
+                if category in severities:
+                    raise ValueError("Duplicate category")
+                severities[category] = row["severity"]
+            analysis = Analysis("azure_content_safety", severities, raw)
+            analysis.validate()
+            return analysis
+        except (ValueError, TypeError, KeyError):
+            raise ModerationError(502, "invalid_provider_response") from None
+
+    def shield_prompt(self, text: str) -> bool:
+        if not text.strip() or len(text) > 10000:
+            raise ModerationError(422, "invalid_shield_input")
+        raw = self._request("text:shieldPrompt", {"userPrompt": text, "documents": []})
+        try:
+            detected = raw["userPromptAnalysis"]["attackDetected"]
+            if type(detected) is not bool:
+                raise ValueError("Expected a Boolean attack indicator")
+            return detected
+        except (KeyError, TypeError, ValueError):
+            raise ModerationError(502, "invalid_shield_response") from None
+
+    def _request(self, operation: str, payload: dict[str, Any]) -> dict[str, Any]:
+        self.check_available()
+        assert self.settings.azure_content_safety_key is not None
+        key = self.settings.azure_content_safety_key.get_secret_value()
         try:
             response = self.client.post(
-                f"{self.settings.azure_content_safety_endpoint}/contentsafety/{kind}:analyze",
+                f"{self.settings.azure_content_safety_endpoint}/contentsafety/{operation}",
                 params={"api-version": "2024-09-01"},
                 headers={"Ocp-Apim-Subscription-Key": key},
                 json=payload,
@@ -60,21 +90,14 @@ class AzureContentSafety:
             raise ModerationError(429, "azure_rate_limited", retry)
         if response.status_code == 400:
             raise ModerationError(422, "azure_rejected_input")
+        if operation == "text:shieldPrompt" and response.status_code in {404, 501}:
+            raise ModerationError(503, "prompt_shields_unsupported")
         if response.status_code != 200:
             raise ModerationError(503, "azure_unavailable")
         try:
             raw = response.json()
-            rows = raw["categoriesAnalysis"]
-            if not isinstance(rows, list) or len(rows) != 4:
-                raise ValueError("Invalid category count")
-            severities: dict[Category, int] = {}
-            for row in rows:
-                category = AZURE_CATEGORIES[row["category"]]
-                if category in severities:
-                    raise ValueError("Duplicate category")
-                severities[category] = row["severity"]
-            analysis = Analysis("azure_content_safety", severities, raw)
-            analysis.validate()
-            return analysis
+            if not isinstance(raw, dict):
+                raise ValueError("Expected an object")
+            return raw
         except (ValueError, TypeError, KeyError):
             raise ModerationError(502, "invalid_provider_response") from None

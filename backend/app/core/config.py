@@ -42,6 +42,7 @@ class Settings(BaseSettings):
 
     azure_content_safety_endpoint: str | None = None
     azure_content_safety_key: SecretStr | None = None
+    azure_prompt_shields_enabled: bool = False
     azure_openai_endpoint: str | None = None
     azure_openai_api_key: SecretStr | None = None
     azure_openai_deployment: str | None = Field(
