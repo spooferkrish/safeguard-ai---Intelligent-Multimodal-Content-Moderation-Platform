@@ -4,7 +4,7 @@ from pydantic import ValidationError
 from app.integrations.content_safety import Analysis
 from app.models.types import Category, Decision
 from app.schemas.inputs import Thresholds
-from app.services.content_rules import BlockRule, matching_action
+from app.services.content_rules import BlockRule, content_language, matching_action
 from app.services.moderation_policy import PolicySnapshot, evaluate
 
 
@@ -18,6 +18,22 @@ def test_normalization_and_block_precedence():
     assert matching_action("ordinary text", rules) is None
     with pytest.raises(ValidationError):
         BlockRule(phrase="\x00")
+
+
+@pytest.mark.parametrize(
+    ("text", "declared", "expected"),
+    [
+        ("Hello", "en", "en"),
+        ("Hello", "und", "und"),
+        ("Hello", "si", "si"),
+        ("\u0d85\u0dba", "en", "si"),
+        ("\u0b85\u0bae", "en", "ta"),
+        ("\u0d85\u0b85", "en", "und"),
+        ("\u4f60\u597d", "en", "und"),
+    ],
+)
+def test_conservative_script_routing(text, declared, expected):
+    assert content_language(text, declared) == expected
 
 
 def test_rules_do_not_change_scores_or_weaken_azure_block():

@@ -101,6 +101,9 @@ class ReviewRead(ReadModel):
 
 
 class SubmissionDetail(SubmissionSummary):
+    language: str | None = None
+    context: str | None = None
+    duplicate_detected: bool = False
     original_text: str | None
     image_available: bool
     results: list[ResultRead]

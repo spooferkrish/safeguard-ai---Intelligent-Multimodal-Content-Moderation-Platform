@@ -47,6 +47,9 @@ def public_detail(row: Submission) -> SubmissionDetail:
     return SubmissionDetail(
         **SubmissionSummary.model_validate(row).model_dump(),
         original_text=row.original_text,
+        language=row.language,
+        context=row.context,
+        duplicate_detected=row.duplicate_detected,
         image_available=row.image_path is not None,
         results=sorted(
             [ResultRead.model_validate(item) for item in row.results], key=order

@@ -8,10 +8,11 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.security import Principal
 from app.integrations.content_safety import ContentSafetyProvider, ModerationError
-from app.models.types import ContentType
+from app.models.types import ContentType, Decision
 from app.repositories import moderation as repository
 from app.schemas.workspace import SubmissionDetail
 from app.services.auth import require_actor
+from app.services.content_rules import content_language
 from app.services.image_storage import PreparedImage, discard_image, save_image
 from app.services.moderation_policy import evaluate
 from app.services.moderation_setup import load_policy
@@ -28,6 +29,8 @@ def moderate(
     *,
     text: str | None = None,
     image: PreparedImage | None = None,
+    language: str = "en",
+    context: str | None = None,
 ) -> SubmissionDetail:
     provider.check_available()
     with session.begin():
@@ -46,6 +49,11 @@ def moderate(
                 filename,
             )
             record_id = submission.id
+            submission.language = (
+                content_language(text, language) if text is not None else None
+            )
+            submission.context = context
+            routed_language = submission.language
     except Exception as exc:
         if filename is not None:
             try:
@@ -62,7 +70,18 @@ def moderate(
             else provider.analyze_text(text or "")
         )
         analysis.validate()
-        decision, reason = evaluate(analysis, policy)
+        decision, reason = evaluate(analysis, policy, text=text)
+        if decision != Decision.BLOCKED:
+            if text is not None and routed_language != "en":
+                decision, reason = (
+                    Decision.REVIEW,
+                    "Language requires human review; accuracy is not established",
+                )
+            elif context:
+                decision, reason = (
+                    Decision.REVIEW,
+                    "Untrusted context requires human review",
+                )
         with session.begin():
             repository.complete(
                 session, record_id, analysis, policy, decision, reason, source_text=text

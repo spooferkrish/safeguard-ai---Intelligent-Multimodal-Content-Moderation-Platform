@@ -30,6 +30,8 @@ def text_moderation(
         cast(ContentSafetyProvider, request.app.state.content_safety),
         actor,
         text=body.text,
+        language=body.language,
+        context=body.context,
     )
 
 

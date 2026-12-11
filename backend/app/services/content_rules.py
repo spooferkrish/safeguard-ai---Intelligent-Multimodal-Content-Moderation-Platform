@@ -10,6 +10,21 @@ def normalized_text(text: str) -> str:
     return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
 
 
+def content_language(text: str, declared: str = "en") -> str:
+    sinhala = any("\u0d80" <= c <= "\u0dff" for c in text)
+    tamil = any("\u0b80" <= c <= "\u0bff" for c in text)
+    if sinhala and tamil:
+        return "und"
+    if sinhala:
+        return "si"
+    if tamil:
+        return "ta"
+    if declared != "en" or any(c.isalpha() and not c.isascii() for c in text):
+        return declared if declared in {"si", "ta"} else "und"
+    # shortcut: Latin transliteration cannot be identified, require honest language input.
+    return "en"
+
+
 class BlockRule(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
     phrase: str = Field(min_length=1, max_length=120)
