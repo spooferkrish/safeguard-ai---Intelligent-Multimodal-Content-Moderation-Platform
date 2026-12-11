@@ -9,13 +9,7 @@ import { DataState } from "@/components/live/data";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { submissionPageSchema, statusLabels } from "@/services/workspace";
 
-export function LiveHistory({
-  all = false,
-  reviews = false,
-}: {
-  all?: boolean;
-  reviews?: boolean;
-}) {
+export function LiveHistory({ all = false }: { all?: boolean }) {
   const [status, setStatus] = useState("");
   const [type, setType] = useState("");
   const [offset, setOffset] = useState(0);
@@ -26,25 +20,17 @@ export function LiveHistory({
     ...(type ? { content_type: type } : {}),
   });
   const resource = useLiveQuery(
-    `${reviews ? "/reviews" : all ? "/admin/submissions" : "/submissions"}?${query}`,
+    `${all ? "/admin/submissions" : "/submissions"}?${query}`,
     submissionPageSchema,
   );
   return (
     <>
       <PageHeading
-        title={
-          reviews
-            ? "Human review queue"
-            : all
-              ? "All submissions"
-              : "My submission history"
-        }
+        title={all ? "All submissions" : "My submission history"}
         description={
-          reviews
-            ? "Inspect flagged content and record a human decision. Comments are visible to submitters."
-            : all
-              ? "Inspect stored content and its current moderation status."
-              : "Your content and decisions, kept together."
+          all
+            ? "Inspect stored content and its current moderation status."
+            : "Your content and decisions, kept together."
         }
       >
         <Link className="button button-primary" href="/live/moderation/text">
@@ -53,26 +39,24 @@ export function LiveHistory({
       </PageHeading>
       <section className="glass panel stack">
         <div className="row wrap">
-          {!reviews && (
-            <label className="field">
-              Status
-              <select
-                className="select"
-                value={status}
-                onChange={(event) => {
-                  setStatus(event.target.value);
-                  setOffset(0);
-                }}
-              >
-                <option value="">All statuses</option>
-                {Object.entries(statusLabels).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+          <label className="field">
+            Status
+            <select
+              className="select"
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                setOffset(0);
+              }}
+            >
+              <option value="">All statuses</option>
+              {Object.entries(statusLabels).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="field">
             Content type
             <select
@@ -109,7 +93,7 @@ export function LiveHistory({
                         <td data-label="Submission">
                           <Link
                             className="text-link"
-                            href={`/live/${reviews ? "reviews" : "submissions"}/${row.id}`}
+                            href={`/live/submissions/${row.id}`}
                           >
                             Submission {row.id}
                           </Link>
@@ -156,7 +140,7 @@ export function LiveHistory({
             </>
           ) : (
             <EmptyState
-              title={reviews ? "No pending reviews" : "No submissions found"}
+              title="No submissions found"
               description="Analyze text or an image, or try another filter."
             />
           ))}
