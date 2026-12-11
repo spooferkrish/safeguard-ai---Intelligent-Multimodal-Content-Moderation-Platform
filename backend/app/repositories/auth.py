@@ -27,13 +27,20 @@ def revoke(session: Session, user_id: int) -> None:
     session.execute(delete(AuthSession).where(AuthSession.user_id == user_id))
 
 
-def audit(session: Session, action: str, user_id: int | None) -> None:
+def audit(
+    session: Session,
+    action: str,
+    user_id: int | None,
+    *,
+    entity_user_id: int | None = None,
+) -> None:
+    target_id = entity_user_id if entity_user_id is not None else user_id
     session.add(
         AuditLog(
             user_id=user_id,
             action=f"auth.{action}",
             entity_type="user",
-            entity_id=str(user_id) if user_id is not None else "anonymous",
+            entity_id=str(target_id) if target_id is not None else "anonymous",
             event_metadata={},
         )
     )

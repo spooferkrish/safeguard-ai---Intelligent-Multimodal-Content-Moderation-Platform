@@ -46,6 +46,15 @@ def begin_submission(
     )
     session.add(record)
     session.flush()
+    session.add(
+        AuditLog(
+            user_id=user_id,
+            action="submission.created",
+            entity_type="submission",
+            entity_id=str(record.id),
+            event_metadata={"content_type": kind},
+        )
+    )
     return record
 
 
@@ -99,19 +108,22 @@ def complete(
             event_metadata={
                 "provider": analysis.provider,
                 "policy_version": policy.version,
+                "decision": decision.value,
             },
         )
     )
     session.flush()
 
 
-def fail(session: Session, record_id: int, code: str) -> None:
+def fail(
+    session: Session, record_id: int, code: str, *, actor_id: int | None = None
+) -> None:
     record = session.get(Submission, record_id)
     if record is not None and record.status == Status.PROCESSING:
         record.status = Status.FAILED
         session.add(
             AuditLog(
-                user_id=record.user_id,
+                user_id=actor_id,
                 action="moderation.failed",
                 entity_type="submission",
                 entity_id=str(record_id),

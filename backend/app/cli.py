@@ -102,7 +102,7 @@ def main() -> None:
                         finish(
                             session,
                             attempt.id,
-                            submission.user_id,
+                            None,
                             attempt.rewritten_text,
                             evidence,
                             failed=True,

@@ -160,7 +160,7 @@ def rewrite(
 def finish(
     session: Session,
     attempt_id: int,
-    user_id: int,
+    user_id: int | None,
     candidate: str | None,
     evidence: dict[str, object],
     *,

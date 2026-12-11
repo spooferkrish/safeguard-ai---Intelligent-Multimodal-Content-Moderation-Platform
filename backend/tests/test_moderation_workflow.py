@@ -74,7 +74,11 @@ def test_text_outcomes_and_atomic_records(runtime, score, status):
     with Session(database) as session:
         assert session.scalar(select(func.count()).select_from(ModerationResult)) == 1
         assert session.scalar(select(func.count()).select_from(ModerationDecision)) == 1
-        assert session.scalar(select(func.count()).select_from(AuditLog)) == 1
+        assert set(session.scalars(select(AuditLog.action))) == {
+            "policy.initialized",
+            "submission.created",
+            "moderation.completed",
+        }
 
 
 @pytest.mark.parametrize(
@@ -127,7 +131,9 @@ def test_failed_provider_persists_failed_submission(runtime, status, code):
     if status == 429:
         assert response.headers["retry-after"] == "12"
     with Session(database) as session:
-        log = session.scalar(select(AuditLog))
+        log = session.scalar(
+            select(AuditLog).where(AuditLog.action == "moderation.failed")
+        )
         assert log.action == "moderation.failed" and log.event_metadata["code"] == code
 
 

@@ -77,7 +77,7 @@ def moderate(
             error = ModerationError(500, "moderation_failed")
         try:
             with session.begin():
-                repository.fail(session, record_id, error.code)
+                repository.fail(session, record_id, error.code, actor_id=actor.id)
         except SQLAlchemyError:
             # Leave durable processing state for explicit recovery after an outage.
             logger.error(

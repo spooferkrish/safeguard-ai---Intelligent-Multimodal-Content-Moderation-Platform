@@ -36,7 +36,7 @@ def bootstrap_admin(session: Session, data: Registration) -> None:
         session.add(user)
         session.flush()
         ensure_default_policy(session)
-        auth.audit(session, "admin_bootstrapped", user.id)
+        auth.audit(session, "admin_bootstrapped", None, entity_user_id=user.id)
 
 
 def reset_password(session: Session, username: str, password: str) -> None:
@@ -57,4 +57,4 @@ def reset_password(session: Session, username: str, password: str) -> None:
             raise InvalidOperation("Account changed; retry the reset")
         user.password_hash = encoded
         auth.revoke(session, user.id)
-        auth.audit(session, "password_reset", user.id)
+        auth.audit(session, "password_reset", None, entity_user_id=user.id)

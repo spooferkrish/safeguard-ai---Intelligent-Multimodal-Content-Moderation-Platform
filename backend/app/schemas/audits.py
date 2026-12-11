@@ -21,7 +21,15 @@ class AuditRead(ReadModel):
 class AuditFilters(Filters):
     actor_id: int | None = Field(default=None, gt=0, le=9223372036854775807)
     action_prefix: (
-        Literal["auth.", "moderation.", "rewrite.", "review.", "policy.", "admin."]
+        Literal[
+            "auth.",
+            "submission.",
+            "moderation.",
+            "rewrite.",
+            "review.",
+            "policy.",
+            "admin.",
+        ]
         | None
     ) = None
     entity_type: str | None = Field(default=None, min_length=1, max_length=80)

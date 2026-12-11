@@ -46,7 +46,7 @@ def attempts(session: Session, record_id: int) -> list[AIRewrite]:
 def audit(
     session: Session,
     row: AIRewrite,
-    user_id: int,
+    user_id: int | None,
     action: str,
     metadata: dict[str, Any],
 ) -> None:

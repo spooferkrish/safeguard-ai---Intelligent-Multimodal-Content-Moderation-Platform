@@ -128,7 +128,14 @@ def test_validated_comparison_acceptance_and_idempotency(runtime):
         row = session.get(Submission, record_id)
         assert row.status == "review" and row.original_text.startswith("Your service")
         assert session.scalar(select(func.count()).select_from(ModerationResult)) == 1
-        assert session.scalar(select(func.count()).select_from(AuditLog)) == 3
+        assert (
+            session.scalar(
+                select(func.count())
+                .select_from(AuditLog)
+                .where(AuditLog.entity_type == "rewrite")
+            )
+            == 3
+        )
     assert client.get(f"/api/v1/moderation/{record_id}").json()["rewrites"][0][
         "rewritten_text"
     ]

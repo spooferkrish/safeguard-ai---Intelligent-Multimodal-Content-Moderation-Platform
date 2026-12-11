@@ -55,16 +55,15 @@ def publish_policy(
             )
         session.flush()
         repository.activate(session, policy.version)
-        if actor is not None:
-            session.add(
-                AuditLog(
-                    user_id=actor.id,
-                    action="policy.published",
-                    entity_type="policy",
-                    entity_id=policy.version,
-                    event_metadata={},
-                )
+        session.add(
+            AuditLog(
+                user_id=actor.id if actor is not None else None,
+                action="policy.published",
+                entity_type="policy",
+                entity_id=policy.version,
+                event_metadata={},
             )
+        )
 
 
 def activate_policy(
@@ -86,16 +85,15 @@ def activate_policy(
         if len(rows) != 4:
             raise ValueError("A complete policy version is required")
         repository.activate(session, version)
-        if actor is not None:
-            session.add(
-                AuditLog(
-                    user_id=actor.id,
-                    action="policy.activated",
-                    entity_type="policy",
-                    entity_id=version,
-                    event_metadata={},
-                )
+        session.add(
+            AuditLog(
+                user_id=actor.id if actor is not None else None,
+                action="policy.activated",
+                entity_type="policy",
+                entity_id=version,
+                event_metadata={},
             )
+        )
 
 
 def setup(session: Session) -> int:
@@ -119,6 +117,15 @@ def setup(session: Session) -> int:
 
 def ensure_default_policy(session: Session) -> None:
     if not repository.active_policies(session):
+        session.add(
+            AuditLog(
+                user_id=None,
+                action="policy.initialized",
+                entity_type="policy",
+                entity_id=DEFAULT_VERSION,
+                event_metadata={},
+            )
+        )
         rows = repository.policy_versions(session, DEFAULT_VERSION)
         if not rows:
             for category in Category:
