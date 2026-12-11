@@ -52,6 +52,8 @@ class RewriteStatus(StrEnum):
 class ReviewActionType(StrEnum):
     APPROVE = "approve"
     REJECT = "reject"
+    ESCALATE = "escalate"
+    REQUEST_REVIEW = "request_review"
 
 
 def enum_type(enum: type[StrEnum]) -> Enum:
