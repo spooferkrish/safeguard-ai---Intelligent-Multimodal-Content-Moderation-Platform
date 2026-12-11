@@ -1,0 +1,5 @@
+# Mark disposable production-mode data so verification tools cannot seed real data.
+volumes:
+  backend_data:
+    labels:
+      io.safeguard.verification: "true"
