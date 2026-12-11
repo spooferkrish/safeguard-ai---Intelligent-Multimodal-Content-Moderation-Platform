@@ -42,6 +42,7 @@ const attemptSchema = z
   });
 
 export const rewriteViewSchema = z.object({
+  prompt_shields_enabled: z.boolean().default(false),
   submission_id: id,
   submission_status: z.enum([
     "pending",
@@ -80,6 +81,24 @@ const submissionSchema = z.object({
 });
 
 const messages: Record<string, string> = {
+  language_requires_human_review:
+    "This language requires human review. Automatic rewriting is unavailable.",
+  context_requires_human_review:
+    "A reviewer must assess the supplied context. Automatic rewriting is unavailable.",
+  prompt_injection_detected:
+    "Prompt Shields detected an instruction attack. No model request was made.",
+  prompt_shields_unsupported:
+    "Prompt Shields is unavailable for the configured resource. Rewriting was withheld.",
+  invalid_shield_response:
+    "Prompt Shields returned an invalid result. Rewriting was withheld.",
+  moderation_rate_limited:
+    "You reached the moderation limit. Wait one minute before submitting again.",
+  rewrite_rate_limited:
+    "You reached the rewrite limit. Wait 15 minutes before trying again.",
+  image_pixel_limit: "Use an image with no more than 16 million pixels.",
+  image_processor_busy: "Image processing is busy. Try again shortly.",
+  request_body_timeout:
+    "The upload took too long. Check your connection and try again.",
   authentication_required: "Your session has expired. Sign in again.",
   invalid_credentials: "The email or password is incorrect.",
   permission_denied: "Your account does not have permission for this action.",
@@ -247,8 +266,15 @@ export async function requestLive<T>(
   }
 }
 
-export const moderateText = (text: string, signal?: AbortSignal) =>
-  requestLive("/moderation/text", submissionSchema, { body: { text }, signal });
+export const moderateText = (
+  text: string,
+  signal?: AbortSignal,
+  metadata: { language?: "en" | "si" | "ta" | "und"; context?: string } = {},
+) =>
+  requestLive("/moderation/text", submissionSchema, {
+    body: { text, ...metadata },
+    signal,
+  });
 export const readRewrite = (submissionId: number, signal?: AbortSignal) =>
   requestLive(`/moderation/${submissionId}/rewrite`, rewriteViewSchema, {
     signal,

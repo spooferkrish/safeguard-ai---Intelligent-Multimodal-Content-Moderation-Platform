@@ -13,11 +13,21 @@ const threshold = z.object({
   review: z.number().int().min(0).max(7),
   block: z.number().int().min(0).max(7),
 });
+export const blockRuleSchema = z.object({
+  phrase: z
+    .string()
+    .trim()
+    .min(1, "Enter a phrase.")
+    .max(120)
+    .refine((value) => !value.includes("\0"), "Remove null characters."),
+  action: z.enum(["review", "blocked"]),
+});
 export const policyListSchema = z.array(
   z.object({
     version: z.string(),
     active: z.boolean(),
     thresholds: z.record(z.string(), threshold),
+    blocklist: z.array(blockRuleSchema).max(50).default([]),
   }),
 );
 export const policySchema = z.object({
@@ -27,7 +37,7 @@ export const policySchema = z.object({
     .min(1, "Choose a version name.")
     .max(80)
     .regex(
-      /^[a-zA-Z0-9_.-]+$/,
+      /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/,
       "Use letters, numbers, dots, dashes or underscores.",
     ),
   thresholds: z.record(
@@ -37,6 +47,7 @@ export const policySchema = z.object({
       message: "Block must be at least the review threshold.",
     }),
   ),
+  blocklist: z.array(blockRuleSchema).max(50),
 });
 export const policyReplySchema = z.object({ version: z.string() });
 export const overviewSchema = z.object({

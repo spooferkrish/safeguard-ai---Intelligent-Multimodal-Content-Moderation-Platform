@@ -2,11 +2,11 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useFieldArray, useForm } from "react-hook-form";
 import type { z } from "zod";
 import { DataState } from "@/components/live/data";
 import { Button } from "@/components/ui/button";
-import { InputField } from "@/components/ui/field";
+import { InputField, SelectField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/feedback";
 import { PageHeading } from "@/components/workspace/page-heading";
 import { useLiveQuery } from "@/hooks/use-live-query";
@@ -25,6 +25,7 @@ export function AdminPolicies() {
   const [activating, setActivating] = useState(false);
   const {
     register,
+    control,
     handleSubmit,
     resetField,
     formState: { errors, isSubmitting },
@@ -32,6 +33,7 @@ export function AdminPolicies() {
     resolver: zodResolver(policySchema),
     defaultValues: {
       version: "",
+      blocklist: [],
       thresholds: {
         hate: { review: 4, block: 6 },
         violence: { review: 4, block: 6 },
@@ -40,6 +42,7 @@ export function AdminPolicies() {
       },
     },
   });
+  const rules = useFieldArray({ control, name: "blocklist" });
   return (
     <>
       <PageHeading
@@ -64,6 +67,19 @@ export function AdminPolicies() {
                     )
                     .join(" · ")}
                 </p>
+                <p className="muted small">
+                  {policy.blocklist.length} custom phrase rules
+                </p>
+                {policy.blocklist.length > 0 && (
+                  <ul>
+                    {policy.blocklist.map((rule) => (
+                      <li key={rule.phrase}>
+                        {rule.phrase} —{" "}
+                        {rule.action === "blocked" ? "Block" : "Human review"}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
               {policy.active ? (
                 <span className="status-badge status-approved">Active</span>
@@ -172,6 +188,42 @@ export function AdminPolicies() {
               </fieldset>
             ))}
           </div>
+          <fieldset className="stack" disabled={isSubmitting || activating}>
+            <legend>Custom phrase rules</legend>
+            <p className="muted small">
+              Up to 50 literal phrases, 120 characters each. Matching ignores
+              case and spacing. A rule can require review or block content; it
+              never lowers Azure severity. Existing versions cannot be edited.
+            </p>
+            {rules.fields.map((rule, index) => (
+              <div className="stack policy-evidence" key={rule.id}>
+                <InputField
+                  id={`rule-${index}-phrase`}
+                  label={`Phrase ${index + 1}`}
+                  {...register(`blocklist.${index}.phrase`)}
+                  error={errors.blocklist?.[index]?.phrase?.message}
+                />
+                <SelectField
+                  id={`rule-${index}-action`}
+                  label={`Action for phrase ${index + 1}`}
+                  {...register(`blocklist.${index}.action`)}
+                >
+                  <option value="review">Human review</option>
+                  <option value="blocked">Block</option>
+                </SelectField>
+                <Button variant="secondary" onClick={() => rules.remove(index)}>
+                  Remove phrase {index + 1}
+                </Button>
+              </div>
+            ))}
+            <Button
+              variant="secondary"
+              disabled={rules.fields.length >= 50}
+              onClick={() => rules.append({ phrase: "", action: "review" })}
+            >
+              Add phrase rule
+            </Button>
+          </fieldset>
           <Button type="submit" disabled={isSubmitting || activating}>
             {isSubmitting ? "Publishing…" : "Publish and activate"}
           </Button>

@@ -6,15 +6,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import type { z } from "zod";
+import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
+import { SelectField } from "@/components/ui/field";
 import { PageHeading } from "@/components/workspace/page-heading";
 import { textSubmissionSchema } from "@/lib/forms";
 import { LiveApiError, moderateText } from "@/services/live-moderation";
 
 const schema = textSubmissionSchema.extend({
+  language: z.enum(["en", "si", "ta", "und"]),
+  context: z
+    .string()
+    .max(1000, "Use no more than 1,000 characters.")
+    .refine((value) => !value.includes("\0"), "Remove null characters."),
   content: textSubmissionSchema.shape.content.refine(
     (value) => !value.includes("\0"),
     "Remove null characters before submitting.",
@@ -33,7 +39,7 @@ export function LiveTextModeration() {
     formState: { errors, isSubmitting },
   } = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { content: "" },
+    defaultValues: { content: "", language: "en", context: "" },
   });
   const content = useWatch({ control, name: "content" });
   useEffect(() => () => controller.current?.abort(), []);
@@ -55,12 +61,15 @@ export function LiveTextModeration() {
             noValidate
             aria-busy={isSubmitting}
             onSubmit={(event) =>
-              void handleSubmit(async ({ content }) => {
+              void handleSubmit(async ({ content, language, context }) => {
                 setFailure(null);
                 const current = new AbortController();
                 controller.current = current;
                 try {
-                  const result = await moderateText(content, current.signal);
+                  const result = await moderateText(content, current.signal, {
+                    language,
+                    context,
+                  });
                   if (!current.signal.aborted)
                     router.push(`/live/submissions/${result.id}`);
                 } catch (error) {
@@ -98,6 +107,46 @@ export function LiveTextModeration() {
               {errors.content && (
                 <p className="field-error" role="alert" id="live-text-error">
                   {errors.content.message}
+                </p>
+              )}
+            </div>
+            <SelectField
+              id="content-language"
+              label="Content language"
+              disabled={isSubmitting}
+              {...register("language")}
+              aria-describedby="language-guidance"
+            >
+              <option value="en">English</option>
+              <option value="si">Sinhala</option>
+              <option value="ta">Tamil</option>
+              <option value="und">Mixed or unsure</option>
+            </SelectField>
+            <p id="language-guidance" className="muted small">
+              Sinhala, Tamil, mixed, and uncertain text require human review.
+              Choose the original language even when using Latin letters.
+              Language accuracy has not been established.
+            </p>
+            <div className="field">
+              <label htmlFor="content-context">
+                Context for the reviewer (optional)
+              </label>
+              <textarea
+                id="content-context"
+                className="textarea"
+                rows={3}
+                readOnly={isSubmitting}
+                {...register("context")}
+                aria-invalid={Boolean(errors.context)}
+                aria-describedby={`context-guidance${errors.context ? " context-error" : ""}`}
+              />
+              <p id="context-guidance" className="muted small">
+                Up to 1,000 characters. Providing context requires human review;
+                it cannot override safety rules.
+              </p>
+              {errors.context && (
+                <p id="context-error" role="alert" className="field-error">
+                  {errors.context.message}
                 </p>
               )}
             </div>
