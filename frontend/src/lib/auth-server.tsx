@@ -4,12 +4,15 @@ import Link from "next/link";
 import { cache } from "react";
 
 import { userSchema, type Role, type User } from "@/lib/auth";
-import { apiBaseUrl } from "@/lib/config";
+import { resolveInternalApiBaseUrl } from "@/lib/config";
 
 export const getSession = cache(async (): Promise<User | null> => {
   const session = (await cookies()).get("safeguard_session");
   if (!session) return null;
-  const response = await fetch(apiBaseUrl + "/auth/me", {
+  const internalApiBaseUrl = resolveInternalApiBaseUrl(
+    process.env.INTERNAL_API_BASE_URL,
+  );
+  const response = await fetch(internalApiBaseUrl + "/auth/me", {
     headers: { Cookie: `safeguard_session=${session.value}` },
     cache: "no-store",
     signal: AbortSignal.timeout(5_000),

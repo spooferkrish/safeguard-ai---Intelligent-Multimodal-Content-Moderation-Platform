@@ -1,8 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveApiBaseUrl } from "@/lib/config";
+import {
+  apiBaseUrl,
+  resolveApiBaseUrl,
+  resolveInternalApiBaseUrl,
+} from "@/lib/config";
 
 describe("public API configuration", () => {
+  it("keeps container service addresses separate from the public browser URL", () => {
+    expect(resolveInternalApiBaseUrl("http://backend:8000/api/v1/")).toBe(
+      "http://backend:8000/api/v1",
+    );
+    expect(resolveInternalApiBaseUrl(undefined)).toBe(apiBaseUrl);
+    expect(apiBaseUrl).not.toContain("backend:");
+    expect(() =>
+      resolveInternalApiBaseUrl("http://user:secret@backend:8000"),
+    ).toThrow("INTERNAL_API_BASE_URL");
+  });
   it("defaults to the local versioned backend", () => {
     expect(resolveApiBaseUrl(undefined)).toBe("http://127.0.0.1:8000/api/v1");
   });
