@@ -7,8 +7,10 @@ from app.core.security import AuthError, Principal
 from app.models import AuditLog, ReviewAction, Submission
 from app.models.types import Category, Role, Status, utc_now
 from app.models.types import ReviewActionType as Action
+from app.repositories import audits
 from app.repositories import reviews as review_repository
 from app.repositories import workspace as repository
+from app.schemas.audits import AuditFilters, AuditRead
 from app.schemas.reviews import (
     ReviewDecision,
     ReviewDetail,
@@ -103,3 +105,10 @@ def decide(
 
 def list_queue(session: Session, filters: ReviewFilters) -> Page[ReviewSummary]:
     return review_repository.queue(session, filters)
+
+
+def audit_history(
+    session: Session, actor: Principal, record_id: int, filters: AuditFilters
+) -> Page[AuditRead]:
+    get_review(session, actor, record_id)
+    return audits.read(session, filters, submission_id=record_id)

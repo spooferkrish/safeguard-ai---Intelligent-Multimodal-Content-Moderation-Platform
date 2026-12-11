@@ -1,12 +1,15 @@
 """Administrative APIs require backend authorization on every operation."""
 
-from fastapi import APIRouter
+from typing import Annotated
+
+from fastapi import APIRouter, Query
 from sqlalchemy import select
 
 from app.api.authentication import Admin
 from app.api.v1.workspace import FilterDependency, RecordID
 from app.database.session import SessionDependency
 from app.models import ModerationPolicy
+from app.schemas.audits import AuditFilters
 from app.schemas.auth import PublicUser
 from app.schemas.workspace import Page, SubmissionSummary
 from app.services import admin, workspace
@@ -40,7 +43,7 @@ def all_submissions(
 
 @router.get("/audit-logs", response_model=Page[admin.AuditRead])
 def audits(
-    actor: Admin, session: SessionDependency, query: FilterDependency
+    actor: Admin, session: SessionDependency, query: Annotated[AuditFilters, Query()]
 ) -> Page[admin.AuditRead]:
     return admin.audit_logs(session, query)
 

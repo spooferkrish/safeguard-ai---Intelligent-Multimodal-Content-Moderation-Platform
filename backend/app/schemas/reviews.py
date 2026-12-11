@@ -57,7 +57,7 @@ class ReviewSummary(SubmissionSummary):
 
 
 class ReviewFilters(Filters):
-    user_id: PositiveID | None = None
+    user_id: int | None = Field(default=None, gt=0, le=9223372036854775807)
     category: Category | None = None
     stage: Literal["standard", "second_review", "escalated"] | None = None
     priority: ReviewPriority | None = None

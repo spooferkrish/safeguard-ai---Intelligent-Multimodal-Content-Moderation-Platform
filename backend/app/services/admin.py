@@ -1,6 +1,5 @@
 """Administrative account changes and intentionally small public audit records."""
 
-from datetime import datetime
 from typing import Self
 
 from pydantic import Field, model_validator
@@ -10,10 +9,11 @@ from sqlalchemy.orm import Session
 from app.core.security import AuthError, Principal
 from app.models import AuditLog, User
 from app.models.types import Role
-from app.repositories import auth
+from app.repositories import audits, auth
+from app.schemas.audits import AuditRead
 from app.schemas.auth import PublicUser
 from app.schemas.inputs import WriteInput
-from app.schemas.workspace import Filters, Page, ReadModel
+from app.schemas.workspace import Filters, Page
 from app.services.auth import require_actor
 from app.services.records import InvalidOperation, MissingRecord
 
@@ -27,15 +27,6 @@ class UserChange(WriteInput):
         if self.role is None and self.is_active is None:
             raise ValueError("Choose a role or account status")
         return self
-
-
-class AuditRead(ReadModel):
-    id: int
-    user_id: int | None
-    action: str
-    entity_type: str
-    entity_id: str
-    created_at: datetime
 
 
 def list_users(session: Session, filters: Filters) -> Page[PublicUser]:
@@ -96,24 +87,4 @@ def change_user(
 
 
 def audit_logs(session: Session, filters: Filters) -> Page[AuditRead]:
-    clauses = []
-    if filters.from_date:
-        clauses.append(AuditLog.created_at >= filters.start())
-    if filters.to_date:
-        clauses.append(AuditLog.created_at <= filters.end())
-    total = (
-        session.scalar(select(func.count()).select_from(AuditLog).where(*clauses)) or 0
-    )
-    rows = session.scalars(
-        select(AuditLog)
-        .where(*clauses)
-        .order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
-        .limit(filters.limit)
-        .offset(filters.offset)
-    )
-    return Page(
-        items=[AuditRead.model_validate(row) for row in rows],
-        total=total,
-        limit=filters.limit,
-        offset=filters.offset,
-    )
+    return audits.read(session, filters)

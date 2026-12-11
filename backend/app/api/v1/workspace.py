@@ -14,6 +14,8 @@ from app.core.config import Settings
 from app.database.session import SessionDependency
 from app.models.types import ContentType, Decision, Status
 from app.repositories import workspace as repository
+from app.schemas.audits import AuditFilters, AuditRead
+from app.schemas.reviews import ReviewDetail, ReviewFilters, ReviewSummary
 from app.schemas.workspace import (
     Filters,
     HistoryRead,
@@ -23,6 +25,7 @@ from app.schemas.workspace import (
     SubmissionSummary,
 )
 from app.services import analytics, workspace
+from app.services import reviews as review_service
 from app.services.records import MissingRecord
 from app.services.reviews import ReviewDecision
 from app.services.reviews import decide as decide_review
@@ -117,22 +120,32 @@ def overview(
     return analytics.get_overview(session, query)
 
 
-@router.get("/reviews", response_model=Page[SubmissionSummary])
+@router.get("/reviews", response_model=Page[ReviewSummary])
 def reviews(
-    session: SessionDependency, query: FilterDependency, actor: Staff
-) -> Page[SubmissionSummary]:
-    return workspace.list_submissions(session, query, reviews=True)
+    session: SessionDependency, query: Annotated[ReviewFilters, Query()], actor: Staff
+) -> Page[ReviewSummary]:
+    return review_service.list_queue(session, query)
 
 
-@router.get("/reviews/{record_id}", response_model=SubmissionDetail)
+@router.get("/reviews/{record_id}", response_model=ReviewDetail)
 def review(
     record_id: RecordID, session: SessionDependency, actor: Staff
-) -> SubmissionDetail:
-    return workspace.get_submission(session, record_id, reviews=True, actor=actor)
+) -> ReviewDetail:
+    return review_service.get_review(session, actor, record_id)
 
 
-@router.post("/reviews/{record_id}/decision", response_model=SubmissionDetail)
+@router.post("/reviews/{record_id}/decision", response_model=ReviewDetail)
 def review_decision(
     record_id: RecordID, body: ReviewDecision, actor: Staff, session: SessionDependency
-) -> SubmissionDetail:
+) -> ReviewDetail:
     return decide_review(session, actor, record_id, body)
+
+
+@router.get("/reviews/{record_id}/audit-logs", response_model=Page[AuditRead])
+def review_audit_history(
+    record_id: RecordID,
+    actor: Staff,
+    session: SessionDependency,
+    query: Annotated[AuditFilters, Query()],
+) -> Page[AuditRead]:
+    return review_service.audit_history(session, actor, record_id, query)
