@@ -2,6 +2,8 @@
 
 Intelligent Multimodal Content Moderation Platform.
 
+Phase 8 adds versioned custom phrase rules, conservative multilingual/context review, owner-scoped duplicate detection, structured reviewer feedback, Prompt Shields before rewriting, durable usage limits, and a bounded evaluation framework. Sinhala and Tamil text require human review. See the [safeguards and evaluation runbook](docs/phase-8-safeguards.md) and [executed verification and limitations](docs/phase-8-verification.md). The real database is migrated; restart/rebuild the application to load the new code and private shield setting. Browser verification is pending a manual isolated frontend start.
+
 Phase 7 completes human review with priority queues, escalation, additional review, per-submission audit history, and a live administrator dashboard backed by real aggregates. See [human moderation workflows and API contracts](docs/human-moderation.md).
 
 Phase 6 adds real registration, cookie-based JWT sessions, Argon2id passwords, and backend-enforced user/moderator/admin permissions. The private `/live` workspace now includes image uploads, personal history, reviews, profiles, and administrator tools. See [authentication setup and permissions](docs/authentication.md).

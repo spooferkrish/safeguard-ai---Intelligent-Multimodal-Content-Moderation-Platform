@@ -312,3 +312,20 @@ Phase 7 extends the authenticated live workspace with complete human moderation 
 - Verification: 362 backend tests, 79 frontend unit tests, strict types/lint/format, production build, schema-drift and SQLite integrity/preservation checks passed. All 64 Edge browser tests passed, with reviewed screenshots at 1440/768/390 pixels; proof is recorded in docs/phase-7-verification.md. Three Azure smoke tests remain opt-in; no paid calls were performed for Phase 7.
 
 The existing JWT signing secret and Azure configuration remain private. The real local database still needs its first administrator created through the interactive CLI; no default password/test staff accounts were added. No Docker, PostgreSQL, extra service, assignment system or automatic publication was introduced. See docs/human-moderation.md for API and transition rules.
+
+## Current implementation - Phase 8
+
+Phase 8 extends the existing native Windows/SQLite workspace on 2026-12-11 (Asia/Colombo). Original master instructions remain in force. Delivery consists of twenty descriptive commits after `febce1a`.
+
+- Policies publish bounded immutable local phrase rules alongside thresholds. New decisions capture complete rules and matching positions without changing Azure scores or historical evidence.
+- Text language/context routes Sinhala, Tamil, mixed/uncertain content and context-bearing submissions to human review unless already blocked. Latin transliteration cannot reliably be detected; users must declare the original language. These submissions cannot receive automatic rewriting.
+- Prompt Shields uses the existing Content Safety resource before the single guarded OpenAI call. Strict Boolean parsing and failure withholding preserve independent candidate validation. New disclosure checks language/captured rules; historical contract-1 evidence remains compatible.
+- Exact duplicate fingerprints are private and owner/type scoped. Matches never expose another user's content or replace analysis. Structured feedback extends review actions/audits and existing authorization/concurrency checks; it does not train a model or publish policies.
+- Durable moderation/rewrite limits reuse attempt storage. Uploads have body deadlines, total pixel bounds and bounded decoder waits. Browser responses add security headers while preserving origin/session protections.
+- Evaluation has 24 synthetic provisional English/Sinhala/Tamil cases, category/language confusion metrics, separate failures/abstentions, and model-versus-pipeline decisions. A locked resumable CLI caps initial cloud smoke at eight Content Safety requests and no OpenAI evaluation calls.
+- Eight real Content Safety requests succeeded: six analyses and two shield probes. Sinhala/Tamil violence seeds returned zero severity; reliability is not established. Prompt Shields distinguished benign/attack inputs and was enabled in private configuration; a backend restart is needed.
+- The real database was backed up and migrated to `20261211_0007`. All original rows across ten existing application tables were preserved exactly; integrity, foreign keys and schema drift checks passed. Downgrade refuses to discard Phase 8 evidence.
+- Verification passed 410 backend and 86 frontend unit/rendered component tests, lint/format/strict types, an isolated optimized build, dependency audits and configured-secret scans. Local 5,000-record benchmarks verify indexed duplicate lookups and bounded page queries.
+- Six new browser cases bring the suite to 70. Execution/screenshot review remain pending because automatic approval review blocked the isolated frontend launch (`blocked by policy`). Historical browser passes are not Phase 8 proof. Main processes were preserved and need restart/rebuild.
+
+Runbook: docs/phase-8-safeguards.md. Evidence and limits: docs/phase-8-verification.md. No new service, cloud resource, translation model, automatic training, public deployment, Docker or PostgreSQL was introduced. Existing user edits in the environment example and phase instruction files remain outside delivery commits.

@@ -91,3 +91,24 @@ No real administrator was provisioned with a default password. The project owner
 The Phase 6 browser baseline was completed before feature work: 54 full-run passes plus two passing focused fixes. All 64 Phase 7 Edge browser tests passed. Dashboard screenshots at 1440, 768 and 390 pixels were reviewed. The full evidence is in the phase-specific verification document. No paid Azure calls or new cloud resources were introduced.
 
 Final runtime note: the backend is running on 8000 and the production frontend build passed. Automatic approval review rejected starting the main frontend on 3000 (`blocked by policy`); use the documented manual start command. All 64 isolated Edge tests passed before the test servers were stopped. Existing user edits in the environment example and phase instruction file were preserved.
+
+## Phase 8 implementation and verification
+
+- [x] Immutable phrase rules, policy history, and captured rule positions
+- [x] Sinhala/Tamil/uncertain text routing and untrusted reviewer context
+- [x] Strict Prompt Shields before the existing guarded rewrite call
+- [x] Candidate rule/language checks and compatible historical disclosure
+- [x] Owner-scoped exact duplicate advisories; every submission still analyzed
+- [x] Structured feedback committed with review decisions and audit
+- [x] Durable costly-operation limits, bounded image decoding, and security headers
+- [x] Three-language provisional datasets, offline metrics, and resumable smoke CLI
+- [x] Verified backup, migration 0007, original-row preservation and integrity checks
+- [x] 410 backend and 86 frontend unit/rendered component tests; lint/types/build passed
+- [x] npm/Python runtime/development audits: no known vulnerabilities; configured secrets absent from tracked files/history/bundles
+- [x] Eight real Content Safety requests; zero provider errors or OpenAI evaluation calls
+- [x] Local 5,000-record performance measurements and SQL-plan verification
+- [ ] Run the 70-case Playwright suite and inspect Phase 8 screenshots after manual test frontend start
+
+Automatic approval review rejected the isolated frontend launch (`blocked by policy`); browser checks are implemented but unexecuted for this phase. Historical Phase 7 results do not cover that remaining quality gate. Main processes on 3000/8000 were preserved and need restart/rebuild; the real database is migrated and the verified private shield setting is enabled.
+
+Sinhala/Tamil violence smoke seeds returned zero severity, reinforcing mandatory human review. Dataset labels remain provisional; no language reliability or calibrated confidence is claimed. See [the verification report](docs/phase-8-verification.md) for exact proof, spending limits, performance, and remaining restrictions. No Docker, PostgreSQL, new cloud resource, automatic training, or publication was introduced.

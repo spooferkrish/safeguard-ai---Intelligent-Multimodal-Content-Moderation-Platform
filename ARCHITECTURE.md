@@ -169,3 +169,15 @@ Administrator analytics aggregate original submissions and ReviewAction records.
 Shared frontend charts now accept aggregate rows. Public sample callers derive their rows from fixtures; live callers validate actual API responses. The administrator dashboard is the existing live analytics route, with independent loading/error/retry panels and server-supplied review capabilities. A forbidden action does not expire a valid session; only authentication failure does.
 
 Migration 20261211_0006 extends the action CHECK constraint and adds the review-date index. Existing tables, owner IDs, statuses and evidence are retained. Downgrade refuses while handoff records exist. See [the workflow runbook](docs/human-moderation.md) and [verification](docs/phase-7-verification.md).
+
+## Phase 8 rules, safeguards, and evaluation
+
+The existing evaluator owns category thresholds, immutable local phrase rules, and conservative text language/context routing. `PolicyRules` supplies one optional version-level list alongside the four existing category rows; every new moderation decision and rewrite captures its complete policy. Historical versions default to empty local rules without rewriting evidence. Matching positions identify captured rules without altering Azure scores.
+
+Submissions retain language/context, a private indexed fingerprint, and an advisory duplicate flag. Matching uses normalized text or sanitized image bytes within the same owner/type and serialized creation transaction. There is no result cache or cross-owner duplicate identifier. ReviewAction feedback extends the existing atomic status/action/audit workflow and authorization/concurrency rules.
+
+The Content Safety adapter owns strict Prompt Shields requests and Boolean parsing on the existing resource. An enabled shield precedes the single guarded OpenAI call; detection or failure withholds generation. Contract-2 evidence records shield state and checks candidate language/local rules through the shared disclosure guard. Historical contract-1 evidence retains its original interpretation. Acceptance still applies current policy.
+
+API dependencies reserve durable moderation usage before image parsing/decoding and provider work. Rewrite reservations follow idempotency/eligibility checks. Both reuse existing attempt storage and SQLite serialization. Body deadlines, image pixel/concurrency limits, and browser headers extend existing trust boundaries without another service.
+
+Offline evaluation separates provisional/reviewed labels, ambiguous cases, missing predictions, and provider failures. Category/language confusion metrics exclude final human-review routing. The CLI owns opt-in cloud evaluation, an eight-request smoke cap, pre-request reservations, and an exclusive checkpoint lock, with no retries or OpenAI evaluation calls. Reports are private and ignored by Git. See [the runbook](docs/phase-8-safeguards.md) and [verification](docs/phase-8-verification.md).
