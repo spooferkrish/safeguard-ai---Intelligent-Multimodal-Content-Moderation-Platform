@@ -111,6 +111,15 @@ with Session(engine) as session, session.begin():
                     original_text="High-risk browser fixture.",
                     status="blocked",
                 ),
+                Submission(
+                    user_id=users[2].id,
+                    content_type="text",
+                    original_text="Explicit multilingual browser fixture.",
+                    status="review",
+                    language="si",
+                    context="Explicit untrusted context for browser verification.",
+                    duplicate_detected=True,
+                ),
             ]
         )
         session.add_all(rows)
