@@ -9,20 +9,36 @@ from starlette.exceptions import HTTPException
 from app.api.authentication import CurrentUser
 from app.api.v1.workspace import RecordID
 from app.core.config import Settings
+from app.core.security import Principal
 from app.database.session import SessionDependency
 from app.integrations.content_safety import ContentSafetyProvider, ModerationError
 from app.schemas.moderation import TextRequest
 from app.schemas.workspace import SubmissionDetail
+from app.services.auth import require_actor
 from app.services.image_storage import MAX_IMAGE_BYTES, prepare_image
 from app.services.moderation import moderate
+from app.services.usage_limits import reserve_usage
 from app.services.workspace import get_submission
 
 router = APIRouter(prefix="/moderation", tags=["Moderation"])
 
 
+def moderation_actor(session: SessionDependency, actor: CurrentUser) -> Principal:
+    with session.begin():
+        reserve_usage(session, actor.id, "moderation")
+        require_actor(session, actor)
+    return actor
+
+
+ModerationActor = Annotated[Principal, Depends(moderation_actor)]
+
+
 @router.post("/text", response_model=SubmissionDetail, status_code=201)
 def text_moderation(
-    body: TextRequest, request: Request, session: SessionDependency, actor: CurrentUser
+    body: TextRequest,
+    request: Request,
+    session: SessionDependency,
+    actor: ModerationActor,
 ) -> SubmissionDetail:
     return moderate(
         session,
@@ -35,7 +51,7 @@ def text_moderation(
     )
 
 
-async def single_image(request: Request, actor: CurrentUser) -> UploadFile:
+async def single_image(request: Request, actor: ModerationActor) -> UploadFile:
     try:
         form = await request.form(max_files=1, max_fields=0)
     except HTTPException as error:

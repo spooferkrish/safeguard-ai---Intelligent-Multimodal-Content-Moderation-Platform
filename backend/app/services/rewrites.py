@@ -29,6 +29,7 @@ from app.services.rewrite_policy import (
     validation_failure,
 )
 from app.services.rewrite_visibility import validated_evidence
+from app.services.usage_limits import reserve_usage
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +82,7 @@ def rewrite(
         else:
             ai.check_available()
             safety.check_available()
+            reserve_usage(session, user_id, "rewrite")
             assert original is not None and source is not None
             text = row.original_text or ""
             evidence = {
