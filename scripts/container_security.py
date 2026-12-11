@@ -85,7 +85,13 @@ engine.dispose()
             "safeguard-backend:phase9",
             "python",
             "-c",
-            "import os,importlib.util;from pathlib import Path;assert os.getuid()==10001;assert not Path('/app/tests').exists();assert not Path('/app/.env').exists();assert not Path('/app/data/safeguard.db').exists();assert importlib.util.find_spec('pytest') is None",
+            (
+                "import os,importlib.util;from pathlib import Path;"
+                "assert os.getuid()==10001;assert not Path('/app/tests').exists();"
+                "assert not Path('/app/.env').exists();"
+                "assert not Path('/app/data/safeguard.db').exists();"
+                "assert importlib.util.find_spec('pytest') is None"
+            ),
         ],
         capture_output=True,
         check=False,

@@ -157,7 +157,9 @@ test("provides a JavaScript-disabled fallback", async ({ browser }) => {
   });
   try {
     const page = await context.newPage();
-    await page.goto(`${process.env.E2E_BASE_URL ?? "http://127.0.0.1:3001"}/status`);
+    await page.goto(
+      `${process.env.E2E_BASE_URL ?? "http://127.0.0.1:3001"}/status`,
+    );
     await expect(
       page.getByText(/Enable JavaScript to check live connections/),
     ).toBeVisible();

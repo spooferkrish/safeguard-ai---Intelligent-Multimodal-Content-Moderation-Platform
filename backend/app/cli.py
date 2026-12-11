@@ -85,9 +85,7 @@ def main() -> None:
             backup(settings, args.destination)
         else:
             restore(args.archive, args.destination)
-        print(
-            "Storage operation completed; existing files were not overwritten."
-        )
+        print("Storage operation completed; existing files were not overwritten.")
         return
     if args.command == "evaluate":
         import httpx2

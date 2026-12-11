@@ -73,10 +73,15 @@ def verify(stack: Stack, state_file: Path, ledger: Path, output: Path) -> None:
             image_url = f"/submissions/{uploaded.json()['id']}/image"
             image_digest = hashlib.sha256(connection.get(image_url).content).hexdigest()
             complaints = (
-                "This delivery service is fucking useless. My paid order is missing. "
-                "Please investigate and refund the missing order.",
-                "Your service is idiotic and the delay is fucking ridiculous. "
-                "Please investigate my missing paid order and refund it.",
+                (
+                    "This delivery service is fucking useless. "
+                    "My paid order is missing. "
+                    "Please investigate and refund the missing order."
+                ),
+                (
+                    "Your service is idiotic and the delay is fucking ridiculous. "
+                    "Please investigate my missing paid order and refund it."
+                ),
             )
             source = view = None
             for text in complaints:
