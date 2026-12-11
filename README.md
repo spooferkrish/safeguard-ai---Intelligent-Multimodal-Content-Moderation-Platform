@@ -2,6 +2,8 @@
 
 Intelligent Multimodal Content Moderation Platform.
 
+Phase 7 completes human review with priority queues, escalation, additional review, per-submission audit history, and a live administrator dashboard backed by real aggregates. See [human moderation workflows and API contracts](docs/human-moderation.md).
+
 Phase 6 adds real registration, cookie-based JWT sessions, Argon2id passwords, and backend-enforced user/moderator/admin permissions. The private `/live` workspace now includes image uploads, personal history, reviews, profiles, and administrator tools. See [authentication setup and permissions](docs/authentication.md).
 
 Phase 5 adds a dedicated [live text workspace](http://127.0.0.1:3000/live/moderation/text), Azure OpenAI rewriting, independent safety validation, and persisted accept/reject decisions. See [OpenAI deployment setup and rewriting](docs/azure-openai-rewriting.md). The verified private deployment is `safeguard-gpt` (GPT-4.1-mini). Its limited student quota requires bounded model requests; see the setup guide for current verification and limits.
@@ -170,7 +172,7 @@ After installing backend requirements and applying migrations, follow [Azure set
 
 The backend exposes POST /api/v1/moderation/text, POST /api/v1/moderation/image and GET /api/v1/moderation/{submission_id}. Existing decision history remains at GET /api/v1/moderation/history. Use [Swagger](http://127.0.0.1:8000/docs) to exercise the live APIs.
 
-Text is limited to 5,000 Unicode code points. Backend images accept decoded PNG/JPEG, at most 4,000,000 bytes before/after normalization and dimensions from 50Ã¯Â¿Â½7200 pixels. These live-backend limits differ from the frontend's local preview limits.
+Text is limited to 5,000 Unicode code points. Backend images accept decoded PNG/JPEG, at most 4,000,000 bytes before/after normalization and dimensions from 50ÃƒÂ¯Ã‚Â¿Ã‚Â½7200 pixels. These live-backend limits differ from the frontend's local preview limits.
 
 The setup, policy-publication, error and interrupted-request recovery commands are in the Azure runbook. The opt-in live tests send two harmless requests to Azure using temporary databases. The standard backend tests use explicitly labelled test providers.
 
@@ -201,6 +203,16 @@ See [architecture](ARCHITECTURE.md), [project context](project_context.md), [Pha
 | Profile | `/live/profile` | Current account, password-confirmed edits |
 | Review queue / decision | `/live/reviews`, `/live/reviews/{id}` | Moderator and administrator |
 | Users / policies | `/live/admin/users`, `/live/admin/policies` | Administrator |
-| Organization submissions / analytics / audits | `/live/admin/submissions`, `/live/admin/analytics`, `/live/admin/audit-logs` | Administrator |
+| Organization submissions / dashboard / audits | `/live/admin/submissions`, `/live/admin/analytics`, `/live/admin/audit-logs` | Administrator |
 
 New submissions belong to the signed-in account. Historical local-operator records retain their owner and are accessible to administrators. See [Phase 6 verification](docs/phase-6-verification.md) for tests and remaining verification limits.
+
+## Human moderation and live administration
+
+Moderators open `/live/reviews` to filter flagged submissions by owner, type, category, stage, priority and UTC dates. Priority is urgent for escalations, high for additional review or severity at least 6, otherwise normal. Review details retain original text/private images, original AI scores, captured policy thresholds, validated rewrites and review/audit history.
+
+Reject, escalate and request additional review require a comment; approval does not. Escalations require an administrator's final decision. The person requesting another review cannot finalize it, even after escalation. Stale actions return a conflict and refresh the screen. Finalized records remain readable and cannot be reopened in this phase.
+
+Administrators land on `/live/admin/analytics`: total, approved, blocked/rejected, pending and high-risk submissions, trends, category distributions and real reviewer activity. The default range is thirty UTC dates. Submission metrics use creation dates; staff activity uses action dates. The global audit screen supports actor, activity, record and date filters.
+
+All four analytics APIs are administrator-only: `/api/v1/analytics/overview`, `/trends`, `/categories`, `/moderators`. Staff can read scoped audit events at `/api/v1/reviews/{id}/audit-logs`; global audits remain administrator-only. See [Phase 7 verification](docs/phase-7-verification.md) for executed proof.

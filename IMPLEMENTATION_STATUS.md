@@ -1,6 +1,6 @@
 # Implementation status
 
-**Phase 6 authentication and role workflows are implemented on native Windows, 2026-12-11.** See [Phase 6 verification](docs/phase-6-verification.md) for executed checks and the browser-verification limit.
+**Phase 7 human moderation and administrator analytics are implemented on native Windows, 2026-12-11.** See [Phase 7 verification](docs/phase-7-verification.md).
 
 ## Historical Phase 4 delivery
 
@@ -27,7 +27,7 @@
 
 See [Phase 4 verification](docs/phase-4-verification.md) and [the Azure runbook](docs/azure-content-safety.md).
 
-Historical evidence is retained in the Phase 1ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“3 verification records. The Phase 2 frontend remains the labelled sample workspace by the approved Phase 4 scope.
+Historical evidence is retained in the Phase 1ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“3 verification records. The Phase 2 frontend remains the labelled sample workspace by the approved Phase 4 scope.
 
 ## Operational boundaries
 
@@ -71,6 +71,21 @@ Current verification is recorded in [Phase 5 verification](docs/phase-5-verifica
 - [x] Verified local backup, migration 20261211_0005 and schema-drift check
 - [x] Authentication architecture, setup, recovery and verification documentation
 
-Current automated verification: 315 backend tests and 69 frontend unit tests passed; three Azure tests remain opt-in. Backend lint, formatting, strict types, frontend lint/types and a production build passed. New browser cases are implemented but have not been run: automatic approval review rejected starting the isolated frontend test server. Historical Phase 5 browser results above do not verify Phase 6.
+Phase 6 delivery-time verification: 315 backend tests and 69 frontend unit tests passed; three Azure tests remain opt-in. Backend lint, formatting, strict types, frontend lint/types and a production build passed. New browser cases are implemented but have not been run: automatic approval review rejected starting the isolated frontend test server. Historical Phase 5 browser results above do not verify Phase 6.
 
 No real administrator was provisioned with a default password. The project owner must run the interactive bootstrap command with their chosen passphrase. Azure credentials and deployment configuration remain private and unchanged.
+
+## Phase 7 delivery
+
+- [x] Enriched SQL-filtered queue: owner, type, scores, detected categories, stage, priority and stable sorting
+- [x] Approve/reject/escalate/additional-review workflow, required comments and optimistic action-ID checks
+- [x] Administrator-only escalation resolution and different-reviewer enforcement, including after escalation
+- [x] Original evidence, recorded policy thresholds, redacted rewrites, review history and scoped audits
+- [x] Real administrator dashboard, bounded UTC trends, category severity distribution and moderator activity APIs
+- [x] Shared data-driven charts, role landing/navigation, responsive review controls and global audit filters
+- [x] Submission creation and trusted CLI policy/recovery audit coverage; no audit mutation API
+- [x] Migration 20261211_0006, verified local backup, exact preservation of all ten existing application tables
+- [x] Backend suite: 362 passed, three Azure calls opt-in/skipped; strict types/lint/format passed
+- [x] Frontend unit suite: 79 passed; types/lint and optimized build passed
+
+The Phase 6 browser baseline was completed before feature work: 54 full-run passes plus two passing focused fixes. All 64 Phase 7 Edge browser tests passed. Dashboard screenshots at 1440, 768 and 390 pixels were reviewed. The full evidence is in the phase-specific verification document. No paid Azure calls or new cloud resources were introduced.

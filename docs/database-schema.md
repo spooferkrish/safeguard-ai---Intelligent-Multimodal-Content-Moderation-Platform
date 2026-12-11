@@ -9,12 +9,12 @@ Every entity has a positive integer id and UTC created_at. Users, submissions an
 | Table                | Additional fields and relationships                                                                |
 | -------------------- | -------------------------------------------------------------------------------------------------- |
 | users                | Unique normalized username/email, password_hash, role, is_active                                   |
-| submissions          | user_id â†’ users, content_type, original_text, image_path, status                                   |
-| moderation_results   | submission_id â†’ submissions, four severities, provider, raw_result JSON                            |
-| moderation_decisions | submission_id â†’ submissions, decision, reason, policy_version                                      |
-| ai_rewrites          | submission_id â†’ submissions, original_text, rewritten_text, validation_result JSON, rewrite_status |
-| review_actions       | submission_id â†’ submissions, moderator_id â†’ users, action, comments                                |
-| audit_logs           | Nullable user_id â†’ users, action, entity_type, entity_id, metadata JSON                            |
+| submissions          | user_id Ã¢â€ â€™ users, content_type, original_text, image_path, status                                   |
+| moderation_results   | submission_id Ã¢â€ â€™ submissions, four severities, provider, raw_result JSON                            |
+| moderation_decisions | submission_id Ã¢â€ â€™ submissions, decision, reason, policy_version                                      |
+| ai_rewrites          | submission_id Ã¢â€ â€™ submissions, original_text, rewritten_text, validation_result JSON, rewrite_status |
+| review_actions       | submission_id Ã¢â€ â€™ submissions, moderator_id Ã¢â€ â€™ users, action, comments                                |
+| audit_logs           | Nullable user_id Ã¢â€ â€™ users, action, entity_type, entity_id, metadata JSON                            |
 | moderation_policies  | policy_name, policy_version, category, thresholds JSON, is_active                                  |
 
 A submission retains multiple results, decisions, rewrites and review actions. Foreign keys restrict deletion of referenced rows, including loaded ORM relationships. Audit actors can be null for system events. Audit entity IDs are descriptive identifiers.
@@ -33,7 +33,7 @@ Indexes serve submission date/status/owner queries, artifact submission/date loo
 - Text requires nonblank original content of at most 5,000 Unicode code points and no image path. Original/rewrite text retains whitespace. Images require a normalized relative path and no original text.
 - Identity inputs are trimmed, lowercased ASCII without whitespace. Emails validate local/domain structure. Database normalization checks and unique indexes enforce uniqueness. Internationalized identity rules can be revisited with authentication.
 - Internal user services accept an already-produced opaque password hash. Password hashing is assigned to the authentication phase.
-- Policy thresholds contain review and block values in 0â€“7, with review â‰¤ block. The policy_version/category pair is unique.
+- Policy thresholds contain review and block values in 0Ã¢â‚¬â€œ7, with review Ã¢â€°Â¤ block. The policy_version/category pair is unique.
 - Policy version identifiers group category records logically. Decisions retain the identifier. There is no per-category policy foreign key on a decision. Services preserve version content and prevent deletion after a decision uses the version.
 - SQLite CHECK constraints enforce positive IDs, enums, content consistency, nonblank context and severity bounds. Pydantic also validates lengths, path safety, threshold structure and input types.
 
@@ -62,7 +62,7 @@ Service writes are internal Python operations. Audit insertion is explicit. Work
 | /reviews                 | Paginated submissions currently in review           |
 | /reviews/{record_id}     | Pending review detail using the submission ID       |
 
-Lists return items, total, limit, offset. Limit defaults to 20 and ranges from 1â€“100. Offset is nonnegative. IDs and offsets are bounded to signed 64-bit SQLite bind values. Lists sort newest first by creation time/ID, while review queues sort oldest first. Detail artifact arrays sort chronologically.
+Lists return items, total, limit, offset. Limit defaults to 20 and ranges from 1Ã¢â‚¬â€œ100. Offset is nonnegative. IDs and offsets are bounded to signed 64-bit SQLite bind values. Lists sort newest first by creation time/ID, while review queues sort oldest first. Detail artifact arrays sort chronologically.
 
 The shared query contract includes from_date, to_date, status, content_type, decision, limit and offset. Dates filter submission creation, including both endpoints in UTC. Reversed/invalid dates and invalid enums return 422. Decision filtering applies to history. Status/content type apply to submission-based reads. Pagination applies to lists. Review reads always require status review.
 
@@ -113,3 +113,9 @@ Revision `20261211_0005` adds two tables without altering Users or historical bu
 | auth_attempts | Integer primary key, kind, SHA-256 identity_hash/client_hash, created_at; kind/identity/time, kind/client/time and expiry indexes |
 
 The database now has ten application tables and Alembic's version table. Session IDs identify revocable JWTs; complete JWT strings and plaintext passphrases are not stored. Argon2id hashes occupy Users.password_hash. Auth attempts persist limits across process restarts; pruning removes expired sessions and attempts older than a day during credential requests. SQLite serializes credential reservations and account changes before protected writes. See [authentication architecture](authentication.md).
+
+## Phase 7 review actions
+
+Revision `20261211_0006` extends the ReviewAction CHECK constraint to approve, reject, escalate and request_review; it adds `ix_reviews_date(created_at, id)`. All historical rows and existing indexes/foreign keys remain intact. No workflow/status table is added. Current stages derive from the latest immutable action; a pending additional-review requester remains excluded after escalation.
+
+The ten application tables remain unchanged in count. Migration downgrade refuses if new handoff actions exist, preserving evidence instead of dropping it. The local pre-migration backup is named in [Phase 7 verification](phase-7-verification.md). Backups remain private and outside Git.

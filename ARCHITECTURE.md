@@ -1,6 +1,6 @@
 # Architecture
 
-SafeGuard AI has two independently executable applications. Phases 1Ã¢â‚¬â€œ3 establish native infrastructure, the sample workspace, and persistent business records. Phase 4 adds real Azure Content Safety. Phase 5 adds guarded Azure OpenAI rewriting and a separate live text workspace. Phase 6 adds revocable JWT sessions, Argon2id credentials, and role-scoped live workspaces.
+SafeGuard AI has two independently executable applications. Phases 1ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“3 establish native infrastructure, the sample workspace, and persistent business records. Phase 4 adds real Azure Content Safety. Phase 5 adds guarded Azure OpenAI rewriting and a separate live text workspace. Phase 6 adds revocable JWT sessions, Argon2id credentials, and role-scoped live workspaces.
 
 ## Request flow
 
@@ -157,3 +157,15 @@ Existing Users remain the identity store. Migration 0005 adds only revocable ses
 Review services conditionally update pending-review status, record the human decision/comment, and audit in one transaction. They preserve original Azure moderation results and decision snapshots. Administrator policy operations reuse the immutable version service. Administrator user changes deactivate accounts and protect self/last-admin access.
 
 Next.js uses request-local cached server checks and per-page role guards. The client SessionProvider handles expired-session navigation and cross-tab logout. It contains public user fields only. HttpOnly cookies are forwarded by server rendering and sent by credentialed browser requests; JWTs never enter client storage. Sample state and live data remain separate. Detailed role rules, limits, setup, and recovery are in [the authentication runbook](docs/authentication.md).
+
+## Phase 7 human review and aggregates
+
+Review stages are projections of immutable ReviewAction history, not additional submission statuses. Standard review can request another reviewer or escalate; final decisions update the existing approved/blocked status. The latest action ID supplies optimistic concurrency. The write service acquires the SQLite writer lock before reading capabilities, rechecks the session/current role, and commits status, action and sanitized audit together. A requester cannot finalize their additional review; only administrators finalize escalation. Neither operation changes original AI evidence.
+
+The review queue joins each submission with its submitter and latest original analysis/action. SQL computes stage, priority, filters and stable ordering before pagination. Source selection is shared with analytics. Missing analysis stays unknown. Staff audit reads authorize the flagged record and include only submission events plus linked rewrite IDs; unrelated login/account/policy events are excluded.
+
+Administrator analytics aggregate original submissions and ReviewAction records. Date cohorts and missing-analysis counts are explicit. Category and risk metrics use exactly one latest original result per submission; rewrites never replace that evidence. UTC daily trends are bounded to 366 dates, including derived zero days. Reviewer metrics use action dates and retain deactivated/former staff history. The review-date index supports date-range aggregation.
+
+Shared frontend charts now accept aggregate rows. Public sample callers derive their rows from fixtures; live callers validate actual API responses. The administrator dashboard is the existing live analytics route, with independent loading/error/retry panels and server-supplied review capabilities. A forbidden action does not expire a valid session; only authentication failure does.
+
+Migration 20261211_0006 extends the action CHECK constraint and adds the review-date index. Existing tables, owner IDs, statuses and evidence are retained. Downgrade refuses while handoff records exist. See [the workflow runbook](docs/human-moderation.md) and [verification](docs/phase-7-verification.md).

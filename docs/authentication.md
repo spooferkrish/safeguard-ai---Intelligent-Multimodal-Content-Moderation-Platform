@@ -13,7 +13,7 @@ Stop the backend before migration and copy the SQLite database with SQLite's bac
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers
 ```
 
-The command prompts twice for your chosen passphrase without echoing it or putting it in shell history. Use 15–128 Unicode characters. There is no default administrator password. Bootstrap refuses when an active administrator already exists. It also creates the complete default policy if absent. Ordinary registration always creates a `user`; an administrator grants staff roles in `/live/admin/users`.
+The command prompts twice for your chosen passphrase without echoing it or putting it in shell history. Use 15â€“128 Unicode characters. There is no default administrator password. Bootstrap refuses when an active administrator already exists. It also creates the complete default policy if absent. Ordinary registration always creates a `user`; an administrator grants staff roles in `/live/admin/users`.
 
 `init-auth` generates a private signing key if none exists. It does not replace configured keys or print their values. Use a random secret of at least 32 bytes. Rotating `JWT_SECRET` invalidates every existing JWT; restart the backend afterward. Never place the key in a `NEXT_PUBLIC_` variable.
 
@@ -62,7 +62,7 @@ All paths below start with `/api/v1`.
 | GET | `/submissions`, `/moderation/history` | Own paginated records |
 | GET | `/submissions/{id}`, `/submissions/{id}/image` | Authorized evidence |
 | GET | `/reviews`, `/reviews/{id}` | Staff queue and flagged evidence |
-| POST | `/reviews/{id}/decision` | action approve/reject, optional comments |
+| POST | `/reviews/{id}/decision` | approve/reject/escalate/request_review, expected_review_action_id; comments required except approval |
 | GET/PATCH | `/admin/users`, `/admin/users/{id}` | Account list / role and active status |
 | GET | `/admin/submissions`, `/admin/audit-logs`, `/analytics/overview` | Administrator organization views |
 | GET/POST | `/admin/policies` | List or publish complete immutable version |
@@ -100,3 +100,9 @@ Keep the pre-migration backup and matching private uploads. To restore it, stop 
 ## Verification
 
 See [Phase 6 verification](phase-6-verification.md) for executed checks, browser-test isolation, and remaining verification limits. The Azure deployment and its student quota are unchanged: one guarded model call per rewrite followed by independent Content Safety validation.
+
+## Phase 7 workflow authorization
+
+The administrator landing route is now `/live/admin/analytics`. All four analytics endpoints remain administrator-only. Review queue/detail and submission-scoped audits are staff-only. Escalated submissions require administrator finalization; requesting additional review prevents that same person from finalizing it, including after escalation. Backend checks are authoritative. Required comments and stale-action checks are documented in [human moderation](human-moderation.md).
+
+A 403 action denial leaves the session intact. A 401 expiry/revocation ends the private client view. Role/status administration still revokes all affected account sessions. No new credentials or authentication mechanism are introduced.

@@ -1,9 +1,9 @@
 
-# MASTER PROJECT INSTRUCTION ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ SAFEGUARD AI
+# MASTER PROJECT INSTRUCTION ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ SAFEGUARD AI
 
 Act as a senior software architect, full-stack engineer, AI engineer, cybersecurity engineer, and technical project manager.
 
-I am building a professional portfolio project called **SafeGuard AI ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ Intelligent Multimodal Content Moderation Platform**.
+I am building a professional portfolio project called **SafeGuard AI ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œ Intelligent Multimodal Content Moderation Platform**.
 
 Your responsibility is to help me develop this application step by step using clean architecture, production-quality coding practices, and real AI integrations.
 
@@ -297,3 +297,18 @@ Phase 6 implements authentication and role-based access on native Windows, 2026-
 - No new paid Azure calls are required for this authentication change. Existing safeguard-gpt configuration, one guarded call per rewrite, independent Content Safety validation and student quota remain unchanged.
 
 Setup and recovery: docs/authentication.md. Verification and operational limits: docs/phase-6-verification.md. Email recovery, MFA, refresh tokens and public hosting are outside this phase. No Docker or PostgreSQL was introduced.
+
+## Current implementation - Phase 7
+
+Phase 7 extends the authenticated live workspace with complete human moderation and administrator analytics on native Windows, 2026-12-11 (Asia/Colombo). This section supersedes earlier phase-specific limits.
+
+- ReviewAction now permits approve, reject, escalate and request_review. Derived review stages preserve existing submission statuses; approve/reject finalize approved/blocked, while handoffs remain pending. Comments are required except for approval.
+- Escalations require an administrator to finalize. Additional review requires a different reviewer, even after escalation. No self-review override or reopening is available. The last observed action ID prevents stale writes; actions/status/audit commit atomically after session/role rechecks.
+- Staff queues expose owner identity, latest original scores/categories, stage and priority. Filtering and priority/severity/date sorting occur in SQL before pagination. Detail shows original evidence, captured policy thresholds, only validated rewrite text, human history and submission-scoped audits.
+- Administrators land on /live/admin/analytics. Overview, trends, categories and moderators endpoints aggregate real SQLite rows. Latest original evidence prevents duplication; category flags overlap; missing analysis is explicit. Dashboard defaults to thirty UTC dates. Submission statistics use creation dates; moderator statistics use action dates and retain former staff.
+- Audit coverage includes submission creation and trusted local policy actions. Global audit filters remain administrator-only; scoped submission and linked-rewrite audits are staff-only. No audit mutation API exists; raw metadata/provider payloads remain withheld.
+- Shared charts accept aggregate rows; public sample pages keep separate fixture-derived data and explicit labels. Warm glass styling, themes, reduced motion and keyboard navigation are retained. Mobile menu focus and cookie fixture ignore rules were corrected during baseline verification.
+- Local migration 20261211_0006 preserves all ten application tables and adds handoff values/review-date indexing. A verified private backup precedes migration. Authentication credentials, owner assignments and original AI decisions are unchanged.
+- Verification: 362 backend tests, 79 frontend unit tests, strict types/lint/format, production build, schema-drift and SQLite integrity/preservation checks passed. All 64 Edge browser tests passed, with reviewed screenshots at 1440/768/390 pixels; proof is recorded in docs/phase-7-verification.md. Three Azure smoke tests remain opt-in; no paid calls were performed for Phase 7.
+
+The existing JWT signing secret and Azure configuration remain private. The real local database still needs its first administrator created through the interactive CLI; no default password/test staff accounts were added. No Docker, PostgreSQL, extra service, assignment system or automatic publication was introduced. See docs/human-moderation.md for API and transition rules.

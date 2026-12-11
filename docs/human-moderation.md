@@ -1,6 +1,6 @@
 # Human moderation and administrator dashboard
 
-Phase 7 implementation contract. Native Windows and SQLite remain the deployment environment. The public sample workspace stays separate from private `/live` records.
+Phase 7 workflow and operational runbook. Native Windows and SQLite remain the deployment environment. The public sample workspace stays separate from private `/live` records.
 
 ## Review decisions
 
@@ -50,3 +50,37 @@ Retain existing event names and fill missing submission-creation and trusted CLI
 Before local migration, stop the backend and take a verified SQLite backup. Extend the review-action constraint without deleting/reassigning business records. A downgrade containing new action values must refuse rather than discard evidence; restore the matching backup/code for rollback.
 
 Verification must include the outstanding Phase 6 browser baseline, authenticated submission-to-decision flows, role/ownership boundaries, concurrent handoffs, exact analytics fixtures, migration preservation, and responsive keyboard-accessible screens. Azure smoke calls remain opt-in and consume the existing quota; this phase adds no provider dependency or credential.
+
+## API contracts
+
+Every path starts with `/api/v1`. Existing cookie, Origin and role rules apply.
+
+| Method / path | Access and behavior |
+| --- | --- |
+| GET `/reviews` | Staff; Page of enriched rows with submitter, scores, detected_categories, stage and priority |
+| GET `/reviews/{id}` | Staff; existing evidence plus submitter and workflow containing allowed_actions, restriction_reason and latest_review_action_id |
+| POST `/reviews/{id}/decision` | Staff; action, comments, expected_review_action_id; returns refreshed detail |
+| GET `/reviews/{id}/audit-logs` | Staff; authorized submission and linked rewrite events, paginated |
+| GET `/analytics/overview` | Admin; existing totals/status/type/category/daily fields plus high_risk_count |
+| GET `/analytics/trends` | Admin; from_date/to_date and daily items containing total/by_status |
+| GET `/analytics/categories` | Admin; total_submissions, assessed_count, unassessed_count and category severity counts |
+| GET `/analytics/moderators` | Admin; paginated moderators and latest ten recent_actions in the selected action-date range |
+| GET `/admin/audit-logs` | Admin; sanitized paginated audit rows with actor usernames |
+
+Queue query parameters: content_type, category, user_id, stage (standard/second_review/escalated), priority (normal/high/urgent), sort (priority/severity/oldest/newest), from_date, to_date, limit and offset. Limits are 1-100; default page size is 20. General analytics retain content_type/status/date filters. Trends default to the last thirty dates when omitted; an explicit range must be ordered and at most 366 inclusive days. Other analytics preserve unbounded dates when omitted; the dashboard sends its selected dates to every endpoint.
+
+Global audit filters: actor_id, action_prefix (auth., submission., moderation., rewrite., review., policy., admin.), entity_type, entity_id and UTC dates, with limit/offset. Actor IDs are positive; textual identifiers are bounded. Raw metadata stays private.
+
+For a fresh pending review, send:
+
+```json
+{"action":"request_review","comments":"Another reviewer should inspect the context.","expected_review_action_id":null}
+```
+
+For the next action, use the returned workflow.latest_review_action_id. After a handoff, a stale null ID is rejected rather than overwriting the new stage. Missing required comments produce 422; stale/finalized actions produce 409; unauthorized final decisions produce 403. If another eligible administrator is not available, a restricted escalation stays pending until one is appointed.
+
+## Local rollout and verification
+
+Use the existing authentication setup to create the first administrator interactively; no default password is installed. Stop the backend, take a verified SQLite backup and run `python -m alembic upgrade head` from the backend virtual environment. Restart the API and rebuild/restart the frontend on matching 127.0.0.1 hostnames. Startup never migrates automatically.
+
+See [Phase 7 verification](phase-7-verification.md) for test commands, browser isolation and migration proof. Azure quota and guarded rewriting are unchanged. Email delivery, task assignment, external notifications and reopening are outside this phase.
