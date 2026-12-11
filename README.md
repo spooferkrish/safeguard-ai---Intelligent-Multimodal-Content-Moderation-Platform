@@ -76,6 +76,8 @@ separately. Azure credentials are mounted only into the backend.
 | [Safeguards](docs/phase-8-safeguards.md) | Language review, rules, shields and quotas |
 | [Storage operations](docs/storage-operations.md) | Backup, restore, migration and rollback |
 | [Azure preparation](docs/azure-deployment.md) | Single VM, managed disk, HTTPS, secrets and monitoring |
+| [Testing](docs/testing.md) | Regression commands, disposable fixtures and bounded provider verification |
+| [Container security](docs/container-security.md) | Runtime isolation, secret checks and unresolved image findings |
 | [Phase 9 report](docs/phase-9-report.md) | Executed checks, deployment status and limitations |
 
 ## Security and limitations

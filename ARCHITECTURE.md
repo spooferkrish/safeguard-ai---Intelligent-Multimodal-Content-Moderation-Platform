@@ -1,5 +1,11 @@
 # Architecture
 
+For the current Phase 9 container topology and eleven-table ER diagram, see
+[architecture and data model](docs/architecture.md). Native Windows execution
+remains supported. The deployment package uses one FastAPI worker, persistent
+SQLite/uploads, Next.js standalone and Caddy HTTPS. Azure deployment is preparation
+only; historical phase descriptions below are retained as implementation history.
+
 SafeGuard AI has two independently executable applications. Phases 1ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“3 establish native infrastructure, the sample workspace, and persistent business records. Phase 4 adds real Azure Content Safety. Phase 5 adds guarded Azure OpenAI rewriting and a separate live text workspace. Phase 6 adds revocable JWT sessions, Argon2id credentials, and role-scoped live workspaces.
 
 ## Request flow

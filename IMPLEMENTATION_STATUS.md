@@ -1,6 +1,12 @@
 # Implementation status
 
-**Phase 7 human moderation and administrator analytics are implemented on native Windows, 2026-12-11.** See [Phase 7 verification](docs/phase-7-verification.md).
+**Phase 9 containerization and deployment preparation are implemented, 2026-12-12.**
+Native Windows operation remains supported. See the [Phase 9 report](docs/phase-9-report.md)
+for executed checks, the bounded Azure run, and unresolved image security findings.
+Azure is prepared only; no public deployment or resources were created.
+
+Historical Phase 7 verification is retained below and in
+[its report](docs/phase-7-verification.md).
 
 ## Historical Phase 4 delivery
 

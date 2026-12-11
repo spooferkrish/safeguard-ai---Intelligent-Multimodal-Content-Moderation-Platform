@@ -313,7 +313,29 @@ Phase 7 extends the authenticated live workspace with complete human moderation 
 
 The existing JWT signing secret and Azure configuration remain private. The real local database still needs its first administrator created through the interactive CLI; no default password/test staff accounts were added. No Docker, PostgreSQL, extra service, assignment system or automatic publication was introduced. See docs/human-moderation.md for API and transition rules.
 
-## Current implementation - Phase 8
+## Current implementation - Phase 9
+
+Phase 9 adds optional Linux containers while preserving native Windows operation.
+Delivery is twenty descriptive commits after `d6a38d4`. One FastAPI worker owns
+SQLite and private uploads on persistent local Linux storage. Next.js standalone
+uses a public build-time browser API URL and a separate server-only internal URL.
+Caddy supplies same-origin HTTPS. Backend-only file secrets preserve JWT signing
+across recreation; migrations remain explicit and startup rejects an old schema.
+
+Production persistence, private images, session continuity, RBAC/origin/proxy
+boundaries and offline backup/restore were exercised on disposable labelled
+volumes. The bounded live run passed with five Content Safety requests and one
+guarded OpenAI request, including shields and independent revalidation. Native
+data was not imported or overwritten. Portfolio/API/architecture/install and Azure
+operations documentation are included. See `docs/phase-9-report.md` for final
+verification and `docs/container-security.md` for unresolved scanner findings.
+
+Azure preparation uses one Linux VM and a persistent managed disk, never ephemeral
+or network-shared SQLite. No cloud resources, public deployment, registry image
+publication, PostgreSQL, additional database service, or native data migration was
+performed. Future public release requires addressing the recorded image findings.
+
+## Historical implementation - Phase 8
 
 Phase 8 extends the existing native Windows/SQLite workspace on 2026-12-11 (Asia/Colombo). Original master instructions remain in force. Delivery consists of twenty descriptive commits after `febce1a`.
 
