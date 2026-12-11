@@ -1,0 +1,9 @@
+# Preparation only. Apply on a single Linux VM after mounting its managed data disk.
+services:
+  backend:
+    volumes:
+      - type: bind
+        source: ${AZURE_DATA_DIRECTORY:?Set the mounted managed-disk data directory}
+        target: /app/data
+        bind:
+          create_host_path: false
