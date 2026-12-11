@@ -41,9 +41,12 @@ export const policySchema = z.object({
 export const policyReplySchema = z.object({ version: z.string() });
 export const overviewSchema = z.object({
   total: z.number().int().nonnegative(),
-  by_status: z.record(z.string(), z.number().int().nonnegative()),
-  by_content_type: z.record(z.string(), z.number().int().nonnegative()),
-  category_flags: z.record(z.string(), z.number().int().nonnegative()),
+  by_status: z.record(statusSchema, z.number().int().nonnegative()),
+  by_content_type: z.record(
+    z.enum(["text", "image"]),
+    z.number().int().nonnegative(),
+  ),
+  category_flags: z.record(z.enum(categories), z.number().int().nonnegative()),
   unassessed_count: z.number().int().nonnegative(),
   high_risk_count: z.number().int().nonnegative(),
   daily_submissions: z.array(

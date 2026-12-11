@@ -13,7 +13,7 @@ export type User = z.infer<typeof userSchema>;
 
 export function roleHome(role: Role): string {
   return role === "admin"
-    ? "/live/admin/users"
+    ? "/live/admin/analytics"
     : role === "moderator"
       ? "/live/reviews"
       : "/live/moderation/text";

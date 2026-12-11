@@ -69,7 +69,7 @@ export function LiveShell({ children }: { children: React.ReactNode }) {
           },
           {
             href: "/live/admin/analytics",
-            label: "Analytics",
+            label: "Dashboard",
             icon: BarChart3,
           },
           {

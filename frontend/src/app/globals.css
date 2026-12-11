@@ -2369,3 +2369,55 @@ body::before {
   border-top: 1px solid var(--control);
   padding-top: 16px;
 }
+
+.live-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+}
+.dashboard-filter {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.dashboard-filter-error {
+  flex-basis: 100%;
+}
+.live-activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.live-activity-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--control);
+}
+.live-activity-list li:last-child {
+  border-bottom: 0;
+}
+@media (max-width: 1200px) {
+  .live-metric-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .live-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .live-activity-list li {
+    flex-direction: column;
+    gap: 6px;
+  }
+}
+@media (max-width: 420px) {
+  .live-metric-grid {
+    grid-template-columns: 1fr;
+  }
+  .dashboard-filter .field {
+    width: 100%;
+  }
+}

@@ -99,7 +99,7 @@ describe("real authentication boundaries", () => {
     expect(safeReturnPath("/live/history?status=review", "user")).toBe(
       "/live/history?status=review",
     );
-    expect(safeReturnPath(undefined, "admin")).toBe("/live/admin/users");
+    expect(safeReturnPath(undefined, "admin")).toBe("/live/admin/analytics");
     expect(safeReturnPath(undefined, "moderator")).toBe("/live/reviews");
   });
 });
