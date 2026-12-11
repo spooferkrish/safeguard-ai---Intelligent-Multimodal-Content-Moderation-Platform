@@ -37,8 +37,74 @@ def main() -> None:
     activate.add_argument("version")
     commands.add_parser("recover-moderation")
     commands.add_parser("recover-rewrites")
+    evaluation = commands.add_parser("evaluate")
+    evaluation.add_argument(
+        "--live",
+        action="store_true",
+        help="Explicitly spend the bounded Content Safety budget",
+    )
+    evaluation.add_argument("--max-requests", type=int, default=6, choices=range(1, 9))
+    evaluation.add_argument(
+        "--shields",
+        action="store_true",
+        help="Include up to two Prompt Shields probes within the same budget",
+    )
+    evaluation.add_argument(
+        "--output",
+        type=Path,
+        default=BACKEND_ROOT / "data" / "evaluation" / "phase8-smoke.json",
+    )
     args = parser.parse_args()
     settings = Settings()
+    if args.command == "evaluate":
+        import httpx2
+
+        from app.integrations.azure_content_safety import AzureContentSafety
+        from app.services.evaluation import evaluation_report
+        from app.services.evaluation_runner import load_cases, smoke_evaluation
+        from app.services.moderation_setup import load_policy
+
+        cases = load_cases()
+        if not args.live:
+            policy = PolicySnapshot(
+                version="evaluation-default",
+                thresholds={
+                    category: {"review": 4, "block": 6}
+                    for category in ("hate", "violence", "self-harm", "sexual")
+                },
+            )
+            print(json.dumps(evaluation_report(cases, {}, policy), indent=2))
+            return
+        engine = create_database_engine(settings)
+        try:
+            with Session(engine) as session:
+                policy = load_policy(session)
+            with httpx2.Client(
+                timeout=20,
+                follow_redirects=False,
+                transport=httpx2.HTTPTransport(retries=0),
+            ) as client:
+                report = smoke_evaluation(
+                    cases,
+                    policy,
+                    AzureContentSafety(settings, client),
+                    args.output,
+                    budget=args.max_requests,
+                    shields=args.shields,
+                    resource_identity=settings.azure_content_safety_endpoint or "",
+                )
+            print(
+                json.dumps(
+                    {
+                        "requests_used": report["requests_used"],
+                        "report": report["report"],
+                    },
+                    indent=2,
+                )
+            )
+        finally:
+            engine.dispose()
+        return
     if args.command == "init-auth":
         if settings.jwt_secret is None:
             path = BACKEND_ROOT / ".env"
