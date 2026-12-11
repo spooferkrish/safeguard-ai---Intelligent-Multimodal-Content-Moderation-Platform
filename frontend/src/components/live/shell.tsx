@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useIdentity } from "@/components/auth/session";
 import { signOut } from "@/services/auth";
@@ -46,6 +46,7 @@ export function LiveShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, endSession } = useIdentity();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const links = [
@@ -119,8 +120,11 @@ export function LiveShell({ children }: { children: React.ReactNode }) {
         <header className="topbar">
           <div className="topbar-left">
             <button
+              ref={menuTrigger}
               className="icon-button mobile-menu-control"
               aria-label="Open navigation"
+              aria-expanded={mobileOpen}
+              aria-controls="live-navigation"
               onClick={() => setMobileOpen(true)}
             >
               <Menu size={20} />
@@ -177,7 +181,14 @@ export function LiveShell({ children }: { children: React.ReactNode }) {
       <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="dialog-overlay" />
-          <DialogPrimitive.Content className="mobile-nav-content glass">
+          <DialogPrimitive.Content
+            id="live-navigation"
+            className="mobile-nav-content glass"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              menuTrigger.current?.focus();
+            }}
+          >
             <div className="section-heading">
               <Brand />
               <DialogPrimitive.Close

@@ -90,3 +90,9 @@ The updated backend was restarted on port 8000 and returned healthy/ready while 
 The private signing key was generated in ignored `backend/.env`. Azure endpoints/keys and `safeguard-gpt` deployment configuration remain there. The student quota is unchanged: one request/minute and 1,000 tokens/minute. This phase does not create cloud resources or require paid smoke calls.
 
 Email recovery, MFA, refresh tokens, public deployment and reassignment of historical operator submissions are outside scope. Production HTTPS and a supported same-site cookie topology are required before public hosting.
+
+## Browser baseline completed before Phase 7
+
+On 2026-12-11 the isolated servers launched successfully. The full Edge run passed 54 of 56 cases and exposed a live mobile-menu focus restoration defect plus a profile-test synchronization issue. Restoring focus to the menu trigger, waiting for the confirmed profile failure and cleared password field, and rebuilding resolved both; both focused reruns passed. This completes verification of all 56 baseline cases. The browser cookie fixture ignore pattern was also corrected to match the nested frontend directory; no cookie fixtures were committed.
+
+The launch-blocker description above records the earlier Phase 6 session; it no longer blocks the Phase 7 baseline. New Phase 7 proof is recorded separately.

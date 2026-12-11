@@ -199,8 +199,14 @@ test.describe("profile", () => {
     await page
       .getByRole("button", { name: "Save profile", exact: true })
       .click();
-    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.getByText("The current password is incorrect.", {exact:true})).toBeVisible();
     await expect(page).toHaveURL(/\/live\/profile/);
+    await expect(
+      page.getByRole("button", { name: "Save profile", exact: true }),
+    ).toBeEnabled();
+    await expect(
+      page.getByLabel("Current password", { exact: true }),
+    ).toHaveValue("");
     await page.getByLabel("Current password", { exact: true }).fill(password);
     await page
       .getByRole("button", { name: "Save profile", exact: true })

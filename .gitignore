@@ -45,4 +45,4 @@ backend/data/uploads/
 
 # Isolated authenticated browser-test builds and cookie fixtures
 .next-e2e/
-playwright/.auth/
+**/playwright/.auth/
