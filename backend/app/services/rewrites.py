@@ -85,7 +85,7 @@ def rewrite(
             reserve_usage(session, user_id, "rewrite")
             assert original is not None and source is not None
             text = row.original_text or ""
-            evidence = {
+            evidence: dict[str, object] = {
                 "contract_version": 2,
                 "shield_status": "pending"
                 if settings.azure_prompt_shields_enabled

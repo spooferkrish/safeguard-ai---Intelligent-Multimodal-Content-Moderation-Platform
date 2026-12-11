@@ -8,8 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import BACKEND_ROOT
 from app.database.session import create_database_engine
-from app.models import AIRewrite, Submission
-from app.services.moderation_setup import setup
+from app.models import AIRewrite
 
 
 def test_existing_rewrite_survives_upgrade_and_downgrade(settings):
@@ -19,16 +18,22 @@ def test_existing_rewrite_survives_upgrade_and_downgrade(settings):
     engine = create_database_engine(settings)
     try:
         with Session(engine, expire_on_commit=False) as session:
-            user_id = setup(session)
             with session.begin():
-                row = Submission(
-                    user_id=user_id,
-                    content_type="text",
-                    original_text="Original",
-                    status="review",
+                session.execute(
+                    text(
+                        "INSERT INTO users (id,username,email,password_hash,"
+                        "role,is_active,created_at,updated_at) VALUES "
+                        "(1,'legacy','legacy@example.test','disabled','user',"
+                        "1,'2026-12-10','2026-12-10')"
+                    )
                 )
-                session.add(row)
-                session.flush()
+                session.execute(
+                    text(
+                        "INSERT INTO submissions (id,user_id,content_type,"
+                        "original_text,status,created_at,updated_at) VALUES "
+                        "(1,1,'text','Original','review','2026-12-10','2026-12-10')"
+                    )
+                )
                 session.execute(
                     text(
                         "INSERT INTO ai_rewrites (submission_id, original_text, "
@@ -36,7 +41,7 @@ def test_existing_rewrite_survives_upgrade_and_downgrade(settings):
                         "VALUES (:id, 'Original', 'Historical alternative', "
                         "'validated', '2026-12-10 00:00:00')"
                     ),
-                    {"id": row.id},
+                    {"id": 1},
                 )
         command.upgrade(config, "head")
         with Session(engine) as session:

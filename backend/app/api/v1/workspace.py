@@ -15,7 +15,12 @@ from app.database.session import SessionDependency
 from app.models.types import ContentType, Decision, Status
 from app.repositories import workspace as repository
 from app.schemas.audits import AuditFilters, AuditRead
-from app.schemas.reviews import ReviewDetail, ReviewFilters, ReviewSummary
+from app.schemas.reviews import (
+    ReviewDecision,
+    ReviewDetail,
+    ReviewFilters,
+    ReviewSummary,
+)
 from app.schemas.workspace import (
     Filters,
     HistoryRead,
@@ -26,7 +31,6 @@ from app.schemas.workspace import (
 from app.services import reviews as review_service
 from app.services import workspace
 from app.services.records import MissingRecord
-from app.services.reviews import ReviewDecision
 from app.services.reviews import decide as decide_review
 
 router = APIRouter(tags=["Workspace"])

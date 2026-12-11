@@ -9,7 +9,7 @@ from app.api.authentication import Admin
 from app.api.v1.workspace import FilterDependency, RecordID
 from app.database.session import SessionDependency
 from app.models import ModerationPolicy, PolicyRules
-from app.schemas.audits import AuditFilters
+from app.schemas.audits import AuditFilters, AuditRead
 from app.schemas.auth import PublicUser
 from app.schemas.workspace import Page, SubmissionSummary
 from app.services import admin, workspace
@@ -41,10 +41,10 @@ def all_submissions(
     return workspace.list_submissions(session, query)
 
 
-@router.get("/audit-logs", response_model=Page[admin.AuditRead])
+@router.get("/audit-logs", response_model=Page[AuditRead])
 def audits(
     actor: Admin, session: SessionDependency, query: Annotated[AuditFilters, Query()]
-) -> Page[admin.AuditRead]:
+) -> Page[AuditRead]:
     return admin.audit_logs(session, query)
 
 

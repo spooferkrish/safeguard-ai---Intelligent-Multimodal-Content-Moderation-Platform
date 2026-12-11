@@ -21,7 +21,7 @@ def content_language(text: str, declared: str = "en") -> str:
         return "ta"
     if declared != "en" or any(c.isalpha() and not c.isascii() for c in text):
         return declared if declared in {"si", "ta"} else "und"
-    # shortcut: Latin transliteration cannot be identified, require honest language input.
+    # shortcut: Latin transliteration is undetectable, require honest language input.
     return "en"
 
 

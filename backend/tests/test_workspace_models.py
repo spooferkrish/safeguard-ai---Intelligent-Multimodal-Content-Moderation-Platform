@@ -384,6 +384,7 @@ def test_migration_schema_matches_metadata(database):
         "review_actions",
         "audit_logs",
         "moderation_policies",
+        "policy_rules",
     }
     assert inspect(database).get_foreign_keys("submissions")
     assert inspect(database).get_indexes("submissions")

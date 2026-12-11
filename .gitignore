@@ -42,6 +42,7 @@ Thumbs.db
 
 # Private moderation uploads
 backend/data/uploads/
+backend/data/evaluation/
 
 # Isolated authenticated browser-test builds and cookie fixtures
 .next-e2e/

@@ -40,7 +40,8 @@ def downgrade() -> None:
         bind.scalar(sa.text(query))
         for query in (
             "SELECT count(*) FROM policy_rules",
-            "SELECT count(*) FROM submissions WHERE language IS NOT NULL OR context IS NOT NULL OR fingerprint IS NOT NULL OR duplicate_detected=1",
+            "SELECT count(*) FROM submissions WHERE language IS NOT NULL "
+            "OR context IS NOT NULL OR fingerprint IS NOT NULL OR duplicate_detected=1",
             "SELECT count(*) FROM review_actions WHERE feedback IS NOT NULL",
         )
     ):

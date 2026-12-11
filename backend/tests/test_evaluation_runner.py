@@ -1,3 +1,5 @@
+import pytest
+
 from app.integrations.content_safety import Analysis
 from app.models.types import Category
 from app.services.evaluation_runner import load_cases, smoke_evaluation
@@ -51,3 +53,21 @@ def test_dataset_coverage_and_bounded_resumable_smoke(tmp_path, monkeypatch):
     )
     assert provider.calls == 8
     assert cases[0].text not in path.read_text(encoding="utf-8")
+
+
+def test_locked_checkpoint_never_reaches_provider(tmp_path):
+    output = tmp_path / "report.json"
+    output.with_suffix(".json.lock").touch()
+    policy = PolicySnapshot(
+        version="fixture", thresholds={c: {"review": 4, "block": 6} for c in Category}
+    )
+    with pytest.raises(ValueError, match="locked"):
+        smoke_evaluation(
+            load_cases(),
+            policy,
+            None,
+            output,
+            budget=8,
+            shields=True,
+            resource_identity="fixture",
+        )

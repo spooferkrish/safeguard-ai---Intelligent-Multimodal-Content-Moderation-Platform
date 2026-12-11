@@ -10,9 +10,7 @@ from app.services.content_rules import BlockRule, matching_action
 
 class PolicySnapshot(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
-    version: str = Field(
-        min_length=1, max_length=80, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$"
-    )
+    version: str = Field(min_length=1, max_length=80)
     thresholds: dict[Category, Thresholds]
     blocklist: tuple[BlockRule, ...] = Field(default=(), max_length=50)
 

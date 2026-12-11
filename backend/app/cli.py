@@ -12,9 +12,11 @@ from sqlalchemy.orm import Session
 from app.core.config import BACKEND_ROOT, Settings
 from app.database.session import create_database_engine
 from app.models import Submission
+from app.models.types import Category
 from app.repositories import moderation as repository
 from app.repositories import rewrites
 from app.schemas.auth import Registration
+from app.schemas.inputs import Thresholds
 from app.services.auth_setup import bootstrap_admin, reset_password
 from app.services.moderation_policy import PolicySnapshot
 from app.services.moderation_setup import activate_policy, publish_policy, setup
@@ -69,8 +71,7 @@ def main() -> None:
             policy = PolicySnapshot(
                 version="evaluation-default",
                 thresholds={
-                    category: {"review": 4, "block": 6}
-                    for category in ("hate", "violence", "self-harm", "sexual")
+                    category: Thresholds(review=4, block=6) for category in Category
                 },
             )
             print(json.dumps(evaluation_report(cases, {}, policy), indent=2))
