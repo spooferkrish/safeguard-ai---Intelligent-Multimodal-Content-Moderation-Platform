@@ -172,7 +172,9 @@ export function LiveReview({ id }: { id: number }) {
                   </>
                 )}
                 {busy && (
-                  <Notice live>Saving the review and its audit record?</Notice>
+                  <Notice live>
+                    Saving the review and its audit record...
+                  </Notice>
                 )}
                 {item.status !== "review" && (
                   <p className="muted">

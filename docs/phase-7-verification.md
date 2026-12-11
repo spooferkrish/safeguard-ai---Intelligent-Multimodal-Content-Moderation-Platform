@@ -85,3 +85,15 @@ Downgrade refuses while escalate/request_review records exist, preventing silent
 The local database had zero active administrators when checked. No default password or known test account was installed in the real database. Create the first administrator interactively using [the authentication guide](authentication.md#first-administrator).
 
 JWT and Azure configuration remain private and unchanged. No paid Azure calls or new cloud resources were required. The existing student quota and independently validated rewrite workflow remain unchanged. An additional-review request can stay pending until a different authorized reviewer is available; there is no self-review override or reopening in this phase.
+
+## Final local runtime state
+
+The regular frontend was rebuilt for `http://127.0.0.1:8000/api/v1`; formatting, lint and production compilation passed after the final copy cleanup. The updated project backend is running on port 8000. Health/readiness succeeded, and all new protected business endpoints returned 401 without a session.
+
+Automatic approval review rejected launching the regular frontend on port 3000 with the reason `blocked by policy`. The isolated production-mode frontend on port 3001 completed all 64 Edge cases; this does not mean the main frontend process was started. Start it manually from `frontend/`:
+
+```powershell
+npm.cmd run start -- --hostname 127.0.0.1 --port 3000
+```
+
+Isolated test servers are stopped after verification. The user's existing changes to `backend/.env.example` and `phase_7.md` are intentionally left outside the Phase 7 delivery commits.

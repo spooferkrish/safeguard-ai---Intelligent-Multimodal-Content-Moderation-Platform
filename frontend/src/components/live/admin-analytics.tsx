@@ -174,7 +174,7 @@ export function AdminAnalytics() {
             )}
             <p className="small muted">
               Totals include processing and failed submissions. Outcomes reflect
-              each submission?s current status.
+              the current status of each submission.
             </p>
           </section>
           <section className="glass panel stack">
