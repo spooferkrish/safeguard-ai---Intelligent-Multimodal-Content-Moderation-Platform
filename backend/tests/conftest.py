@@ -31,6 +31,7 @@ def clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         "AZURE_OPENAI_API_VERSION",
         "MODERATION_OPERATOR_USER_ID",
         "UPLOAD_DIRECTORY",
+        "SECRETS_DIRECTORY",
     ):
         monkeypatch.delenv(name, raising=False)
 

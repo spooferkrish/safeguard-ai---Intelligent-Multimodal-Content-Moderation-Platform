@@ -1,11 +1,17 @@
 """Validated environment configuration, independent of the launch directory."""
 
+import os
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import (
+    BaseSettings,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+)
+from pydantic_settings.sources import SecretsSettingsSource
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
 
@@ -16,6 +22,26 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=BACKEND_ROOT / ".env", env_file_encoding="utf-8", extra="ignore"
     )
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        directory = os.getenv("SECRETS_DIRECTORY")
+        if directory:
+            if not Path(directory).is_dir():
+                raise ValueError("Configured secrets directory is unavailable")
+            if getattr(file_secret_settings, "secrets_dir", None) is None:
+                file_secret_settings = SecretsSettingsSource(
+                    settings_cls, secrets_dir=directory
+                )
+            return init_settings, env_settings, file_secret_settings, dotenv_settings
+        return init_settings, env_settings, dotenv_settings, file_secret_settings
 
     app_env: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
