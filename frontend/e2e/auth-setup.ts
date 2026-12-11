@@ -1,5 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { request } from "@playwright/test";
+import { testTLS } from "./environment";
 
 export default async function setup() {
   await mkdir("playwright/.auth", { recursive: true });
@@ -14,6 +15,7 @@ export default async function setup() {
     "otheradmin",
   ]) {
     const client = await request.newContext({
+      ...testTLS,
       extraHTTPHeaders: { Origin: origin },
     });
     const response = await client.post(api + "/auth/login", {

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { testTLS } from "./environment";
 
 const api = process.env.E2E_API_BASE_URL ?? "http://127.0.0.1:8001/api/v1";
 const docs = api.replace(/\/api\/v1$/, "") + "/docs";
@@ -150,7 +151,10 @@ for (const width of [1440, 768, 390]) {
 }
 
 test("provides a JavaScript-disabled fallback", async ({ browser }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
+  const context = await browser.newContext({
+    ...testTLS,
+    javaScriptEnabled: false,
+  });
   try {
     const page = await context.newPage();
     await page.goto("http://127.0.0.1:3001/status");

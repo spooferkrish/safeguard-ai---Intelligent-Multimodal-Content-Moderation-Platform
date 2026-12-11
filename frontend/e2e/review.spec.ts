@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { testTLS } from "./environment";
 
 const api = process.env.E2E_API_BASE_URL ?? "http://127.0.0.1:8001/api/v1";
 
@@ -72,6 +73,7 @@ test.describe("human moderation", () => {
       page.getByRole("button", { name: "Approve submission", exact: true }),
     ).toHaveCount(0);
     const other = await browser.newContext({
+      ...testTLS,
       storageState: "playwright/.auth/second.json",
     });
     const second = await other.newPage();
@@ -88,6 +90,7 @@ test.describe("human moderation", () => {
       "review.request_review",
     );
     const owner = await browser.newContext({
+      ...testTLS,
       storageState: "playwright/.auth/member.json",
     });
     const response = await owner.request.get(api + "/submissions/5");
@@ -122,6 +125,7 @@ test.describe("human moderation", () => {
     await page.getByLabel("Priority", { exact: true }).selectOption("urgent");
     await expect(page.getByRole("table")).toContainText("Submission 6");
     const admin = await browser.newContext({
+      ...testTLS,
       storageState: "playwright/.auth/admin.json",
     });
     const review = await admin.newPage();
@@ -156,6 +160,7 @@ test.describe("human moderation", () => {
   }) => {
     const other = await browser.newContext({
       storageState: "playwright/.auth/second.json",
+      ...testTLS,
     });
     const second = await other.newPage();
     await page.goto("/live/reviews/7");

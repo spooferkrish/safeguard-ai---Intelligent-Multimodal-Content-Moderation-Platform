@@ -26,10 +26,11 @@ if not path.is_relative_to(
     raise RuntimeError("Browser tests require a named temporary database")
 settings = Settings(
     _env_file=None,
-    app_env="test",
+    _secrets_dir=[],
+    app_env="production" if os.getenv("E2E_HTTPS") == "1" else "test",
     database_url=f"sqlite:///{path.as_posix()}",
     jwt_secret=token_urlsafe(48),
-    cors_origins=["http://127.0.0.1:3001"],
+    cors_origins=[os.getenv("E2E_FRONTEND_ORIGIN", "http://127.0.0.1:3001")],
     upload_directory=path.parent / (path.stem + "-uploads"),
 )
 config = Config(str(BACKEND_ROOT / "alembic.ini"))

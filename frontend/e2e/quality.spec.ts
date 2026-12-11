@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { testTLS } from "./environment";
 
 const api = process.env.E2E_API_BASE_URL ?? "http://127.0.0.1:8001/api/v1";
 
@@ -103,6 +104,7 @@ test.describe("structured feedback", () => {
       page.getByText("Feedback: Language issue", { exact: true }),
     ).toBeVisible();
     const owner = await browser.newContext({
+      ...testTLS,
       storageState: "playwright/.auth/member.json",
     });
     try {

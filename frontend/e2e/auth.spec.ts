@@ -21,6 +21,7 @@ test("server guards, real sign-in, HttpOnly cookies and cross-tab logout", async
     (item) => item.name === "safeguard_session",
   );
   expect(cookie?.httpOnly).toBe(true);
+  expect(cookie?.secure).toBe(new URL(origin).protocol === "https:");
   expect(cookie?.sameSite).toBe("Lax");
   expect(
     await page.evaluate(
