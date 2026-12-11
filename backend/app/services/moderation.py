@@ -1,6 +1,7 @@
 """Synchronous provider work happens outside short database transactions."""
 
 import logging
+from hashlib import sha256
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -12,7 +13,7 @@ from app.models.types import ContentType, Decision
 from app.repositories import moderation as repository
 from app.schemas.workspace import SubmissionDetail
 from app.services.auth import require_actor
-from app.services.content_rules import content_language
+from app.services.content_rules import content_language, normalized_text
 from app.services.image_storage import PreparedImage, discard_image, save_image
 from app.services.moderation_policy import evaluate
 from app.services.moderation_setup import load_policy
@@ -49,6 +50,12 @@ def moderate(
                 filename,
             )
             record_id = submission.id
+            content = (
+                image.content
+                if image is not None
+                else normalized_text(text or "").encode()
+            )
+            repository.mark_duplicate(session, submission, sha256(content).hexdigest())
             submission.language = (
                 content_language(text, language) if text is not None else None
             )

@@ -58,6 +58,23 @@ def begin_submission(
     return record
 
 
+def mark_duplicate(session: Session, record: Submission, fingerprint: str) -> None:
+    record.duplicate_detected = (
+        session.scalar(
+            select(Submission.id)
+            .where(
+                Submission.user_id == record.user_id,
+                Submission.content_type == record.content_type,
+                Submission.fingerprint == fingerprint,
+                Submission.id != record.id,
+            )
+            .limit(1)
+        )
+        is not None
+    )
+    record.fingerprint = fingerprint
+
+
 def complete(
     session: Session,
     record_id: int,
