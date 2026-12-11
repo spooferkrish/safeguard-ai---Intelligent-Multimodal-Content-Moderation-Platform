@@ -28,6 +28,20 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("setup-moderation")
     commands.add_parser("init-auth")
+    containers = commands.add_parser("init-containers")
+    containers.add_argument(
+        "--directory", type=Path, default=BACKEND_ROOT.parent / ".local"
+    )
+    containers.add_argument("--from-native-azure", action="store_true")
+    archive = commands.add_parser(
+        "backup-storage", help="Stop the backend before backing up database and uploads"
+    )
+    archive.add_argument("destination", type=Path)
+    restoration = commands.add_parser(
+        "restore-storage", help="Restore a verified archive into an empty directory"
+    )
+    restoration.add_argument("archive", type=Path)
+    restoration.add_argument("destination", type=Path)
     bootstrap = commands.add_parser("bootstrap-admin")
     bootstrap.add_argument("--username", required=True)
     bootstrap.add_argument("--email", required=True)
@@ -58,6 +72,23 @@ def main() -> None:
     )
     args = parser.parse_args()
     settings = Settings()
+    if args.command == "init-containers":
+        from app.services.container_setup import initialize
+
+        initialize(args.directory, settings, from_native_azure=args.from_native_azure)
+        print("Private container configuration is ready. Credentials were not printed.")
+        return
+    if args.command in {"backup-storage", "restore-storage"}:
+        from app.services.storage_backup import backup, restore
+
+        if args.command == "backup-storage":
+            backup(settings, args.destination)
+        else:
+            restore(args.archive, args.destination)
+        print(
+            "Storage operation completed; existing files were not overwritten."
+        )
+        return
     if args.command == "evaluate":
         import httpx2
 
