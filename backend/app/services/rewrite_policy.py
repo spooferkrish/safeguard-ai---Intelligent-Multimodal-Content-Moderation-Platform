@@ -5,6 +5,7 @@ from hashlib import sha256
 from app.integrations.content_safety import Analysis, ModerationError
 from app.models import ModerationResult, Submission
 from app.models.types import Category, ContentType, Decision, Status
+from app.services.content_rules import content_language
 from app.services.moderation_policy import PolicySnapshot, evaluate
 
 MAX_ATTEMPTS = 3
@@ -48,6 +49,10 @@ def eligibility(
 ) -> str | None:
     if row.content_type != ContentType.TEXT or not row.original_text:
         return "text_required"
+    if content_language(row.original_text, row.language or "en") != "en":
+        return "language_requires_human_review"
+    if row.context:
+        return "context_requires_human_review"
     if row.status not in {Status.APPROVED, Status.REVIEW}:
         return "submission_not_eligible"
     if original is None or original.provider != "azure_content_safety":
@@ -56,7 +61,7 @@ def eligibility(
         original.validate()
     except (ValueError, ModerationError):
         return "verified_moderation_required"
-    if evaluate(original, policy)[0] == Decision.BLOCKED:
+    if evaluate(original, policy, text=row.original_text)[0] == Decision.BLOCKED:
         return "submission_not_eligible"
     scores = original.severities
     if any(score == 6 for score in scores.values()) or (
@@ -69,13 +74,19 @@ def eligibility(
 
 
 def validation_failure(
-    original: Analysis, candidate: Analysis, policy: PolicySnapshot
+    original: Analysis,
+    candidate: Analysis,
+    policy: PolicySnapshot,
+    *,
+    text: str | None = None,
 ) -> str | None:
     original.validate()
     candidate.validate()
     if candidate.provider != "azure_content_safety":
         return "verified_moderation_required"
-    if evaluate(candidate, policy)[0] != Decision.APPROVED:
+    if text is not None and content_language(text) != "en":
+        return "language_requires_human_review"
+    if evaluate(candidate, policy, text=text)[0] != Decision.APPROVED:
         return "rewrite_not_approved"
     if any(candidate.severities[c] > original.severities[c] for c in Category):
         return "rewrite_severity_increased"

@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, StrictInt, field_validator
+from pydantic import BaseModel, ConfigDict, StrictInt, field_validator, model_validator
 
 from app.integrations.content_safety import Analysis
 from app.models.types import Category, RewriteStatus, Status
@@ -24,12 +24,19 @@ class RewriteDecisionRequest(BaseModel):
 
 
 class ValidatedEvidence(BaseModel):
-    contract_version: Literal[1]
+    contract_version: Literal[1, 2]
+    shield_status: Literal["disabled", "passed"] | None = None
     validation_passed: Literal[True]
     source_result_id: PositiveID
     original_scores: dict[Category, StrictInt]
     rewritten_scores: dict[Category, StrictInt]
     policy_snapshot: PolicySnapshot
+
+    @model_validator(mode="after")
+    def shield_evidence(self) -> "ValidatedEvidence":
+        if self.contract_version == 2 and self.shield_status is None:
+            raise ValueError("Shield state is required for new evidence")
+        return self
 
     @field_validator("original_scores", "rewritten_scores")
     @classmethod
@@ -50,6 +57,7 @@ class RewriteAttemptRead(BaseModel):
 
 
 class RewriteView(BaseModel):
+    prompt_shields_enabled: bool = False
     submission_id: PositiveID
     submission_status: Status
     original_text: str | None

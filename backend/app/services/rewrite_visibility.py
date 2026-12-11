@@ -26,7 +26,12 @@ def validated_evidence(row: AIRewrite) -> ValidatedEvidence | None:
             return None
         original = Analysis("azure_content_safety", evidence.original_scores, {})
         candidate = Analysis("azure_content_safety", evidence.rewritten_scores, {})
-        if validation_failure(original, candidate, evidence.policy_snapshot):
+        if validation_failure(
+            original,
+            candidate,
+            evidence.policy_snapshot,
+            text=row.rewritten_text if evidence.contract_version == 2 else None,
+        ):
             return None
         return evidence
     except (ValueError, ValidationError, ModerationError):

@@ -84,7 +84,10 @@ def rewrite(
             assert original is not None and source is not None
             text = row.original_text or ""
             evidence = {
-                "contract_version": 1,
+                "contract_version": 2,
+                "shield_status": "pending"
+                if settings.azure_prompt_shields_enabled
+                else "disabled",
                 "validation_passed": False,
                 "code": "rewrite_pending",
                 "source_result_id": source.id,
@@ -115,6 +118,11 @@ def rewrite(
     started = monotonic()
     candidate: str | None = None
     try:
+        if settings.azure_prompt_shields_enabled:
+            if safety.shield_prompt(text):
+                evidence["shield_status"] = "attack_detected"
+                raise ModerationError(422, "prompt_injection_detected")
+            evidence["shield_status"] = "passed"
         suggestion = ai.suggest(text)
         evidence["model"] = suggestion.model
         evidence["purpose"] = suggestion.purpose
@@ -128,7 +136,7 @@ def rewrite(
             evidence["rewritten_scores"] = {
                 c.value: s for c, s in analysis.severities.items()
             }
-            failure = validation_failure(original, analysis, policy)
+            failure = validation_failure(original, analysis, policy, text=candidate)
             evidence["code"] = failure or "rewrite_validated"
             evidence["validation_passed"] = failure is None
         if monotonic() - started > 90:
@@ -228,6 +236,7 @@ def get_view(
         reason = "rewrite_source_changed"
     metadata = latest.validation_result or {} if latest is not None else {}
     return RewriteView(
+        prompt_shields_enabled=settings.azure_prompt_shields_enabled,
         submission_id=submission_id,
         submission_status=row.status,
         original_text=row.original_text,
@@ -306,7 +315,7 @@ def decide(
             original = result_analysis(source)
             candidate = Analysis("azure_content_safety", evidence.rewritten_scores, {})
             if eligibility(submission, original, policy) or validation_failure(
-                original, candidate, policy
+                original, candidate, policy, text=row.rewritten_text
             ):
                 raise ModerationError(409, "rewrite_policy_changed")
         row.rewrite_status = target
