@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { SelectField } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Notice } from "@/components/ui/feedback";
 import { PageHeading } from "@/components/workspace/page-heading";
@@ -46,33 +47,31 @@ export function LiveReviewQueue() {
       />
       <section className="glass panel stack">
         <div className="review-filters">
-          <label className="field">
-            Content type
-            <select
-              className="select"
-              value={filters.content_type}
-              onChange={(e) => change("content_type", e.target.value)}
-            >
-              <option value="">All types</option>
-              <option value="text">Text</option>
-              <option value="image">Image</option>
-            </select>
-          </label>
-          <label className="field">
-            Detected category
-            <select
-              className="select"
-              value={filters.category}
-              onChange={(e) => change("category", e.target.value)}
-            >
-              <option value="">All categories</option>
-              {categories.map((category) => (
-                <option key={category} value={category}>
-                  {categoryLabels[category]}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            id="queue-content-type"
+            label="Content type"
+
+            value={filters.content_type}
+            onChange={(e) => change("content_type", e.target.value)}
+          >
+            <option value="">All types</option>
+            <option value="text">Text</option>
+            <option value="image">Image</option>
+          </SelectField>
+          <SelectField
+            id="queue-detected-category"
+            label="Detected category"
+
+            value={filters.category}
+            onChange={(e) => change("category", e.target.value)}
+          >
+            <option value="">All categories</option>
+            {categories.map((category) => (
+              <option key={category} value={category}>
+                {categoryLabels[category]}
+              </option>
+            ))}
+          </SelectField>
           <label className="field">
             Submitter ID
             <input
@@ -84,47 +83,44 @@ export function LiveReviewQueue() {
               onChange={(e) => change("user_id", e.target.value)}
             />
           </label>
-          <label className="field">
-            Review stage
-            <select
-              className="select"
-              value={filters.stage}
-              onChange={(e) => change("stage", e.target.value)}
-            >
-              <option value="">All stages</option>
-              {["standard", "second_review", "escalated"].map((stage) => (
-                <option key={stage} value={stage}>
-                  {stageLabels[stage as keyof typeof stageLabels]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            Priority
-            <select
-              className="select"
-              value={filters.priority}
-              onChange={(e) => change("priority", e.target.value)}
-            >
-              <option value="">All priorities</option>
-              <option value="urgent">Urgent</option>
-              <option value="high">High</option>
-              <option value="normal">Normal</option>
-            </select>
-          </label>
-          <label className="field">
-            Sort by
-            <select
-              className="select"
-              value={filters.sort}
-              onChange={(e) => change("sort", e.target.value)}
-            >
-              <option value="priority">Priority, then oldest</option>
-              <option value="severity">Highest severity</option>
-              <option value="oldest">Oldest first</option>
-              <option value="newest">Newest first</option>
-            </select>
-          </label>
+          <SelectField
+            id="queue-review-stage"
+            label="Review stage"
+
+            value={filters.stage}
+            onChange={(e) => change("stage", e.target.value)}
+          >
+            <option value="">All stages</option>
+            {["standard", "second_review", "escalated"].map((stage) => (
+              <option key={stage} value={stage}>
+                {stageLabels[stage as keyof typeof stageLabels]}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            id="queue-priority"
+            label="Priority"
+
+            value={filters.priority}
+            onChange={(e) => change("priority", e.target.value)}
+          >
+            <option value="">All priorities</option>
+            <option value="urgent">Urgent</option>
+            <option value="high">High</option>
+            <option value="normal">Normal</option>
+          </SelectField>
+          <SelectField
+            id="queue-sort-by"
+            label="Sort by"
+
+            value={filters.sort}
+            onChange={(e) => change("sort", e.target.value)}
+          >
+            <option value="priority">Priority, then oldest</option>
+            <option value="severity">Highest severity</option>
+            <option value="oldest">Oldest first</option>
+            <option value="newest">Newest first</option>
+          </SelectField>
           <label className="field">
             From date (UTC)
             <input

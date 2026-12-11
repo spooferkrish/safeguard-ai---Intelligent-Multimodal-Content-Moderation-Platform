@@ -119,7 +119,7 @@ test.describe("moderator", () => {
       (
         await context.request.post(api + "/reviews/1/decision", {
           headers: { Origin: origin },
-          data: { action: "reject" },
+          data: { action: "reject", comments: "Stale review" },
         })
       ).status(),
     ).toBe(409);
@@ -169,7 +169,7 @@ test.describe("administrator", () => {
     ).toBeVisible();
     await page.goto("/live/admin/analytics");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      "analytics",
+      "Moderation dashboard",
     );
     await page.goto("/live/admin/audit-logs");
     await expect(page.getByRole("table")).toContainText("policy");
@@ -199,7 +199,9 @@ test.describe("profile", () => {
     await page
       .getByRole("button", { name: "Save profile", exact: true })
       .click();
-    await expect(page.getByText("The current password is incorrect.", {exact:true})).toBeVisible();
+    await expect(
+      page.getByText("The current password is incorrect.", { exact: true }),
+    ).toBeVisible();
     await expect(page).toHaveURL(/\/live\/profile/);
     await expect(
       page.getByRole("button", { name: "Save profile", exact: true }),

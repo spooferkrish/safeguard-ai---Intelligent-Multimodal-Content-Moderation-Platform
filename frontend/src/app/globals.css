@@ -2421,3 +2421,31 @@ body::before {
     width: 100%;
   }
 }
+
+/* Live records keep their column meaning when legacy tables collapse on mobile. */
+@media (max-width: 640px) {
+  .live-workspace .data-table.responsive-table tr {
+    display: block;
+  }
+  .live-workspace .data-table.responsive-table td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(96px, 0.85fr) minmax(0, 1.15fr);
+    gap: 4px 16px;
+    margin: 8px 0;
+    font-size: 13px;
+    color: var(--foreground);
+    align-items: start;
+  }
+  .live-workspace .data-table.responsive-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--muted-foreground);
+    font-size: 12px;
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .live-workspace .data-table.responsive-table td[data-label] > * {
+    grid-column: 2;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

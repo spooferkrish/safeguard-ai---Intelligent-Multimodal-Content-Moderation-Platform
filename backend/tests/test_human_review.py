@@ -1,11 +1,13 @@
 """Authenticated submission-to-final-decision and competing handoff workflows."""
 
 from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
 from threading import Barrier
 from types import SimpleNamespace
 
 import pytest
 from auth_helpers import account, authorize
+from PIL import Image
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -252,3 +254,28 @@ def test_queue_filters_validate_ids_dates_and_report_actual_submitter(review_cas
         "from_date=2026-12-12&to_date=2026-12-01",
     ]:
         assert case.client.get("/api/v1/reviews?" + query).status_code == 422
+
+
+def test_authenticated_image_submission_to_final_rejection(review_case, tmp_path):
+    case = review_case
+    case.settings.upload_directory = tmp_path / "private-images"
+    image = BytesIO()
+    Image.new("RGB", (128, 128), "white").save(image, format="PNG")
+    sign(case, "owner")
+    response = case.client.post(
+        "/api/v1/moderation/image",
+        files={"file": ("fixture.png", image.getvalue(), "image/png")},
+    )
+    assert response.status_code == 201, response.text
+    case.id = response.json()["id"]
+    assert case.client.get(f"/api/v1/submissions/{case.id}/image").status_code == 200
+    sign(case, "first")
+    result = decide(case, "reject", comments="Image context reviewed and rejected")
+    assert result.status_code == 200, result.text
+    assert result.json()["status"] == "blocked"
+    sign(case, "owner")
+    detail = case.client.get(f"/api/v1/submissions/{case.id}").json()
+    assert (
+        detail["review_actions"][0]["comments"] == "Image context reviewed and rejected"
+    )
+    assert detail["decisions"][0]["decision"] == "review"

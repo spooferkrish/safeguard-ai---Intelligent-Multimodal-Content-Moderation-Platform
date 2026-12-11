@@ -1,5 +1,21 @@
 import type { ComponentProps } from "react";
 
+export function SelectField({
+  label,
+  id,
+  children,
+  ...props
+}: ComponentProps<"select"> & { id: string; label: string }) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <select {...props} id={id} className="select">
+        {children}
+      </select>
+    </div>
+  );
+}
+
 export function InputField({
   label,
   error,

@@ -47,6 +47,8 @@ with Session(engine) as session, session.begin():
             ("member", Role.USER),
             ("profile", Role.USER),
             ("target", Role.USER),
+            ("second", Role.MODERATOR),
+            ("otheradmin", Role.ADMIN),
         ):
             user = User(
                 username="browser-" + name,
@@ -83,13 +85,41 @@ with Session(engine) as session, session.begin():
                 status="approved",
             ),
         ]
+        rows.extend(
+            [
+                Submission(
+                    user_id=users[2].id,
+                    content_type="text",
+                    original_text="Additional review browser fixture.",
+                    status="review",
+                ),
+                Submission(
+                    user_id=users[2].id,
+                    content_type="text",
+                    original_text="Escalation browser fixture.",
+                    status="review",
+                ),
+                Submission(
+                    user_id=users[2].id,
+                    content_type="text",
+                    original_text="Competing review browser fixture.",
+                    status="review",
+                ),
+                Submission(
+                    user_id=users[2].id,
+                    content_type="text",
+                    original_text="High-risk browser fixture.",
+                    status="blocked",
+                ),
+            ]
+        )
         session.add_all(rows)
         session.flush()
         for row in rows:
             session.add(
                 ModerationDecision(
                     submission_id=row.id,
-                    decision="review" if row.status == "review" else "approved",
+                    decision=row.status,
                     reason="Explicit browser fixture",
                     policy_version="azure-four-level-v1",
                 )
@@ -98,7 +128,11 @@ with Session(engine) as session, session.begin():
                 ModerationResult(
                     submission_id=row.id,
                     provider="browser_test",
-                    hate_severity=4 if row.status == "review" else 0,
+                    hate_severity=6
+                    if row.status == "blocked"
+                    else 4
+                    if row.status == "review"
+                    else 0,
                     violence_severity=0,
                     self_harm_severity=0,
                     sexual_severity=0,

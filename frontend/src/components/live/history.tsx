@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { SelectField } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
 import { PageHeading } from "@/components/workspace/page-heading";
@@ -39,39 +40,37 @@ export function LiveHistory({ all = false }: { all?: boolean }) {
       </PageHeading>
       <section className="glass panel stack">
         <div className="row wrap">
-          <label className="field">
-            Status
-            <select
-              className="select"
-              value={status}
-              onChange={(event) => {
-                setStatus(event.target.value);
-                setOffset(0);
-              }}
-            >
-              <option value="">All statuses</option>
-              {Object.entries(statusLabels).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            Content type
-            <select
-              className="select"
-              value={type}
-              onChange={(event) => {
-                setType(event.target.value);
-                setOffset(0);
-              }}
-            >
-              <option value="">All types</option>
-              <option value="text">Text</option>
-              <option value="image">Image</option>
-            </select>
-          </label>
+          <SelectField
+            id="history-status"
+            label="Status"
+
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value);
+              setOffset(0);
+            }}
+          >
+            <option value="">All statuses</option>
+            {Object.entries(statusLabels).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField
+            id="history-content-type"
+            label="Content type"
+
+            value={type}
+            onChange={(event) => {
+              setType(event.target.value);
+              setOffset(0);
+            }}
+          >
+            <option value="">All types</option>
+            <option value="text">Text</option>
+            <option value="image">Image</option>
+          </SelectField>
         </div>
         <DataState {...resource} />
         {resource.data &&

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SelectField } from "@/components/ui/field";
 import { DataState } from "@/components/live/data";
 import { AuditTable } from "@/components/live/audit-table";
 import { Button } from "@/components/ui/button";
@@ -65,37 +66,35 @@ export function AdminAudits() {
               onChange={(event) => change("actor_id", event.target.value)}
             />
           </label>
-          <label className="field">
-            Activity
-            <select
-              className="select"
-              value={draft.action_prefix}
-              onChange={(event) => change("action_prefix", event.target.value)}
-            >
-              <option value="">All activity</option>
-              <option value="auth.">Authentication</option>
-              <option value="submission.">Submission creation</option>
-              <option value="moderation.">AI moderation</option>
-              <option value="rewrite.">AI rewrites</option>
-              <option value="review.">Human reviews</option>
-              <option value="policy.">Policy changes</option>
-              <option value="admin.">Account administration</option>
-            </select>
-          </label>
-          <label className="field">
-            Record type
-            <select
-              className="select"
-              value={draft.entity_type}
-              onChange={(event) => change("entity_type", event.target.value)}
-            >
-              <option value="">All records</option>
-              <option value="user">User</option>
-              <option value="submission">Submission</option>
-              <option value="rewrite">Rewrite</option>
-              <option value="policy">Policy</option>
-            </select>
-          </label>
+          <SelectField
+            id="audit-activity"
+            label="Activity"
+
+            value={draft.action_prefix}
+            onChange={(event) => change("action_prefix", event.target.value)}
+          >
+            <option value="">All activity</option>
+            <option value="auth.">Authentication</option>
+            <option value="submission.">Submission creation</option>
+            <option value="moderation.">AI moderation</option>
+            <option value="rewrite.">AI rewrites</option>
+            <option value="review.">Human reviews</option>
+            <option value="policy.">Policy changes</option>
+            <option value="admin.">Account administration</option>
+          </SelectField>
+          <SelectField
+            id="audit-record-type"
+            label="Record type"
+
+            value={draft.entity_type}
+            onChange={(event) => change("entity_type", event.target.value)}
+          >
+            <option value="">All records</option>
+            <option value="user">User</option>
+            <option value="submission">Submission</option>
+            <option value="rewrite">Rewrite</option>
+            <option value="policy">Policy</option>
+          </SelectField>
           <label className="field">
             Record ID
             <input

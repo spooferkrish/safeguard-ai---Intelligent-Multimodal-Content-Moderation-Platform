@@ -5,7 +5,14 @@ export default async function setup() {
   await mkdir("playwright/.auth", { recursive: true });
   const api = process.env.E2E_API_BASE_URL ?? "http://127.0.0.1:8001/api/v1";
   const origin = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3001";
-  for (const role of ["member", "moderator", "admin", "profile"]) {
+  for (const role of [
+    "member",
+    "moderator",
+    "admin",
+    "profile",
+    "second",
+    "otheradmin",
+  ]) {
     const client = await request.newContext({
       extraHTTPHeaders: { Origin: origin },
     });
