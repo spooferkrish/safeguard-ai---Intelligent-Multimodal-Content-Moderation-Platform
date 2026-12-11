@@ -8,7 +8,7 @@ from sqlalchemy import select
 from app.api.authentication import Admin
 from app.api.v1.workspace import FilterDependency, RecordID
 from app.database.session import SessionDependency
-from app.models import ModerationPolicy
+from app.models import ModerationPolicy, PolicyRules
 from app.schemas.audits import AuditFilters
 from app.schemas.auth import PublicUser
 from app.schemas.workspace import Page, SubmissionSummary
@@ -50,6 +50,7 @@ def audits(
 
 @router.get("/policies")
 def policies(actor: Admin, session: SessionDependency) -> list[dict[str, object]]:
+    rules = {row.version: row.blocklist for row in session.scalars(select(PolicyRules))}
     rows = session.scalars(
         select(ModerationPolicy).order_by(
             ModerationPolicy.policy_version, ModerationPolicy.category
@@ -62,6 +63,7 @@ def policies(actor: Admin, session: SessionDependency) -> list[dict[str, object]
                 "version": row.policy_version,
                 "active": row.is_active,
                 "thresholds": {},
+                "blocklist": rules.get(row.policy_version, []),
             }
         thresholds = versions[row.policy_version]["thresholds"]
         assert isinstance(thresholds, dict)

@@ -6,11 +6,12 @@ from sqlalchemy.orm import Session
 
 from app.core.security import AuthError, Principal
 from app.integrations.content_safety import ModerationError
-from app.models import AuditLog, ModerationPolicy, User
+from app.models import AuditLog, ModerationPolicy, PolicyRules, User
 from app.models.types import Category, Role
 from app.repositories import moderation as repository
 from app.schemas.inputs import Thresholds
 from app.services.auth import require_actor
+from app.services.content_rules import BlockRule
 from app.services.moderation_policy import PolicySnapshot
 
 DEFAULT_VERSION = "azure-four-level-v1"
@@ -22,8 +23,13 @@ def load_policy(session: Session) -> PolicySnapshot:
         versions = {row.policy_version for row in rows}
         if len(rows) != 4 or len(versions) != 1:
             raise ValueError("Active policy is incomplete or ambiguous")
+        version = next(iter(versions))
+        rules = session.get(PolicyRules, version)
         return PolicySnapshot(
-            version=next(iter(versions)),
+            version=version,
+            blocklist=tuple(BlockRule.model_validate(rule) for rule in rules.blocklist)
+            if rules
+            else (),
             thresholds={
                 row.category: Thresholds.model_validate(row.thresholds) for row in rows
             },
@@ -43,6 +49,12 @@ def publish_policy(
             raise AuthError(403, "permission_denied")
         if repository.policy_versions(session, policy.version):
             raise ValueError("Policy versions are immutable; choose a new version")
+        session.add(
+            PolicyRules(
+                version=policy.version,
+                blocklist=[rule.model_dump() for rule in policy.blocklist],
+            )
+        )
         for category, thresholds in policy.thresholds.items():
             session.add(
                 ModerationPolicy(
