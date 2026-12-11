@@ -3,6 +3,12 @@
 Date: 2026-12-11, Asia/Colombo. Native Windows, SQLite, Python 3.12, Next.js 16.5.1.
 Delivery: twenty descriptive commits after `febce1a`.
 
+Browser verification follow-up: **2026-12-12, Asia/Colombo**. The final Edge run
+passed all 70 cases with zero retries in 3.8 minutes. Earlier backend, unit,
+build, dependency, and Azure results below remain the recorded Phase 8 checks;
+this follow-up reran browser verification, TypeScript, and the changed test's
+lint/format checks without making additional Azure requests.
+
 ## Executed checks
 
 | Check                                          | Result                                                                                                  |
@@ -23,7 +29,7 @@ Delivery: twenty descriptive commits after `febce1a`.
 | Configured secrets scan                        | Three configured secret values absent from tracked files, Phase 8 patches, and isolated browser bundles |
 | Real Content Safety smoke                      | Eight requests total, no provider errors, no retries                                                    |
 | OpenAI evaluation calls                        | Zero                                                                                                    |
-| Phase 8 Playwright suite                       | Pending manual isolated frontend start; launch blocked by automatic approval review                     |
+| Phase 8 Playwright suite                       | 70 passed in the final Edge run; screenshots reviewed at 1440/768/390 pixels                            |
 
 Backend proof covers blocklist normalization/precedence/snapshots, language/script
 review, untrusted context, owner-scoped duplicate advisories, request limits,
@@ -115,10 +121,27 @@ clearly labelled multilingual record in a temporary database, never a real user
 account or fake production AI provider.
 
 Automatic approval review rejected the isolated frontend launch on port 3001
-with the reason `blocked by policy`. The backend test server is on 8001. A manual
-frontend start was requested; browser results and screenshot review remain
-pending until that server is available. Do not treat older Phase 7 browser
-results as proof of Phase 8.
+with the reason `blocked by policy`. The user started the frontend manually.
+The initial server served the regular build compiled for port 8000; verification
+continued only after checking that the browser received the prepared
+`.next-e2e` build compiled for the isolated API on 8001.
+
+The first complete run passed 69 cases and exposed one outdated keyboard test:
+it expected Tab to jump from the editor directly to Clear text. The assertion
+now verifies the intervening language selector and context textarea before the
+button, then checks dark-theme switching. Application code was unchanged.
+A fresh temporary backend database was created for the final full run, which
+passed **all 70 cases with no retries**. The modified test passed lint/format
+checks, and frontend TypeScript passed.
+
+The Phase 8 text-form screenshots at 1440, 768, and 390 pixels were inspected.
+Labels, focus indicators, guidance, and actions remain readable; tablet/mobile
+layouts stack correctly without horizontal overflow. Existing authentication,
+rewrite, sample workspace, review/analytics, status, dark-theme, reduced-motion,
+and keyboard journeys passed alongside the six new Phase 8 cases. Screenshots
+are under `frontend/test-results/phase8-text-{1440,768,390}.png` and remain ignored
+by Git along with cookie fixtures and traces. This closes the pending Phase 8
+browser gate; the proof is from this phase's actual execution.
 
 See the [Phase 7 isolated-server commands](phase-7-verification.md#reproduce-checks)
 and [Phase 8 runbook](phase-8-safeguards.md). Main application processes on 3000
@@ -126,6 +149,9 @@ and 8000 were not restarted. The default `.next` production build was preserved
 while the isolated `.next-e2e` build was checked. Restart/rebuild the regular app
 to load these changes. Existing user edits in `backend/.env.example`, `phase_7.md`,
 and the untracked `phase_8.md` instruction file remain outside delivery commits.
+Only isolated fixture databases were used for this browser follow-up. Both test
+services were stopped after verification; the real database and private Azure
+configuration were untouched. No additional Content Safety or OpenAI calls ran.
 
 ## Known limitations
 

@@ -2,7 +2,7 @@
 
 Intelligent Multimodal Content Moderation Platform.
 
-Phase 8 adds versioned custom phrase rules, conservative multilingual/context review, owner-scoped duplicate detection, structured reviewer feedback, Prompt Shields before rewriting, durable usage limits, and a bounded evaluation framework. Sinhala and Tamil text require human review. See the [safeguards and evaluation runbook](docs/phase-8-safeguards.md) and [executed verification and limitations](docs/phase-8-verification.md). The real database is migrated; restart/rebuild the application to load the new code and private shield setting. Browser verification is pending a manual isolated frontend start.
+Phase 8 adds versioned custom phrase rules, conservative multilingual/context review, owner-scoped duplicate detection, structured reviewer feedback, Prompt Shields before rewriting, durable usage limits, and a bounded evaluation framework. Sinhala and Tamil text require human review. See the [safeguards and evaluation runbook](docs/phase-8-safeguards.md) and [executed verification and limitations](docs/phase-8-verification.md). The real database is migrated; restart/rebuild the application to load the new code and private shield setting. Browser verification completed on 2026-12-12: all 70 Edge tests passed, with screenshots reviewed at desktop, tablet, and mobile sizes.
 
 Phase 7 completes human review with priority queues, escalation, additional review, per-submission audit history, and a live administrator dashboard backed by real aggregates. See [human moderation workflows and API contracts](docs/human-moderation.md).
 

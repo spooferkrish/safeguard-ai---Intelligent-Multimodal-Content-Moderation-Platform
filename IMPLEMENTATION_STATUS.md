@@ -107,8 +107,8 @@ Final runtime note: the backend is running on 8000 and the production frontend b
 - [x] npm/Python runtime/development audits: no known vulnerabilities; configured secrets absent from tracked files/history/bundles
 - [x] Eight real Content Safety requests; zero provider errors or OpenAI evaluation calls
 - [x] Local 5,000-record performance measurements and SQL-plan verification
-- [ ] Run the 70-case Playwright suite and inspect Phase 8 screenshots after manual test frontend start
+- [x] All 70 Playwright Edge cases passed; Phase 8 screenshots inspected at 1440/768/390 pixels (2026-12-12)
 
-Automatic approval review rejected the isolated frontend launch (`blocked by policy`); browser checks are implemented but unexecuted for this phase. Historical Phase 7 results do not cover that remaining quality gate. Main processes on 3000/8000 were preserved and need restart/rebuild; the real database is migrated and the verified private shield setting is enabled.
+Browser follow-up on 2026-12-12 closed the remaining quality gate. After the user manually started the correct isolated frontend build, the first complete run exposed one outdated keyboard assertion. It now covers the new language/context tab order; all 70 cases passed in the final fresh-database run with no retries. Frontend TypeScript and changed-test lint/format checks passed. Screenshots retain the existing glass design and fit desktop, tablet, and mobile. Both isolated test services were stopped afterward; no additional Azure calls or real-data changes occurred. The main app still needs restart/rebuild to load the delivered code and private shield setting.
 
 Sinhala/Tamil violence smoke seeds returned zero severity, reinforcing mandatory human review. Dataset labels remain provisional; no language reliability or calibrated confidence is claimed. See [the verification report](docs/phase-8-verification.md) for exact proof, spending limits, performance, and remaining restrictions. No Docker, PostgreSQL, new cloud resource, automatic training, or publication was introduced.

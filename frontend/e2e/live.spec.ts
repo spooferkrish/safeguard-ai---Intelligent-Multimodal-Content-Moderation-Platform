@@ -276,6 +276,14 @@ test("live editor supports dark theme and keyboard navigation", async ({
   await page.getByLabel("Content to analyze").focus();
   await page.keyboard.type("A respectful complaint.");
   await page.keyboard.press("Tab");
+  await expect(
+    page.getByLabel("Content language", { exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByLabel("Context for the reviewer (optional)"),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Clear text" })).toBeFocused();
   await page.getByRole("button", { name: /Switch to dark theme/ }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);

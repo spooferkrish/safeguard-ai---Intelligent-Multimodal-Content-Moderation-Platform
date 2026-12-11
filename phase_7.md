@@ -18,7 +18,7 @@ Display:
 
 Provide filtering and sorting.
 
-## 2. Review details
+## 2. Review details   
 
 When a moderator opens a submission, display:
 
@@ -26,7 +26,7 @@ When a moderator opens a submission, display:
 - AI moderation results.
 - Category severity.
 - Policy decision.
-- AI rewrite, if available.
+- AI rewrite, if available. 
 - Previous review actions.
 - Audit history.
 
@@ -83,12 +83,15 @@ Track:
 - Policy changes.
 - Administrative actions.
 
-Make audit records protected against ordinary user modification.
+Make audit records protected against ordinary user.modification.
 
-## 7. Verification
+## 7. Verification 
 
 Test the entire workflow from submission to final moderation decision.
 
 Verify permissions, database persistence, analytics accuracy, and audit logging.
 
 Update the project documentation.
+
+
+
