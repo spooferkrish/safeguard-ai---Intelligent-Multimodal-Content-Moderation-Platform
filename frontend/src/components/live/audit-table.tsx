@@ -25,10 +25,11 @@ export function AuditTable({
                 {new Date(entry.created_at).toLocaleString()}
               </td>
               <td data-label="Actor">
-                {entry.actor_username ??
-                  (entry.user_id
+                {entry.actor_username
+                  ? `${entry.actor_username} (User ${entry.user_id})`
+                  : entry.user_id
                     ? `User ${entry.user_id}`
-                    : "System / anonymous")}
+                    : "System / anonymous"}
               </td>
               <td data-label="Action">{entry.action}</td>
               <td data-label="Record">
