@@ -11,6 +11,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from app.integrations.content_safety import ModerationError
 
 MAX_IMAGE_BYTES = 4_000_000
+MAX_IMAGE_PIXELS = 16_000_000
 _decode_slot = Semaphore(1)
 
 
@@ -25,7 +26,9 @@ def prepare_image(content: bytes) -> PreparedImage:
         raise ModerationError(413, "image_too_large")
     if not content:
         raise ModerationError(422, "empty_image")
-    with _decode_slot:
+    if not _decode_slot.acquire(timeout=1):
+        raise ModerationError(503, "image_processor_busy", 1)
+    try:
         try:
             with Image.open(BytesIO(content)) as probe:
                 if probe.format not in {"PNG", "JPEG"}:
@@ -35,6 +38,8 @@ def prepare_image(content: bytes) -> PreparedImage:
                     raise ModerationError(415, "animated_image")
                 if not all(50 <= dimension <= 7200 for dimension in probe.size):
                     raise ModerationError(422, "invalid_image_dimensions")
+                if probe.width * probe.height > MAX_IMAGE_PIXELS:
+                    raise ModerationError(413, "image_pixel_limit")
                 probe.verify()
             with Image.open(BytesIO(content)) as source:
                 source.load()
@@ -60,6 +65,8 @@ def prepare_image(content: bytes) -> PreparedImage:
             Image.DecompressionBombError,
         ):
             raise ModerationError(422, "invalid_image") from None
+    finally:
+        _decode_slot.release()
     encoded = output.getvalue()
     if len(encoded) > MAX_IMAGE_BYTES:
         raise ModerationError(413, "normalized_image_too_large")

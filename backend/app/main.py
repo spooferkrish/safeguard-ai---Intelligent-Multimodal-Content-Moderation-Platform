@@ -74,6 +74,9 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
             response = await call_next(request)
             if request.url.path.startswith("/api/v1/"):
                 response.headers["Cache-Control"] = "no-store"
+                response.headers["X-Content-Type-Options"] = "nosniff"
+                response.headers["X-Frame-Options"] = "DENY"
+                response.headers["Referrer-Policy"] = "no-referrer"
             status = response.status_code
             return response
         finally:

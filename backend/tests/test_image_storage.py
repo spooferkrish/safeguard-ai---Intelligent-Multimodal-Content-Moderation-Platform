@@ -71,6 +71,22 @@ def test_oversized_input():
     assert exc.value.status == 413
 
 
+def test_total_pixel_budget_rejects_before_decode():
+    content = image_bytes(size=(4001, 4000))
+    with patch("PIL.Image.Image.load", side_effect=AssertionError("Must not decode")):
+        with pytest.raises(ModerationError, match="image_pixel_limit"):
+            prepare_image(content)
+
+
+def test_decode_slot_is_bounded():
+    with patch("app.services.image_storage._decode_slot") as slot:
+        slot.acquire.return_value = False
+        with pytest.raises(ModerationError, match="image_processor_busy"):
+            prepare_image(b"nonempty")
+        slot.acquire.assert_called_once_with(timeout=1)
+        slot.release.assert_not_called()
+
+
 def test_unsupported_format():
     with pytest.raises(ModerationError) as exc:
         prepare_image(image_bytes(format="GIF"))
