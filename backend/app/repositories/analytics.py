@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models import ModerationResult, Submission
 from app.models.types import ContentType, Status
+from app.repositories.moderation_evidence import latest_result_id
 from app.repositories.workspace import conditions
 from app.schemas.workspace import Filters, Overview, TrendPoint
 
@@ -25,14 +26,7 @@ def overview(session: Session, filters: Filters) -> Overview:
         statuses[status] += count
         types[content_type] += count
 
-    latest = (
-        select(ModerationResult.id)
-        .where(ModerationResult.submission_id == Submission.id)
-        .order_by(ModerationResult.created_at.desc(), ModerationResult.id.desc())
-        .limit(1)
-        .correlate(Submission)
-        .scalar_subquery()
-    )
+    latest = latest_result_id()
     joined = (
         select(Submission.id)
         .outerjoin(ModerationResult, ModerationResult.id == latest)

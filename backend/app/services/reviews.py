@@ -7,8 +7,16 @@ from app.core.security import AuthError, Principal
 from app.models import AuditLog, ReviewAction, Submission
 from app.models.types import Category, Role, Status, utc_now
 from app.models.types import ReviewActionType as Action
+from app.repositories import reviews as review_repository
 from app.repositories import workspace as repository
-from app.schemas.reviews import ReviewDecision, ReviewDetail, Submitter
+from app.schemas.reviews import (
+    ReviewDecision,
+    ReviewDetail,
+    ReviewFilters,
+    ReviewSummary,
+    Submitter,
+)
+from app.schemas.workspace import Page
 from app.services import review_rules, workspace
 from app.services.auth import require_actor
 from app.services.records import InvalidOperation, MissingRecord
@@ -91,3 +99,7 @@ def decide(
             )
         )
     return get_review(session, current_actor, record_id)
+
+
+def list_queue(session: Session, filters: ReviewFilters) -> Page[ReviewSummary]:
+    return review_repository.queue(session, filters)
