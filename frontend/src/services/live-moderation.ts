@@ -224,8 +224,8 @@ export async function requestLive<T>(
       const code = error.success ? error.data.detail : "request_failed";
       if (
         typeof window !== "undefined" &&
-        ((response.status === 401 && code !== "invalid_credentials") ||
-          code === "permission_denied")
+        response.status === 401 &&
+        code !== "invalid_credentials"
       ) {
         window.dispatchEvent(new Event("auth:expired"));
       }

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   decideRewrite,
   LiveApiError,
@@ -38,7 +38,23 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
 });
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("live moderation contracts", () => {
+  it.each([
+    [401, "authentication_required", 1],
+    [401, "invalid_credentials", 0],
+    [403, "permission_denied", 0],
+  ] as const)(
+    "expires only invalid sessions: %s %s",
+    async (status, code, events) => {
+      const dispatchEvent = vi.fn();
+      vi.stubGlobal("window", { dispatchEvent });
+      fetchMock.mockResolvedValue(Response.json({ detail: code }, { status }));
+      await expect(readRewrite(1)).rejects.toBeInstanceOf(LiveApiError);
+      expect(dispatchEvent).toHaveBeenCalledTimes(events);
+    },
+  );
   it("sends original text and uses the server-issued submission ID", async () => {
     fetchMock.mockResolvedValue(
       Response.json({

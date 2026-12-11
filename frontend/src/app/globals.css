@@ -2356,3 +2356,16 @@ body::before {
     grid-template-columns: 1fr;
   }
 }
+
+.review-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.review-context {
+  gap: 12px 24px;
+}
+.policy-evidence {
+  border-top: 1px solid var(--control);
+  padding-top: 16px;
+}

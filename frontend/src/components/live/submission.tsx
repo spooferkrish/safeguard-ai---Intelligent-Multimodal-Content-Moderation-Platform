@@ -83,9 +83,32 @@ export function StoredEvidence({ item }: { item: SubmissionDetail }) {
         <p className="muted">No completed category analysis is available.</p>
       )}
       {item.decisions.map((decision) => (
-        <p key={decision.id} className="muted">
-          {decision.reason}
-        </p>
+        <div key={decision.id} className="stack policy-evidence">
+          <h3>Recorded policy decision</h3>
+          <p>
+            <strong>{decision.decision}</strong> ? {decision.policy_version}
+          </p>
+          <p className="muted">{decision.reason}</p>
+          {decision.policy_snapshot ? (
+            <dl className="live-score-grid">
+              {Object.entries(decision.policy_snapshot.thresholds).map(
+                ([category, threshold]) => (
+                  <div key={category}>
+                    <dt>{category}</dt>
+                    <dd>
+                      Review {threshold.review} / block {threshold.block}
+                    </dd>
+                  </div>
+                ),
+              )}
+            </dl>
+          ) : (
+            <p className="muted small">
+              A threshold snapshot was not recorded for this historical
+              decision.
+            </p>
+          )}
+        </div>
       ))}
     </section>
   );
