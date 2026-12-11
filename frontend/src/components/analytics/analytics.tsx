@@ -8,7 +8,11 @@ import { useWorkspace } from "@/components/preview/provider";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Notice } from "@/components/ui/feedback";
 import { PageHeading } from "@/components/workspace/page-heading";
-import { filterSubmissions } from "@/lib/preview/selectors";
+import {
+  categoryDistribution,
+  moderationTrend,
+  filterSubmissions,
+} from "@/lib/preview/selectors";
 
 export function Analytics() {
   const { workspace } = useWorkspace();
@@ -90,7 +94,10 @@ export function Analytics() {
                   </p>
                 </div>
               </div>
-              <TrendChart submissions={submissions} start={start} end={end} />
+              <TrendChart
+                data={moderationTrend(submissions, start, end)}
+                label="Sample submissions by date, in UTC"
+              />
             </section>
             <div className="two-column">
               <section className="glass panel">
@@ -105,9 +112,8 @@ export function Analytics() {
                   <span className="status-badge status-blocked">Blocked</span>
                 </div>
                 <TrendChart
-                  submissions={submissions}
-                  start={start}
-                  end={end}
+                  data={moderationTrend(submissions, start, end)}
+                  label="Sample approved, blocked and review submissions by day"
                   breakdown
                 />
               </section>
@@ -115,7 +121,7 @@ export function Analytics() {
                 <div className="section-heading">
                   <h2 className="section-title">Category flags</h2>
                 </div>
-                <CategoryChart submissions={submissions} />
+                <CategoryChart rows={categoryDistribution(submissions)} />
                 <p className="chart-note">
                   A submission can have more than one category flag. These
                   counts are not exclusive shares.

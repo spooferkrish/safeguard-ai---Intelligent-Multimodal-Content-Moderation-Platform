@@ -12,29 +12,32 @@ import {
   YAxis,
 } from "recharts";
 
-import { categoryLabels, type Submission } from "@/lib/preview/schema";
-import { categoryDistribution, moderationTrend } from "@/lib/preview/selectors";
+import { categoryLabels } from "@/lib/preview/schema";
+export type TrendRow = {
+  date: string;
+  total: number;
+  approved: number;
+  blocked: number;
+  review: number;
+};
+export type CategoryRow = {
+  category: keyof typeof categoryLabels;
+  count: number;
+};
 
 export function TrendChart({
-  submissions,
-  start,
-  end,
+  data,
+  label,
   breakdown = false,
   grouped = false,
 }: {
-  submissions: Submission[];
-  start: string;
-  end: string;
+  data: TrendRow[];
+  label: string;
   breakdown?: boolean;
   grouped?: boolean;
 }) {
-  const data = moderationTrend(submissions, start, end);
   if (!data.length)
-    return (
-      <p className="chart-fallback">
-        Choose an ordered date range within one year.
-      </p>
-    );
+    return <p className="chart-fallback">No trend data is available.</p>;
   const common = {
     data,
     margin: { top: 10, right: 12, bottom: 0, left: -28 },
@@ -70,15 +73,7 @@ export function TrendChart({
   );
   return (
     <div>
-      <div
-        className="chart-box"
-        role="img"
-        aria-label={
-          breakdown
-            ? "Sample approved, blocked and review submissions by day"
-            : "Sample submission count by day"
-        }
-      >
+      <div className="chart-box" role="img" aria-label={label}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           {breakdown ? (
             <BarChart {...common}>
@@ -129,9 +124,7 @@ export function TrendChart({
         <summary>View chart data</summary>
         <div className="table-wrap">
           <table className="data-table">
-            <caption className="sr-only">
-              Sample submissions by date, in UTC
-            </caption>
+            <caption className="sr-only">{label}</caption>
             <thead>
               <tr>
                 <th scope="col">Date (UTC)</th>
@@ -159,8 +152,7 @@ export function TrendChart({
   );
 }
 
-export function CategoryChart({ submissions }: { submissions: Submission[] }) {
-  const rows = categoryDistribution(submissions);
+export function CategoryChart({ rows }: { rows: CategoryRow[] }) {
   const maximum = Math.max(1, ...rows.map((row) => row.count));
   return (
     <div className="chart-bars">

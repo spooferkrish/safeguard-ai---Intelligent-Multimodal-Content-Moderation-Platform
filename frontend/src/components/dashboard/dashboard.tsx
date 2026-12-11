@@ -14,7 +14,12 @@ import { ActivityFeed } from "@/components/dashboard/activity";
 import { SubmissionMetrics } from "@/components/dashboard/metrics";
 import { useWorkspace } from "@/components/preview/provider";
 import { PageHeading } from "@/components/workspace/page-heading";
-import { displayDate, submissionTotals } from "@/lib/preview/selectors";
+import {
+  categoryDistribution,
+  moderationTrend,
+  displayDate,
+  submissionTotals,
+} from "@/lib/preview/selectors";
 
 export function Dashboard() {
   const { workspace } = useWorkspace();
@@ -127,16 +132,19 @@ export function Dashboard() {
             <TrendChart
               grouped
               breakdown
-              submissions={workspace.submissions}
-              start={workspace.period.start}
-              end={workspace.period.end}
+              data={moderationTrend(
+                workspace.submissions,
+                workspace.period.start,
+                workspace.period.end,
+              )}
+              label="Sample approved, blocked and review submissions by day"
             />
           </section>
           <section className="glass panel">
             <div className="section-heading">
               <h2 className="section-title">Category distribution</h2>
             </div>
-            <CategoryChart submissions={workspace.submissions} />
+            <CategoryChart rows={categoryDistribution(workspace.submissions)} />
             <p className="chart-note">
               Category flags can overlap. Counts are derived from the sample
               submissions.
