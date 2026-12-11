@@ -2,15 +2,24 @@
 
 from datetime import date, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import case, distinct, func, select
 from sqlalchemy.orm import Session
 
-from app.models import ModerationResult, Submission
-from app.models.types import ContentType, Status
+from app.models import ModerationResult, ReviewAction, Submission, User
+from app.models.types import Category, ContentType, ReviewActionType, Status
 from app.repositories.moderation_evidence import latest_result_id, maximum_severity
 from app.repositories.workspace import conditions
-from app.schemas.analytics import TrendBucket, TrendFilters, Trends
-from app.schemas.workspace import Filters, Overview, TrendPoint
+from app.schemas.analytics import (
+    CategoryAnalytics,
+    CategoryStats,
+    ModeratorAnalytics,
+    ModeratorStats,
+    ReviewActivity,
+    TrendBucket,
+    TrendFilters,
+    Trends,
+)
+from app.schemas.workspace import Filters, Overview, Page, TrendPoint
 
 CATEGORIES = ("hate", "violence", "self_harm", "sexual")
 
@@ -96,3 +105,113 @@ def trends(session: Session, filters: TrendFilters) -> Trends:
             TrendBucket(date=day, total=sum(statuses.values()), by_status=statuses)
         )
     return Trends(from_date=filters.from_date, to_date=filters.to_date, items=items)
+
+
+def categories(session: Session, filters: Filters) -> CategoryAnalytics:
+    latest = latest_result_id()
+    total, assessed = session.execute(
+        select(func.count(Submission.id), func.count(ModerationResult.id))
+        .select_from(Submission)
+        .outerjoin(ModerationResult, ModerationResult.id == latest)
+        .where(*conditions(filters))
+    ).one()
+    items = []
+    for category in Category:
+        severity = getattr(
+            ModerationResult, category.value.replace("-", "_") + "_severity"
+        )
+        rows = session.execute(
+            select(severity, func.count())
+            .select_from(Submission)
+            .join(ModerationResult, ModerationResult.id == latest)
+            .where(*conditions(filters))
+            .group_by(severity)
+        )
+        levels = dict.fromkeys(range(8), 0)
+        levels.update({level: count for level, count in rows})
+        items.append(
+            CategoryStats(
+                category=category,
+                severity_counts=levels,
+                flagged_count=sum(
+                    count for score, count in levels.items() if score > 0
+                ),
+            )
+        )
+    return CategoryAnalytics(
+        total_submissions=total,
+        assessed_count=assessed,
+        unassessed_count=total - assessed,
+        items=items,
+    )
+
+
+def moderators(session: Session, filters: Filters) -> ModeratorAnalytics:
+    clauses = []
+    if filters.from_date:
+        clauses.append(ReviewAction.created_at >= filters.start())
+    if filters.to_date:
+        clauses.append(ReviewAction.created_at <= filters.end())
+    if filters.status:
+        clauses.append(Submission.status == filters.status)
+    if filters.content_type:
+        clauses.append(Submission.content_type == filters.content_type)
+    columns = [
+        func.sum(case((ReviewAction.action == action, 1), else_=0)).label(action.value)
+        for action in ReviewActionType
+    ]
+    grouped = (
+        select(
+            User.id,
+            User.username,
+            User.is_active,
+            func.count(ReviewAction.id).label("actions"),
+            func.count(distinct(ReviewAction.submission_id)).label("submissions"),
+            *columns,
+        )
+        .join(ReviewAction, ReviewAction.moderator_id == User.id)
+        .join(Submission, Submission.id == ReviewAction.submission_id)
+        .where(*clauses)
+        .group_by(User.id, User.username, User.is_active)
+    )
+    total = session.scalar(select(func.count()).select_from(grouped.subquery())) or 0
+    rows = session.execute(
+        grouped.order_by(func.count(ReviewAction.id).desc(), User.id)
+        .limit(filters.limit)
+        .offset(filters.offset)
+    )
+    items = [
+        ModeratorStats(
+            moderator_id=row.id,
+            username=row.username,
+            is_active=row.is_active,
+            total_actions=row.actions,
+            submissions_reviewed=row.submissions,
+            action_counts={a: row._mapping[a.value] for a in ReviewActionType},
+        )
+        for row in rows
+    ]
+    recent = session.execute(
+        select(ReviewAction, User.username)
+        .join(User, User.id == ReviewAction.moderator_id)
+        .join(Submission, Submission.id == ReviewAction.submission_id)
+        .where(*clauses)
+        .order_by(ReviewAction.created_at.desc(), ReviewAction.id.desc())
+        .limit(10)
+    )
+    return ModeratorAnalytics(
+        moderators=Page(
+            items=items, total=total, limit=filters.limit, offset=filters.offset
+        ),
+        recent_actions=[
+            ReviewActivity(
+                id=row[0].id,
+                moderator_id=row[0].moderator_id,
+                moderator_username=row.username,
+                submission_id=row[0].submission_id,
+                action=row[0].action,
+                created_at=row[0].created_at,
+            )
+            for row in recent
+        ],
+    )

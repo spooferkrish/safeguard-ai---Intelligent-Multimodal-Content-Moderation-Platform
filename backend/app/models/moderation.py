@@ -126,6 +126,7 @@ class ReviewAction(Created, Base):
     __tablename__ = "review_actions"
     __table_args__ = (
         Index("ix_reviews_submission_date", "submission_id", "created_at", "id"),
+        Index("ix_reviews_date", "created_at", "id"),
     )
     id: Mapped[int] = mapped_column(
         Integer,

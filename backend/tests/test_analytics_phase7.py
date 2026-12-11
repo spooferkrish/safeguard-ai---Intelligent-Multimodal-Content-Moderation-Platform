@@ -27,3 +27,27 @@ def test_empty_daily_trends_are_bounded_and_zero_filled(client, settings, databa
     ]:
         assert client.get("/api/v1/analytics/trends?" + query).status_code == 422
     assert client.get("/api/v1/analytics/overview").json()["high_risk_count"] == 0
+
+
+def test_empty_categories_and_moderator_activity(client, settings, database):
+    authorize(
+        client, settings, database, account(database, "administrator", Role.ADMIN)
+    )
+    result = client.get("/api/v1/analytics/categories")
+    assert result.status_code == 200, result.text
+    data = result.json()
+    assert (
+        data["total_submissions"]
+        == data["assessed_count"]
+        == data["unassessed_count"]
+        == 0
+    )
+    assert len(data["items"]) == 4
+    assert all(
+        row["flagged_count"] == sum(row["severity_counts"].values()) == 0
+        for row in data["items"]
+    )
+    result = client.get("/api/v1/analytics/moderators")
+    assert result.status_code == 200, result.text
+    assert result.json()["moderators"]["total"] == 0
+    assert result.json()["recent_actions"] == []

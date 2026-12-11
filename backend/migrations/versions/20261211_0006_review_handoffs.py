@@ -25,6 +25,8 @@ def upgrade() -> None:
             "action IN ('approve', 'reject', 'escalate', 'request_review')",
         )
 
+    op.create_index("ix_reviews_date", "review_actions", ["created_at", "id"])
+
 
 def downgrade() -> None:
     if op.get_bind().scalar(
@@ -37,6 +39,7 @@ def downgrade() -> None:
             "Review handoffs exist; restore a matching backup instead of "
             "deleting evidence"
         )
+    op.drop_index("ix_reviews_date", table_name="review_actions")
     with op.batch_alter_table("review_actions", recreate="always") as batch:
         batch.drop_constraint("reviewactiontype", type_="check")
         batch.alter_column(

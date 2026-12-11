@@ -1,12 +1,12 @@
 """Bounded daily trends and real aggregate analytics contracts."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Self
 
 from pydantic import BaseModel, model_validator
 
-from app.models.types import Status, utc_now
-from app.schemas.workspace import Filters
+from app.models.types import Category, ReviewActionType, Status, utc_now
+from app.schemas.workspace import Filters, Page
 
 
 class TrendFilters(Filters):
@@ -31,3 +31,39 @@ class Trends(BaseModel):
     from_date: date
     to_date: date
     items: list[TrendBucket]
+
+
+class CategoryStats(BaseModel):
+    category: Category
+    flagged_count: int
+    severity_counts: dict[int, int]
+
+
+class CategoryAnalytics(BaseModel):
+    total_submissions: int
+    assessed_count: int
+    unassessed_count: int
+    items: list[CategoryStats]
+
+
+class ModeratorStats(BaseModel):
+    moderator_id: int
+    username: str
+    is_active: bool
+    total_actions: int
+    submissions_reviewed: int
+    action_counts: dict[ReviewActionType, int]
+
+
+class ReviewActivity(BaseModel):
+    id: int
+    moderator_id: int
+    moderator_username: str
+    submission_id: int
+    action: ReviewActionType
+    created_at: datetime
+
+
+class ModeratorAnalytics(BaseModel):
+    moderators: Page[ModeratorStats]
+    recent_actions: list[ReviewActivity]
