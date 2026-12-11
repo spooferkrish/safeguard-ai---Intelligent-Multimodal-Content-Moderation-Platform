@@ -73,6 +73,7 @@ export function LiveImageModeration() {
             className="input"
             type="file"
             accept="image/png,image/jpeg"
+            aria-describedby="live-image-limits"
             disabled={busy}
             onChange={(event) => {
               setFile(event.target.files?.[0] ?? null);
@@ -80,6 +81,10 @@ export function LiveImageModeration() {
             }}
           />
         </label>
+        <p className="muted small" id="live-image-limits">
+          PNG or JPEG, at most 4 MB, 50–7,200 pixels per side, and no more than
+          16 million pixels in total.
+        </p>
         {file && (
           <p className="muted">
             {file.name} · {(file.size / 1024).toFixed(0)} KiB

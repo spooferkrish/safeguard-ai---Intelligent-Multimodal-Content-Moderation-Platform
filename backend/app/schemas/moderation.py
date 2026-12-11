@@ -14,6 +14,8 @@ class TextRequest(BaseModel):
     @field_validator("context")
     @classmethod
     def clean_context(cls, value: str | None) -> str | None:
+        if value is not None:
+            value.encode("utf-8")
         if value is not None and "\x00" in value:
             raise ValueError("Context must not contain NUL characters")
         return value.strip() or None if value is not None else None
@@ -21,6 +23,7 @@ class TextRequest(BaseModel):
     @field_validator("text")
     @classmethod
     def nonblank(cls, value: str) -> str:
+        value.encode("utf-8")
         if not value.strip() or "\x00" in value:
             raise ValueError("Text must be nonblank and contain no NUL characters")
         return value

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.security import Principal
 from app.integrations.content_safety import ContentSafetyProvider, ModerationError
-from app.models.types import ContentType, Decision
+from app.models.types import ContentType
 from app.repositories import moderation as repository
 from app.schemas.workspace import SubmissionDetail
 from app.services.auth import require_actor
@@ -77,18 +77,9 @@ def moderate(
             else provider.analyze_text(text or "")
         )
         analysis.validate()
-        decision, reason = evaluate(analysis, policy, text=text)
-        if decision != Decision.BLOCKED:
-            if text is not None and routed_language != "en":
-                decision, reason = (
-                    Decision.REVIEW,
-                    "Language requires human review; accuracy is not established",
-                )
-            elif context:
-                decision, reason = (
-                    Decision.REVIEW,
-                    "Untrusted context requires human review",
-                )
+        decision, reason = evaluate(
+            analysis, policy, text=text, language=routed_language, context=context
+        )
         with session.begin():
             repository.complete(
                 session, record_id, analysis, policy, decision, reason, source_text=text

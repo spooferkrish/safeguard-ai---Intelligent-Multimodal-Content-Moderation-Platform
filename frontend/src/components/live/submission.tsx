@@ -81,53 +81,71 @@ export function SubmissionSignals({
   );
 }
 
-export function StoredEvidence({ item }: { item: SubmissionDetail }) {
+export function StoredEvidence({
+  item,
+  showSource = true,
+}: {
+  item: SubmissionDetail;
+  showSource?: boolean;
+}) {
   const result = item.results.at(-1);
   return (
     <section className="glass panel stack">
-      <h2 className="section-title">Submitted evidence</h2>
+      <h2 className="section-title">
+        {showSource
+          ? "Submitted evidence"
+          : "Recorded policy and review signals"}
+      </h2>
       <SubmissionSignals item={item} />
-      {item.content_type === "image" ? (
-        <Image
-          className="private-evidence-image"
-          unoptimized
-          src={`${apiBaseUrl}/submissions/${item.id}/image`}
-          alt="Submitted image evidence"
-          width={720}
-          height={480}
-        />
-      ) : (
-        <blockquote className="content-quote">{item.original_text}</blockquote>
-      )}
-      {result ? (
+      {showSource && (
         <>
-          <h3>Category severity</h3>
-          <dl className="live-score-grid">
-            {(
-              [
-                ["hate_severity", "Hate"],
-                ["violence_severity", "Violence"],
-                ["self_harm_severity", "Self-harm"],
-                ["sexual_severity", "Sexual"],
-              ] as const
-            ).map(([key, label]) => (
-              <div key={key}>
-                <dt>{label}</dt>
-                <dd>
-                  {result[key]} /{" "}
-                  {result.provider === "azure_content_safety" ? 6 : 7}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="muted small">
-            {result.provider === "azure_content_safety"
-              ? "Azure Content Safety"
-              : "Historical moderation record"}
-          </p>
+          {item.content_type === "image" ? (
+            <Image
+              className="private-evidence-image"
+              unoptimized
+              src={`${apiBaseUrl}/submissions/${item.id}/image`}
+              alt="Submitted image evidence"
+              width={720}
+              height={480}
+            />
+          ) : (
+            <blockquote className="content-quote">
+              {item.original_text}
+            </blockquote>
+          )}
+          {result ? (
+            <>
+              <h3>Category severity</h3>
+              <dl className="live-score-grid">
+                {(
+                  [
+                    ["hate_severity", "Hate"],
+                    ["violence_severity", "Violence"],
+                    ["self_harm_severity", "Self-harm"],
+                    ["sexual_severity", "Sexual"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <div key={key}>
+                    <dt>{label}</dt>
+                    <dd>
+                      {result[key]} /{" "}
+                      {result.provider === "azure_content_safety" ? 6 : 7}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="muted small">
+                {result.provider === "azure_content_safety"
+                  ? "Azure Content Safety"
+                  : "Historical moderation record"}
+              </p>
+            </>
+          ) : (
+            <p className="muted">
+              No completed category analysis is available.
+            </p>
+          )}
         </>
-      ) : (
-        <p className="muted">No completed category analysis is available.</p>
       )}
       {item.decisions.map((decision) => (
         <div key={decision.id} className="stack policy-evidence">
@@ -184,7 +202,7 @@ export function LiveSubmission({ id }: { id: number }) {
           {resource.data.content_type === "text" ? (
             <>
               <LiveComparison id={id} />
-              <StoredEvidence item={resource.data} />
+              <StoredEvidence item={resource.data} showSource={false} />
             </>
           ) : (
             <>

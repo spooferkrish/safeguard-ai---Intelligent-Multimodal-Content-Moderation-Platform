@@ -38,6 +38,8 @@ def test_abstention_failure_and_review_routing_do_not_inflate_accuracy():
     )
     assert report["provider_failures"] == 1
     assert report["ambiguous_cases"] == 1
+    assert report["threshold_decisions"] == {"approved": 1}
+    assert report["pipeline_decisions"] == {"review": 1}
     assert report["model_only_metrics"]["reviewed"]["all"]["micro"]["support"] == 0
     assert report["model_only_metrics"]["provisional"]["si"]["micro"]["tn"] == 4
     with pytest.raises(ValueError, match="unique"):

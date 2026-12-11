@@ -100,3 +100,17 @@ def test_historical_snapshot_defaults_remain_interpretable():
         }
     )
     assert snapshot.blocklist == ()
+
+
+def test_invalid_unicode_rejected_before_provider(runtime):
+    client, provider, _, _ = runtime
+    for body in (b'{"text":"\\ud800"}', b'{"text":"example", "context":"\\ud800"}'):
+        assert (
+            client.post(
+                "/api/v1/moderation/text",
+                content=body,
+                headers={"Content-Type": "application/json"},
+            ).status_code
+            == 422
+        )
+    assert provider.calls == 0

@@ -103,6 +103,11 @@ def evaluation_report(
         for prediction in predictions.values()
         if prediction is not None
     )
+    pipeline = Counter(
+        evaluate(prediction, policy, text=case.text, language=case.language)[0].value
+        for case in cases
+        if (prediction := predictions.get(case.id)) is not None
+    )
     return {
         "dataset_cases": len(cases),
         "attempted": len(predictions),
@@ -114,6 +119,7 @@ def evaluation_report(
         ),
         "model_only_metrics": metrics,
         "threshold_decisions": dict(decisions),
+        "pipeline_decisions": dict(pipeline),
         "limitations": [
             "Provisional labels are not validated ground truth.",
             "Human-review routing is excluded from model-only metrics.",
