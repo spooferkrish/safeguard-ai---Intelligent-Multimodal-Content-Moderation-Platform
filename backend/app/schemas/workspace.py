@@ -1,7 +1,7 @@
 """Public read contracts deliberately omit persistence-only and secret fields."""
 
 from datetime import UTC, date, datetime, time
-from typing import Any, Self, TypeVar
+from typing import Any, Literal, Self, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -15,6 +15,9 @@ from app.models.types import (
 from app.schemas.inputs import PositiveID, Severity
 
 T = TypeVar("T")
+FeedbackTag = Literal[
+    "false_positive", "false_negative", "language_issue", "missing_context"
+]
 
 
 class ReadModel(BaseModel):
@@ -97,6 +100,7 @@ class ReviewRead(ReadModel):
     moderator_id: PositiveID
     action: ReviewActionType
     comments: str | None
+    feedback: list[FeedbackTag] | None = None
     created_at: datetime
 
 

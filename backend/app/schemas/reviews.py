@@ -7,6 +7,7 @@ from pydantic import Field, model_validator
 from app.models.types import Category, ReviewActionType
 from app.schemas.inputs import PositiveID, WriteInput
 from app.schemas.workspace import (
+    FeedbackTag,
     Filters,
     ReadModel,
     SubmissionDetail,
@@ -21,9 +22,12 @@ class ReviewDecision(WriteInput):
     action: ReviewActionType
     comments: str | None = Field(default=None, max_length=5000)
     expected_review_action_id: PositiveID | None = None
+    feedback: list[FeedbackTag] = Field(default_factory=list, max_length=4)
 
     @model_validator(mode="after")
     def comments_required(self) -> Self:
+        if len(set(self.feedback)) != len(self.feedback):
+            raise ValueError("Feedback tags must be unique")
         if self.action != ReviewActionType.APPROVE and not self.comments:
             raise ValueError("A comment is required for rejection or a handoff")
         self.comments = self.comments or None

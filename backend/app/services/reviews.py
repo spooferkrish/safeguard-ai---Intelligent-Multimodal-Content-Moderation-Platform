@@ -84,6 +84,7 @@ def decide(
             moderator_id=user.id,
             action=body.action,
             comments=body.comments,
+            feedback=body.feedback or None,
         )
         row.review_actions.append(action)
         session.flush()
@@ -97,6 +98,7 @@ def decide(
                     "review_action_id": action.id,
                     "previous_status": previous.value,
                     "status": row.status.value,
+                    "feedback": body.feedback,
                 },
             )
         )
