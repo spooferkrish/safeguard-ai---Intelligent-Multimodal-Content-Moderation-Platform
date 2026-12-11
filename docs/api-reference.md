@@ -17,7 +17,7 @@ staff roles. See [authentication](authentication.md) for the full permission mat
 
 | Method | Path relative to `/api/v1` | Access / behavior |
 | --- | --- | --- |
-| GET | `/health`, `/ready` | Public liveness and database/schema readiness; no paid provider probe |
+| GET | `/health`, `/ready` | Public liveness and database connectivity; no paid provider probe |
 | POST | `/auth/register`, `/auth/login` | Public mutation, validated credentials and origin; sets cookie |
 | POST | `/auth/logout` | Revokes current session |
 | GET, PATCH | `/auth/me` | Current account; profile mutation requires current password and revokes sessions |

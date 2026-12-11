@@ -1,0 +1,133 @@
+{
+  "checked_on": "2026-12-12",
+  "scanner": "Docker Scout 1.27.0",
+  "severity_filter": [
+    "critical",
+    "high"
+  ],
+  "images": {
+    "backend": {
+      "image_id": "sha256:60c883a9e39d9e0a039f601824793811c3ca3a6b7818be63ce5edfdd304b2504",
+      "findings": [
+        {
+          "id": "CVE-2026-146837",
+          "summary": "Vulnerability    :CVE-2026-146837                                                                         \nSeverity         :HIGH                                                                                    \nPackage          :pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                      \nFixed version    :not fixed                                                                               \nEPSS Score       :0.003570                                                                                \nEPSS Percentile  :0.313320                                                                                \n"
+        },
+        {
+          "id": "CVE-2026-84243",
+          "summary": "Vulnerability    :CVE-2026-84243                                                                          \nSeverity         :HIGH                                                                                    \nPackage          :pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                      \nFixed version    :not fixed                                                                               \nEPSS Score       :0.002850                                                                                \nEPSS Percentile  :0.223650                                                                                \n"
+        },
+        {
+          "id": "CVE-2026-146838",
+          "summary": "Vulnerability    :CVE-2026-146838                                                                         \nSeverity         :HIGH                                                                                    \nPackage          :pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                      \nFixed version    :not fixed                                                                               \nEPSS Score       :0.001980                                                                                \nEPSS Percentile  :0.099280                                                                                \n"
+        },
+        {
+          "id": "CVE-2026-107496",
+          "summary": "Vulnerability    :CVE-2026-107496                                                                          \nSeverity         :HIGH                                                                                     \nPackage          :pkg:deb/debian/openssl@3.0.22-1~deb12u2?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                       \nFixed version    :not fixed                                                                                \nEPSS Score       :0.004140                                                                                 \nEPSS Percentile  :0.377240                                                                                 \n"
+        },
+        {
+          "id": "CVE-2026-112314",
+          "summary": "Vulnerability    :CVE-2026-112314                                                                         \nSeverity         :HIGH                                                                                    \nPackage          :pkg:deb/debian/krb5@1.20.1-2%2Bdeb12u5?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                      \nFixed version    :not fixed                                                                               \nEPSS Score       :0.015300                                                                                \nEPSS Percentile  :0.758960                                                                                \n"
+        },
+        {
+          "id": "CVE-2026-112320",
+          "summary": "Vulnerability    :CVE-2026-112320                                                                         \nSeverity         :HIGH                                                                                    \nPackage          :pkg:deb/debian/krb5@1.20.1-2%2Bdeb12u5?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                      \nFixed version    :not fixed                                                                               \nEPSS Score       :0.013800                                                                                \nEPSS Percentile  :0.733620                                                                                \n"
+        },
+        {
+          "id": "CVE-2026-112321",
+          "summary": "Vulnerability    :CVE-2026-112321                                                                         \nSeverity         :HIGH                                                                                    \nPackage          :pkg:deb/debian/krb5@1.20.1-2%2Bdeb12u5?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                      \nFixed version    :not fixed                                                                               \nEPSS Score       :0.013800                                                                                \nEPSS Percentile  :0.733610                                                                                \n"
+        },
+        {
+          "id": "CVE-2026-112322",
+          "summary": "Vulnerability    :CVE-2026-112322                                                                         \nSeverity         :HIGH                                                                                    \nPackage          :pkg:deb/debian/krb5@1.20.1-2%2Bdeb12u5?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                      \nFixed version    :not fixed                                                                               \nEPSS Score       :0.012480                                                                                \nEPSS Percentile  :0.706690                                                                                \n"
+        },
+        {
+          "id": "CVE-2026-112323",
+          "summary": "Vulnerability    :CVE-2026-112323                                                                         \nSeverity         :HIGH                                                                                    \nPackage          :pkg:deb/debian/krb5@1.20.1-2%2Bdeb12u5?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                      \nFixed version    :not fixed                                                                               \nEPSS Score       :0.012480                                                                                \nEPSS Percentile  :0.706690                                                                                \n"
+        },
+        {
+          "id": "CVE-2026-119079",
+          "summary": "Vulnerability    :CVE-2026-119079                                                                         \nSeverity         :HIGH                                                                                    \nPackage          :pkg:deb/debian/krb5@1.20.1-2%2Bdeb12u5?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                      \nFixed version    :not fixed                                                                               \nEPSS Score       :0.013890                                                                                \nEPSS Percentile  :0.735410                                                                                \n"
+        },
+        {
+          "id": "CVE-2026-148636",
+          "summary": "Vulnerability    :CVE-2026-148636                                                                         \nSeverity         :HIGH                                                                                    \nPackage          :pkg:deb/debian/perl@5.36.0-7%2Bdeb12u4?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                      \nFixed version    :not fixed                                                                               \nEPSS Score       :0.010930                                                                                \nEPSS Percentile  :0.669170                                                                                \n"
+        },
+        {
+          "id": "CVE-2026-84786",
+          "summary": "Vulnerability    :CVE-2026-84786                                                                           \nSeverity         :HIGH                                                                                     \nPackage          :pkg:deb/debian/openssl@3.0.22-1~deb12u2?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                       \nFixed version    :not fixed                                                                                \nEPSS Score       :0.003190                                                                                 \nEPSS Percentile  :0.267230                                                                                 \n"
+        },
+        {
+          "id": "CVE-2026-107493",
+          "summary": "Vulnerability    :CVE-2026-107493                                                                          \nSeverity         :HIGH                                                                                     \nPackage          :pkg:deb/debian/openssl@3.0.22-1~deb12u2?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                       \nFixed version    :not fixed                                                                                \nEPSS Score       :0.001500                                                                                 \nEPSS Percentile  :0.042850                                                                                 \n"
+        },
+        {
+          "id": "CVE-2026-76844",
+          "summary": "Vulnerability    :CVE-2026-76844                                                                                   \nSeverity         :HIGH                                                                                             \nPackage          :pkg:deb/debian/zlib@1%3A1.2.13.dfsg-1%2Bdeb12u1?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                               \nFixed version    :not fixed                                                                                        \nEPSS Score       :0.007760                                                                                         \nEPSS Percentile  :0.574500                                                                                         \n"
+        },
+        {
+          "id": "CVE-2026-119373",
+          "summary": "Vulnerability    :CVE-2026-119373                                                                            \nSeverity         :HIGH                                                                                       \nPackage          :pkg:deb/debian/sqlite3@3.40.1-2%2Bdeb12u2?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                         \nFixed version    :not fixed                                                                                  \nEPSS Score       :0.003150                                                                                   \nEPSS Percentile  :0.261990                                                                                   \n"
+        },
+        {
+          "id": "CVE-2026-119374",
+          "summary": "Vulnerability    :CVE-2026-119374                                                                            \nSeverity         :HIGH                                                                                       \nPackage          :pkg:deb/debian/sqlite3@3.40.1-2%2Bdeb12u2?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :                                                                                           \nFixed version    :not fixed                                                                                  \nEPSS Score       :0.002270                                                                                   \nEPSS Percentile  :0.141270                                                                                   \n"
+        },
+        {
+          "id": "CVE-2026-119379",
+          "summary": "Vulnerability    :CVE-2026-119379                                                                            \nSeverity         :HIGH                                                                                       \nPackage          :pkg:deb/debian/sqlite3@3.40.1-2%2Bdeb12u2?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                         \nFixed version    :not fixed                                                                                  \nEPSS Score       :0.002740                                                                                   \nEPSS Percentile  :0.210060                                                                                   \n"
+        }
+      ]
+    },
+    "frontend": {
+      "image_id": "sha256:e60f50b643c0e38e0f2de3d7686015b62124b1052aded9220673626867eebe31",
+      "findings": [
+        {
+          "id": "CVE-2026-146837",
+          "summary": "Vulnerability    :CVE-2026-146837                                                                         \nSeverity         :HIGH                                                                                    \nPackage          :pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                      \nFixed version    :not fixed                                                                               \nEPSS Score       :0.003570                                                                                \nEPSS Percentile  :0.313320                                                                                \n"
+        },
+        {
+          "id": "CVE-2026-84243",
+          "summary": "Vulnerability    :CVE-2026-84243                                                                          \nSeverity         :HIGH                                                                                    \nPackage          :pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                      \nFixed version    :not fixed                                                                               \nEPSS Score       :0.002850                                                                                \nEPSS Percentile  :0.223650                                                                                \n"
+        },
+        {
+          "id": "CVE-2026-146838",
+          "summary": "Vulnerability    :CVE-2026-146838                                                                         \nSeverity         :HIGH                                                                                    \nPackage          :pkg:deb/debian/glibc@2.36-9%2Bdeb12u15?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                      \nFixed version    :not fixed                                                                               \nEPSS Score       :0.001980                                                                                \nEPSS Percentile  :0.099280                                                                                \n"
+        },
+        {
+          "id": "CVE-2026-148636",
+          "summary": "Vulnerability    :CVE-2026-148636                                                                         \nSeverity         :HIGH                                                                                    \nPackage          :pkg:deb/debian/perl@5.36.0-7%2Bdeb12u4?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                      \nFixed version    :not fixed                                                                               \nEPSS Score       :0.010930                                                                                \nEPSS Percentile  :0.669170                                                                                \n"
+        },
+        {
+          "id": "CVE-2026-76844",
+          "summary": "Vulnerability    :CVE-2026-76844                                                                                   \nSeverity         :HIGH                                                                                             \nPackage          :pkg:deb/debian/zlib@1%3A1.2.13.dfsg-1%2Bdeb12u1?os_distro=bookworm&os_name=debian&os_version=12  \nAffected range   :>0                                                                                               \nFixed version    :not fixed                                                                                        \nEPSS Score       :0.007760                                                                                         \nEPSS Percentile  :0.574500                                                                                         \n"
+        }
+      ]
+    },
+    "proxy": {
+      "image_id": "sha256:d85cb9b230c66979a3f188e6a8ed0966f904ad7e4382322754b8d05f1f873ac2",
+      "findings": [
+        {
+          "id": "CVE-2026-116587",
+          "summary": "Vulnerability    :CVE-2026-116587                                 \nSeverity         :HIGH                                            \nPackage          :pkg:golang/github.com/go-jose/go-jose/v3@3.0.5  \nAffected range   :<=3.0.5                                         \nFixed version    :not fixed                                       \nCVSS Score       :7.5                                             \nCVSS Vector      :CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H    \nEPSS Score       :0.006370                                        \nEPSS Percentile  :0.521620                                        \n"
+        },
+        {
+          "id": "CVE-2026-78661",
+          "summary": "Vulnerability    :CVE-2026-78661                      \nSeverity         :HIGH                                \nPackage          :pkg:golang/golang.org/x/net@0.60.0  \nAffected range   :<0.62.0                             \nFixed version    :0.62.0                              \nEPSS Score       :0.004810                            \nEPSS Percentile  :0.431630                            \n"
+        },
+        {
+          "id": "CVE-2026-107891",
+          "summary": "Vulnerability    :CVE-2026-107891                                              \nSeverity         :HIGH                                                         \nPackage          :pkg:apk/alpine/musl@1.2.6-r3?os_name=alpine&os_version=3.24  \nAffected range   :<1.2.6-r6                                                    \nFixed version    :1.2.6-r6                                                     \nEPSS Score       :0.005490                                                     \nEPSS Percentile  :0.475140                                                     \n"
+        },
+        {
+          "id": "CVE-2026-116591",
+          "summary": "Vulnerability    :CVE-2026-116591                                  \nSeverity         :HIGH                                             \nPackage          :pkg:golang/github.com/klauspost/compress@1.20.1  \nAffected range   :<1.20.2                                          \nFixed version    :1.20.2                                           \nEPSS Score       :0.005300                                         \nEPSS Percentile  :0.464360                                         \n"
+        },
+        {
+          "id": "CVE-2026-140044",
+          "summary": "Vulnerability    :CVE-2026-140044                                                   \nSeverity         :HIGH                                                              \nPackage          :pkg:apk/alpine/busybox@1.37.0-r32?os_name=alpine&os_version=3.24  \nAffected range   :<1.38.0-r9                                                        \nFixed version    :1.38.0-r9                                                         \nEPSS Score       :0.007260                                                          \nEPSS Percentile  :0.557390                                                          \n"
+        }
+      ]
+    }
+  }
+}

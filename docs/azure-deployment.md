@@ -41,6 +41,7 @@ References: [Azure managed disks](https://learn.microsoft.com/en-us/azure/virtua
    access and deny other users. Prefer retrieving them using a VM managed
    identity and Key Vault; no Key Vault SDK is needed in the application.
    Compose file secrets are read-only file mounts, not an encrypted secret vault.
+   See [Docker Compose secret mounts](https://docs.docker.com/compose/how-tos/use-secrets/).
 5. Set `PUBLIC_ORIGIN=https://your-real-domain`, matching `APP_HOST`. CORS is
    derived from that exact origin. `APP_ENV=production` and Secure cookies are
    already enforced by Compose. The verified deployment remains `safeguard-gpt`;

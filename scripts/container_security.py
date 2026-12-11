@@ -3,13 +3,58 @@
 import argparse
 import json
 import subprocess
+import tarfile
+import tempfile
 from pathlib import Path
 
 from container_runtime import ROOT, Stack, client
 
 
+def scan_image(image: str, secrets: list[bytes]) -> str:
+    """Scan final filesystem streams and metadata without printing secret values."""
+    metadata = subprocess.check_output(["docker", "image", "inspect", image])
+    history = subprocess.check_output(["docker", "history", "--no-trunc", image])
+    assert not any(secret in metadata + history for secret in secrets)
+    identifier = subprocess.check_output(
+        ["docker", "create", "--network", "none", image], text=True
+    ).strip()
+    try:
+        with tempfile.TemporaryFile() as exported:
+            subprocess.run(
+                ["docker", "export", identifier], stdout=exported, check=True
+            )
+            exported.seek(0)
+            with tarfile.open(fileobj=exported, mode="r|") as archive:
+                for member in archive:
+                    if not member.isfile():
+                        continue
+                    stream = archive.extractfile(member)
+                    assert stream is not None
+                    tail = b""
+                    with stream:
+                        while chunk := stream.read(1024 * 1024):
+                            content = tail + chunk
+                            assert not any(secret in content for secret in secrets), (
+                                "Configured secret found in a production image"
+                            )
+                            tail = content[-max(map(len, secrets)) :]
+    finally:
+        subprocess.run(["docker", "rm", identifier], capture_output=True, check=True)
+    return json.loads(metadata)[0]["Id"]
+
+
 def verify(stack: Stack, output: Path) -> None:
     stack.guard()
+    secrets = [
+        path.read_bytes().strip()
+        for path in (ROOT / ".local/secrets").iterdir()
+        if path.is_file() and len(path.read_bytes().strip()) >= 16
+    ]
+    assert secrets, "Configured secrets are required for the image leak scan"
+    images = {
+        name: scan_image(f"safeguard-{name}:phase9", secrets)
+        for name in ("backend", "frontend", "proxy")
+    }
     for service in ("backend", "frontend"):
         identifier = stack.compose("ps", "-q", service).strip()
         info = json.loads(
@@ -110,6 +155,8 @@ engine.dispose()
                 "spoofed_forwarding_headers_ignored": True,
                 "foreign_origin_rejected": True,
                 "production_image_has_no_test_fixtures_or_database": True,
+                "configured_secret_bytes_absent_from_final_images_and_metadata": True,
+                "scanned_image_ids": images,
             },
             indent=2,
         )
