@@ -1,6 +1,18 @@
 import { z } from "zod";
 
 const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+export const feedbackLabels = {
+  false_positive: "Possible false positive",
+  false_negative: "Possible false negative",
+  language_issue: "Language issue",
+  missing_context: "Missing context",
+} as const;
+export const feedbackSchema = z.enum([
+  "false_positive",
+  "false_negative",
+  "language_issue",
+  "missing_context",
+]);
 export const reviewActionSchema = z.enum([
   "approve",
   "reject",
@@ -37,6 +49,9 @@ export const submissionPageSchema = z.object({
 });
 const severity = z.number().int().min(0).max(7);
 export const submissionDetailSchema = submissionSummarySchema.extend({
+  language: z.string().nullable().optional(),
+  context: z.string().nullable().optional(),
+  duplicate_detected: z.boolean().optional(),
   original_text: z.string().nullable(),
   image_available: z.boolean(),
   results: z.array(
@@ -64,6 +79,14 @@ export const submissionDetailSchema = submissionSummarySchema.extend({
             z.string(),
             z.object({ review: severity, block: severity }),
           ),
+          blocklist: z
+            .array(
+              z.object({
+                phrase: z.string(),
+                action: z.enum(["review", "blocked"]),
+              }),
+            )
+            .optional(),
         })
         .nullable()
         .optional(),
@@ -83,6 +106,7 @@ export const submissionDetailSchema = submissionSummarySchema.extend({
       moderator_id: id,
       action: reviewActionSchema,
       comments: z.string().nullable(),
+      feedback: z.array(feedbackSchema).nullable().optional(),
       created_at: z.iso.datetime(),
     }),
   ),

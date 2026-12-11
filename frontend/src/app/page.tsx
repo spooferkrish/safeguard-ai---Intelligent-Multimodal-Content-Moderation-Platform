@@ -22,7 +22,7 @@ const questions = [
   ],
   [
     "Can I sign in or create an account?",
-    "The forms demonstrate validation. Authentication and password-reset delivery will be connected in a later phase; no session is created and no email is sent.",
+    "Registration and sign-in create real authenticated sessions for the live workspace. Public sample pages use separate demonstration data. Password-reset email delivery is not available.",
   ],
   [
     "Does accepting a rewrite publish it?",

@@ -298,6 +298,13 @@ export function LiveComparison({ id }: { id: number }) {
                 <p className="small">
                   {view.attempts_remaining} of 3 rewrite attempts remaining.
                 </p>
+                <p className="muted small">
+                  Prompt Shields:{" "}
+                  {view.prompt_shields_enabled
+                    ? "enabled; requests are withheld if the check fails"
+                    : "disabled; this resource has not been enabled for screening"}
+                  . Severity scores are not confidence percentages.
+                </p>
               </div>
               <Button
                 disabled={

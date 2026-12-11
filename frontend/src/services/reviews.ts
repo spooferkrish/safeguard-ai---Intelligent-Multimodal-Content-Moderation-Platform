@@ -2,6 +2,7 @@ import { z } from "zod";
 import { categories } from "@/services/admin";
 import {
   reviewActionSchema,
+  feedbackSchema,
   submissionDetailSchema,
   submissionPageSchema,
   submissionSummarySchema,
@@ -50,6 +51,7 @@ export const reviewDecisionSchema = z
       )
       .nullable(),
     expected_review_action_id: id.nullable(),
+    feedback: z.array(feedbackSchema).max(4).optional(),
   })
   .superRefine((value, ctx) => {
     if (value.action !== "approve" && !value.comments)

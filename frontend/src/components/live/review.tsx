@@ -10,7 +10,11 @@ import { Notice } from "@/components/ui/feedback";
 import { PageHeading } from "@/components/workspace/page-heading";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { LiveApiError, requestLive } from "@/services/live-moderation";
-import { reviewOutcomeLabels, statusLabels } from "@/services/workspace";
+import {
+  feedbackLabels,
+  reviewOutcomeLabels,
+  statusLabels,
+} from "@/services/workspace";
 import {
   actionLabels,
   reviewDecisionSchema,
@@ -22,6 +26,7 @@ import {
 export function LiveReview({ id }: { id: number }) {
   const resource = useLiveQuery(`/reviews/${id}`, reviewDetailSchema);
   const [comments, setComments] = useState("");
+  const [feedback, setFeedback] = useState<(keyof typeof feedbackLabels)[]>([]);
   const [commentError, setCommentError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -36,6 +41,7 @@ export function LiveReview({ id }: { id: number }) {
       action,
       comments: comments.trim() || null,
       expected_review_action_id: item.workflow.latest_review_action_id,
+      feedback,
     });
     if (!body.success) {
       setCommentError(
@@ -57,6 +63,7 @@ export function LiveReview({ id }: { id: number }) {
       });
       if (!current.signal.aborted) {
         setComments("");
+        setFeedback([]);
         setMessage(
           `${reviewOutcomeLabels[action]}. ${action === "escalate" || action === "request_review" ? "The submission remains in the review queue." : "Original AI evidence is unchanged."}`,
         );
@@ -151,6 +158,34 @@ export function LiveReview({ id }: { id: number }) {
                         {commentError}
                       </p>
                     )}
+                    <fieldset className="stack" disabled={busy}>
+                      <legend>Moderation feedback (optional)</legend>
+                      <p className="muted small">
+                        Feedback is visible to the submitter and authorized
+                        staff. It records your assessment without changing
+                        policies or training a model.
+                      </p>
+                      {(
+                        Object.keys(
+                          feedbackLabels,
+                        ) as (keyof typeof feedbackLabels)[]
+                      ).map((tag) => (
+                        <label className="row" key={tag}>
+                          <input
+                            type="checkbox"
+                            checked={feedback.includes(tag)}
+                            onChange={(event) =>
+                              setFeedback((current) =>
+                                event.target.checked
+                                  ? [...current, tag]
+                                  : current.filter((value) => value !== tag),
+                              )
+                            }
+                          />
+                          {feedbackLabels[tag]}
+                        </label>
+                      ))}
+                    </fieldset>
                     <div className="review-actions">
                       {item.workflow.allowed_actions.map((action) => (
                         <Button

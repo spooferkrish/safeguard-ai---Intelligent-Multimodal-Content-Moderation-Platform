@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { LiveComparison } from "@/components/live/comparison";
+import { Notice } from "@/components/ui/feedback";
 import { DataState } from "@/components/live/data";
 import { PageHeading } from "@/components/workspace/page-heading";
 import { useLiveQuery } from "@/hooks/use-live-query";
@@ -9,6 +10,7 @@ import { apiBaseUrl } from "@/lib/config";
 import {
   submissionDetailSchema,
   reviewOutcomeLabels,
+  feedbackLabels,
   type SubmissionDetail,
 } from "@/services/workspace";
 
@@ -26,6 +28,12 @@ export function ReviewComments({ item }: { item: SubmissionDetail }) {
           <p className="content-quote">
             {action.comments || "No comment provided."}
           </p>
+          {action.feedback?.length ? (
+            <p className="muted small">
+              Feedback:{" "}
+              {action.feedback.map((tag) => feedbackLabels[tag]).join(", ")}
+            </p>
+          ) : null}
           <p className="muted small">
             {new Date(action.created_at).toLocaleString()}
           </p>
@@ -35,11 +43,50 @@ export function ReviewComments({ item }: { item: SubmissionDetail }) {
   );
 }
 
+export function SubmissionSignals({
+  item,
+}: {
+  item: Pick<SubmissionDetail, "language" | "context" | "duplicate_detected">;
+}) {
+  return (
+    <div className="stack">
+      {item.language && item.language !== "en" && (
+        <Notice>
+          Language:{" "}
+          {(
+            { si: "Sinhala", ta: "Tamil", und: "Mixed or uncertain" } as Record<
+              string,
+              string
+            >
+          )[item.language] ?? item.language}
+          . Human review is required; language accuracy is not established.
+        </Notice>
+      )}
+      {item.context && (
+        <div className="stack">
+          <h3>Context supplied by the submitter</h3>
+          <p className="content-quote">{item.context}</p>
+          <p className="muted small">
+            Untrusted context for human review. It cannot override safety rules.
+          </p>
+        </div>
+      )}
+      {item.duplicate_detected && (
+        <Notice>
+          A matching submission exists in this account. This submission received
+          its own moderation analysis.
+        </Notice>
+      )}
+    </div>
+  );
+}
+
 export function StoredEvidence({ item }: { item: SubmissionDetail }) {
   const result = item.results.at(-1);
   return (
     <section className="glass panel stack">
       <h2 className="section-title">Submitted evidence</h2>
+      <SubmissionSignals item={item} />
       {item.content_type === "image" ? (
         <Image
           className="private-evidence-image"
@@ -86,7 +133,7 @@ export function StoredEvidence({ item }: { item: SubmissionDetail }) {
         <div key={decision.id} className="stack policy-evidence">
           <h3>Recorded policy decision</h3>
           <p>
-            <strong>{decision.decision}</strong> ? {decision.policy_version}
+            <strong>{decision.decision}</strong> — {decision.policy_version}
           </p>
           <p className="muted">{decision.reason}</p>
           {decision.policy_snapshot ? (
@@ -108,6 +155,19 @@ export function StoredEvidence({ item }: { item: SubmissionDetail }) {
               decision.
             </p>
           )}
+          {decision.policy_snapshot?.blocklist?.length ? (
+            <details>
+              <summary>Captured custom phrase rules</summary>
+              <ul>
+                {decision.policy_snapshot.blocklist.map((rule) => (
+                  <li key={rule.phrase}>
+                    {rule.phrase} —{" "}
+                    {rule.action === "blocked" ? "Block" : "Human review"}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
         </div>
       ))}
     </section>
@@ -122,7 +182,10 @@ export function LiveSubmission({ id }: { id: number }) {
       {resource.data && (
         <>
           {resource.data.content_type === "text" ? (
-            <LiveComparison id={id} />
+            <>
+              <LiveComparison id={id} />
+              <StoredEvidence item={resource.data} />
+            </>
           ) : (
             <>
               <PageHeading
