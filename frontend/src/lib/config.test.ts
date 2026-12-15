@@ -20,6 +20,20 @@ describe("public API configuration", () => {
   it("defaults to the local versioned backend", () => {
     expect(resolveApiBaseUrl(undefined)).toBe("http://127.0.0.1:8000/api/v1");
   });
+  it("keeps local browser and API cookies on the same hostname", () => {
+    expect(resolveApiBaseUrl(undefined, "localhost")).toBe(
+      "http://localhost:8000/api/v1",
+    );
+    expect(resolveApiBaseUrl(undefined, "127.0.0.1")).toBe(
+      "http://127.0.0.1:8000/api/v1",
+    );
+    expect(resolveApiBaseUrl("https://api.example.com/api/v1", "localhost")).toBe(
+      "https://api.example.com/api/v1",
+    );
+    expect(resolveApiBaseUrl(undefined, "untrusted.example")).toBe(
+      "http://127.0.0.1:8000/api/v1",
+    );
+  });
 
   it("normalizes a valid base URL", () => {
     expect(resolveApiBaseUrl("https://api.example.com/api/v1/")).toBe(

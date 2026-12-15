@@ -17,7 +17,7 @@ The command prompts twice for your chosen passphrase without echoing it or putti
 
 `init-auth` generates a private signing key if none exists. It does not replace configured keys or print their values. Use a random secret of at least 32 bytes. Rotating `JWT_SECRET` invalidates every existing JWT; restart the backend afterward. Never place the key in a `NEXT_PUBLIC_` variable.
 
-Use **127.0.0.1 for both applications**: frontend `http://127.0.0.1:3000`, API `http://127.0.0.1:8000/api/v1`. Mixing `localhost` and `127.0.0.1` breaks host cookie sharing and server-side session checks. The frontend needs only `NEXT_PUBLIC_API_BASE_URL`. Rebuild it after changing that URL.
+For native development, the default browser API URL follows the page hostname: `http://localhost:3000` calls `http://localhost:8000/api/v1`, and `http://127.0.0.1:3000` calls `http://127.0.0.1:8000/api/v1`. This keeps the host-only session cookie available to both applications. Explicit `NEXT_PUBLIC_API_BASE_URL` settings take precedence and must use a compatible hostname. Server-side requests use `INTERNAL_API_BASE_URL` when configured. Rebuild the frontend after changing its environment configuration.
 
 ## Credential and session flow
 
