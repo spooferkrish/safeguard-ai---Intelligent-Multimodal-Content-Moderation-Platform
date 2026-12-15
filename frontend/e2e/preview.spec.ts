@@ -68,10 +68,9 @@ test("landing sample scenarios and workflow controls work", async ({
   }
   await page.getByLabel("Choose a sample scenario").selectOption("SG-1003");
   await expect(page.locator(".hero-preview")).toContainText("Blocked");
-  await page.getByRole("button", { name: "Human review", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Keep a human in the loop" }),
-  ).toBeVisible();
+  await page.getByRole("link", { name: "Human review", exact: true }).click();
+  await expect(page).toHaveURL(/#case-review$/);
+  await expect(page.locator("#case-review h3")).toBeInViewport();
   await page.getByText("Are my files uploaded?", { exact: true }).click();
   await expect(
     page.getByText("No. Image previews are prepared locally", { exact: false }),

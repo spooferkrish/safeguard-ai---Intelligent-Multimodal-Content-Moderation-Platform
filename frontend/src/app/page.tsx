@@ -1,11 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import {
-  ProductPreview,
-  WorkflowPreview,
-} from "@/components/landing/product-preview";
+import { WorkflowPreview } from "@/components/landing/workflow-preview";
+import { ProductPreview } from "@/components/landing/product-preview";
 import { PublicFrame } from "@/components/public-frame";
+import { VideoHero } from "@/components/landing/video-hero";
 
 const questions = [
   [
@@ -37,7 +36,7 @@ const questions = [
 export default function Home() {
   return (
     <PublicFrame>
-      <section className="landing-hero">
+      <VideoHero>
         <div className="hero-copy reveal">
           <h1>
             Review content.
@@ -60,15 +59,20 @@ export default function Home() {
             Sample data. No live AI or authentication.
           </p>
         </div>
-        <ProductPreview />
+      </VideoHero>
+      <section id="workflow" className="landing-section">
+        <WorkflowPreview />
       </section>
       <section className="landing-section" id="capabilities">
-        <div className="section-heading">
-          <h2>Every decision has a story.</h2>
-          <p className="muted">
-            Keep the submission, the evidence, and the next action in the same
-            place.
-          </p>
+        <div className="capabilities-intro">
+          <div>
+            <h2>Every decision has a story.</h2>
+            <p className="muted">
+              Keep the submission, the evidence, and the next action in the same
+              place.
+            </p>
+          </div>
+          <ProductPreview />
         </div>
         <div className="product-grid">
           <article className="product-card glass">
@@ -126,9 +130,6 @@ export default function Home() {
             </Link>
           </article>
         </div>
-      </section>
-      <section id="workflow" className="landing-section">
-        <WorkflowPreview />
       </section>
       <section className="landing-section" id="questions">
         <div className="section-heading">

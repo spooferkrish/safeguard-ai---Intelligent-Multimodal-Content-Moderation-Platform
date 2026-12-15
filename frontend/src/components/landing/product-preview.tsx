@@ -1,7 +1,6 @@
 "use client";
 
-import { Check, FileText, Image as ImageIcon, ShieldCheck } from "lucide-react";
-import Image from "next/image";
+import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -74,90 +73,6 @@ export function ProductPreview() {
           <PreviewContent />
         </PreviewBoundary>
       </PreviewProvider>
-    </div>
-  );
-}
-
-const stages = [
-  {
-    title: "Start with context",
-    text: "Text and images belong beside the decisions made about them.",
-    icon: FileText,
-    content: "A heated customer reply",
-    detail: "I’m so angry I could break something. Please resolve this.",
-  },
-  {
-    title: "See the evidence",
-    text: "Four category severities make the reason for a sample decision visible.",
-    icon: ShieldCheck,
-    content: "Violence · Low",
-    detail:
-      "Sample evidence highlights the language that needs context. It is not a live AI analysis.",
-  },
-  {
-    title: "Consider an alternative",
-    text: "Compare the original with a clearly labelled sample suggestion.",
-    icon: ImageIcon,
-    content: "A calmer sample alternative",
-    detail:
-      "I’m very upset about this issue and would appreciate your help resolving it.",
-  },
-  {
-    title: "Keep a human in the loop",
-    text: "A rewrite is a suggestion. A person still owns the review decision.",
-    icon: Check,
-    content: "Ready for a closer look",
-    detail:
-      "Accepting a sample suggestion never approves or publishes the original.",
-  },
-];
-
-export function WorkflowPreview() {
-  const [selected, setSelected] = useState(0);
-  const stage = stages[selected];
-  const Icon = stage.icon;
-  const screenshot = ["result", "result", "rewrite", "review"][selected];
-  return (
-    <div className="stack">
-      <div className="workflow-stage">
-        <div className="workflow-caption">
-          <h2>{stage.title}</h2>
-          <p>{stage.text}</p>
-        </div>
-        <div className="glass panel stack" data-ui>
-          <span className="preview-badge">Sample workflow</span>
-          <Image
-            className="product-shot workflow-shot"
-            src={`/preview/screens/${screenshot}.jpg`}
-            alt={`SafeGuard preview: ${stage.title.toLowerCase()}`}
-            width={1440}
-            height={900}
-            sizes="(max-width: 900px) 90vw, 50vw"
-          />
-          <div className="row">
-            <Icon size={18} />
-            <h3>{stage.content}</h3>
-          </div>
-          <p className="preview-content">{stage.detail}</p>
-          <span className="small muted">
-            Interactive illustration. No AI processing.
-          </span>
-        </div>
-      </div>
-      <div className="segmented" aria-label="Sample workflow stages">
-        {["Content", "Evidence", "Alternative", "Human review"].map(
-          (label, index) => (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={selected === index}
-              onClick={() => setSelected(index)}
-            >
-              {label}
-            </button>
-          ),
-        )}
-      </div>
     </div>
   );
 }

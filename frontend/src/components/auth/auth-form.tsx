@@ -1,5 +1,6 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Nfc, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -165,22 +166,36 @@ export function AuthForm({
     }
   }
   return (
-    <section className="auth-page">
-      <div className="auth-intro">
-        <h1>
-          {mode === "register"
-            ? "Make room for better decisions."
-            : mode === "forgot"
-              ? "A way back to your workspace."
-              : "A considered place to return."}
-        </h1>
-        <p>Keep content, context, and the next decision together.</p>
-        <Notice>
-          {mode === "forgot"
-            ? "Email recovery is not available yet. Contact your administrator for a password reset."
-            : "Your account opens a private workspace for content and its moderation history."}
-        </Notice>
-      </div>
+    <section
+      className={mode === "login" ? "auth-page login-page" : "auth-page"}
+    >
+      {mode === "login" ? (
+        <div className="login-scene">
+          <div className="access-pass" aria-hidden="true">
+            <ShieldCheck className="pass-seal" />
+            <Nfc className="pass-signal" />
+            <span>SafeGuard AI</span>
+          </div>
+          <div className="login-caption">
+            <h1>Your private workspace.</h1>
+            <p>Sign in to review submissions and their moderation history.</p>
+          </div>
+        </div>
+      ) : (
+        <div className="auth-intro">
+          <h1>
+            {mode === "register"
+              ? "Make room for better decisions."
+              : "A way back to your workspace."}
+          </h1>
+          <p>Keep content, context, and the next decision together.</p>
+          <Notice>
+            {mode === "forgot"
+              ? "Email recovery is not available yet. Contact your administrator for a password reset."
+              : "Your account opens a private workspace for content and its moderation history."}
+          </Notice>
+        </div>
+      )}
       <div className="auth-card glass">
         <h2>
           {mode === "register"
