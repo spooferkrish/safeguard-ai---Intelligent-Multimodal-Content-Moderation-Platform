@@ -1,6 +1,6 @@
 # Authentication and role access
 
-Phase 6 adds real accounts to `/live` on native Windows. Public sample pages remain labelled demonstrations. Azure keys and JWT signing configuration stay exclusively in ignored `backend/.env`.
+The `/live` workspace supports password accounts and Google OpenID Connect. Provider credentials and session signing configuration stay in ignored backend configuration or backend-only secret files.
 
 ## First administrator
 
@@ -106,3 +106,54 @@ See [Phase 6 verification](phase-6-verification.md) for executed checks, browser
 The administrator landing route is now `/live/admin/analytics`. All four analytics endpoints remain administrator-only. Review queue/detail and submission-scoped audits are staff-only. Escalated submissions require administrator finalization; requesting additional review prevents that same person from finalizing it, including after escalation. Backend checks are authoritative. Required comments and stale-action checks are documented in [human moderation](human-moderation.md).
 
 A 403 action denial leaves the session intact. A 401 expiry/revocation ends the private client view. Role/status administration still revokes all affected account sessions. No new credentials or authentication mechanism are introduced.
+
+
+## Google sign-in and linking
+
+`Continue with Google` is available on sign-in and registration when configured.
+A verified new Google account receives the User role and a generated username.
+A Google identity is keyed by its subject, so later Google email changes do not
+create a second account or change ownership of submissions.
+
+When an email already belongs to a password account, sign in with that password,
+open Your profile, and explicitly link Google. Confirm the current password and
+select the Google account with the same email. Linking revokes existing sessions
+and issues a replacement session. Google-only accounts can change their username
+after fresh Google confirmation. Their stored app email is read-only and is not
+automatically overwritten when the Google account email changes. Profile changes
+revoke all sessions. Operators can use the existing password-reset command for
+recovery. Self-service unlinking and password creation are not provided.
+
+Configure a Google Web application OAuth client with the exact authorized URI
+`http://127.0.0.1:8000/api/v1/auth/google/callback` for native development. Use
+`http://127.0.0.1:3000` consistently in the browser. Backend `.env` settings are
+`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, and
+`FRONTEND_ORIGIN`. All four must be present to enable Google. Blank settings
+disable the provider. Partial settings fail validation. HTTPS is required in
+production, and the callback must share the frontend hostname and scheme.
+Register each environment's exact callback in Google Console. A
+`redirect_uri_mismatch` error must be fixed in that console setting.
+
+For containers, rerun `init-containers` to create the empty private
+`.local/secrets/GOOGLE_CLIENT_SECRET` file, preserving existing secrets. Set its
+contents privately and add the other three settings to `.local/compose.env`.
+Use the deployed HTTPS origin for `FRONTEND_ORIGIN` and
+`https://YOUR_HOST/api/v1/auth/google/callback` for `GOOGLE_REDIRECT_URI`.
+Native credentials are never automatically copied into container configuration.
+Google credentials and authorized redirect URIs must be prepared separately for
+each environment.
+
+The backend uses Authlib authorization-code exchange with PKCE and validates
+Google-signed ID tokens against fixed Google JWKS endpoints. State, browser
+binding, nonce, verified email, issuer, audience, expiry, and reauthentication
+freshness are checked before account changes. Browser-bound flow records expire
+after ten minutes and are consumed atomically once, including provider errors.
+Google access/ID tokens are discarded after verification. Application access uses
+the existing HttpOnly cookie and database session. Authentication query strings
+and tokens are omitted from server logs.
+
+Revision `20261226_0008` makes password hashes optional and adds
+`google_identities` and `oauth_flows`. SQLite migrations rebuild the user table
+inside a transaction and check foreign-key integrity before committing. Back up
+the database first. Downgrade refuses when Google-only users exist. Restore the
+verified pre-migration database and matching application to roll back in that case.

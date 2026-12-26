@@ -1,6 +1,7 @@
 """Import every mapped model so migrations share complete metadata."""
 
 from app.models.auth import AuthAttempt, AuthSession
+from app.models.google import GoogleIdentity, OAuthFlow
 from app.models.moderation import (
     AIRewrite,
     ModerationDecision,
@@ -14,6 +15,8 @@ from app.models.user import User
 __all__ = [
     "AuthSession",
     "AuthAttempt",
+    "GoogleIdentity",
+    "OAuthFlow",
     "User",
     "Submission",
     "ModerationResult",

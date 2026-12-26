@@ -8,6 +8,8 @@ export const userSchema = z.object({
   email: z.email(),
   role: roleSchema,
   is_active: z.boolean(),
+  has_password: z.boolean(),
+  google_linked: z.boolean(),
 });
 export type User = z.infer<typeof userSchema>;
 

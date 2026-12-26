@@ -106,6 +106,9 @@ const messages: Record<string, string> = {
     "An account could not be created with those details. Try another username/email or sign in.",
   password_confirmation_failed: "The current password is incorrect.",
   account_changed: "Your account changed. Reload the page and try again.",
+  google_already_linked: "This Google identity or account is already linked.",
+  google_unavailable:
+    "Google sign-in is temporarily unavailable. Try again shortly.",
   auth_rate_limited:
     "Too many sign-in or registration attempts. Try again in 15 minutes.",
   auth_busy: "Sign-in is busy. Try again shortly.",

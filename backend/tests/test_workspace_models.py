@@ -373,6 +373,8 @@ def test_concurrent_writer_wait_is_bounded(database):
 
 def test_migration_schema_matches_metadata(database):
     assert set(inspect(database).get_table_names()) == {
+        "google_identities",
+        "oauth_flows",
         "auth_sessions",
         "auth_attempts",
         "alembic_version",

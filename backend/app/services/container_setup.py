@@ -15,6 +15,9 @@ def initialize(directory: Path, settings: Settings, *, from_native_azure: bool) 
     if not jwt.exists():
         with jwt.open("x", encoding="utf-8") as stream:
             stream.write(token_urlsafe(48))
+    google_secret = secrets / "GOOGLE_CLIENT_SECRET"
+    if not google_secret.exists():
+        google_secret.touch(exist_ok=False)
     for name, value in (
         ("AZURE_CONTENT_SAFETY_KEY", settings.azure_content_safety_key),
         ("AZURE_OPENAI_API_KEY", settings.azure_openai_api_key),
@@ -35,6 +38,9 @@ def initialize(directory: Path, settings: Settings, *, from_native_azure: bool) 
             "PUBLIC_ORIGIN": "https://localhost",
             "BIND_ADDRESS": "127.0.0.1",
             "SECRETS_PATH": secrets.as_posix(),
+            "GOOGLE_CLIENT_ID": "",
+            "GOOGLE_REDIRECT_URI": "",
+            "FRONTEND_ORIGIN": "",
             "AZURE_CONTENT_SAFETY_ENDPOINT": settings.azure_content_safety_endpoint
             or "",
             "AZURE_PROMPT_SHIELDS_ENABLED": str(

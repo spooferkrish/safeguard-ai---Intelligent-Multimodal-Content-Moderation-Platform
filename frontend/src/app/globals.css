@@ -2982,3 +2982,44 @@ body::before {
     display: none;
   }
 }
+.google-sign-in {
+  margin-bottom: 20px;
+}
+.google-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid #747775;
+  border-radius: 11px;
+  background: #fff;
+  color: #1f1f1f;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 550;
+}
+.google-button:hover {
+  background: #f2f2f2;
+}
+.google-button[aria-disabled="true"] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  margin-top: 18px;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}

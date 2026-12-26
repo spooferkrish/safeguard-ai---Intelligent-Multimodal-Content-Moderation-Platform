@@ -29,6 +29,13 @@ def run_migrations_online() -> None:
     engine = create_database_engine(settings)
     try:
         with engine.connect() as connection:
+            # SQLite batch alterations rebuild referenced tables. Check the full
+            # schema before committing instead of enforcing FKs during the copy.
+            raw = connection.connection.driver_connection
+            assert raw is not None
+            raw.autocommit = True
+            raw.execute("PRAGMA foreign_keys=OFF")
+            raw.autocommit = False
             context.configure(
                 connection=connection,
                 target_metadata=target_metadata,
@@ -36,6 +43,8 @@ def run_migrations_online() -> None:
             )
             with context.begin_transaction():
                 context.run_migrations()
+                if connection.exec_driver_sql("PRAGMA foreign_key_check").first():
+                    raise RuntimeError("Migration violates foreign key integrity")
     finally:
         engine.dispose()
 

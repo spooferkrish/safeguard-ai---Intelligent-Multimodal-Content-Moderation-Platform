@@ -53,3 +53,6 @@ def configure_logging(level: str) -> None:
     )
     # Our access middleware omits query strings; Uvicorn's access logger does not.
     logging.getLogger("uvicorn.access").disabled = True
+    # OAuth HTTP clients include URLs and authorization codes at verbose levels.
+    for name in ("httpx", "httpx2", "httpcore", "authlib"):
+        logging.getLogger(name).setLevel(logging.WARNING)

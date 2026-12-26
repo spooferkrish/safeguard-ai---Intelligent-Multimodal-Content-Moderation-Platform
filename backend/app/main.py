@@ -18,6 +18,7 @@ from app.api.v1.admin import router as admin_router
 from app.api.v1.analytics import router as analytics_router
 from app.api.v1.auth import clear_session
 from app.api.v1.auth import router as auth_router
+from app.api.v1.google_auth import router as google_router
 from app.api.v1.health import router as health_router
 from app.api.v1.moderation import router as moderation_router
 from app.api.v1.rewrites import router as rewrites_router
@@ -29,6 +30,7 @@ from app.database.session import create_database_engine
 from app.integrations.azure_content_safety import AzureContentSafety
 from app.integrations.azure_openai import AzureOpenAI
 from app.integrations.content_safety import ModerationError
+from app.integrations.google import GoogleOIDC
 from app.services.records import InvalidOperation, MissingRecord
 
 logger = logging.getLogger(__name__)
@@ -43,6 +45,7 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
         engine = create_database_engine(settings)
         application.state.engine = engine
         application.state.settings = settings
+        application.state.google = GoogleOIDC(settings)
         # HTTP transport retries are disabled. Provider failures remain explicit.
         client = httpx2.Client(
             timeout=httpx2.Timeout(20, connect=5, write=10, pool=5),
@@ -181,6 +184,7 @@ def create_app(settings: Settings | None = None) -> CORSMiddleware:
     application.include_router(admin_router, prefix="/api/v1")
     application.include_router(analytics_router, prefix="/api/v1")
     application.include_router(auth_router, prefix="/api/v1")
+    application.include_router(google_router, prefix="/api/v1")
     application.include_router(health_router, prefix="/api/v1")
     application.include_router(workspace_router, prefix="/api/v1")
     application.include_router(rewrites_router, prefix="/api/v1")

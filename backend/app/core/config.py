@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -20,7 +20,10 @@ BACKEND_ROOT = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=BACKEND_ROOT / ".env", env_file_encoding="utf-8", extra="ignore"
+        env_file=BACKEND_ROOT / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        hide_input_in_errors=True,
     )
 
     @classmethod
@@ -51,6 +54,65 @@ class Settings(BaseSettings):
     ]
     database_url: str = "sqlite:///data/safeguard.db"
     jwt_secret: SecretStr | None = None
+    google_client_id: str | None = None
+    google_client_secret: SecretStr | None = None
+    google_redirect_uri: str | None = None
+    frontend_origin: str | None = None
+
+    @field_validator(
+        "google_client_id",
+        "google_client_secret",
+        "google_redirect_uri",
+        "frontend_origin",
+        mode="before",
+    )
+    @classmethod
+    def optional_google_setting(cls, value: object) -> object:
+        return value.strip() or None if isinstance(value, str) else value
+
+    @model_validator(mode="after")
+    def google_configuration(self) -> "Settings":
+        values = (
+            self.google_client_id,
+            self.google_client_secret,
+            self.google_redirect_uri,
+            self.frontend_origin,
+        )
+        if any(values) and not all(values):
+            raise ValueError("Google authentication requires all four Google settings")
+        if not any(values):
+            return self
+        for value in (self.google_redirect_uri, self.frontend_origin):
+            url = urlsplit(value or "")
+            if (
+                not url.hostname
+                or url.username
+                or url.password
+                or url.query
+                or url.fragment
+                or (
+                    url.scheme != "https"
+                    and not (
+                        self.app_env != "production"
+                        and url.scheme == "http"
+                        and url.hostname in {"localhost", "127.0.0.1"}
+                    )
+                )
+            ):
+                raise ValueError("Google URLs must use HTTPS or development loopback")
+        callback = urlsplit(self.google_redirect_uri or "")
+        frontend = urlsplit(self.frontend_origin or "")
+        if (
+            callback.path != "/api/v1/auth/google/callback"
+            or frontend.path
+            or callback.hostname != frontend.hostname
+            or callback.scheme != frontend.scheme
+            or self.frontend_origin not in self.cors_origins
+        ):
+            raise ValueError(
+                "Google callback and allowed frontend must share a hostname"
+            )
+        return self
 
     @field_validator("jwt_secret", mode="before")
     @classmethod

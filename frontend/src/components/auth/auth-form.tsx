@@ -18,7 +18,8 @@ import { Button } from "@/components/ui/button";
 import { InputField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/feedback";
 import { loginSchema, registrationSchema, safeReturnPath } from "@/lib/auth";
-import { signIn, signUp } from "@/services/auth";
+import { googleMessages, signIn, signUp } from "@/services/auth";
+import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { LiveApiError } from "@/services/live-moderation";
 type Values = { username?: string; email: string; password: string };
 function LoginFields({
@@ -155,10 +156,12 @@ export function AuthForm({
   mode,
   next,
   updated = false,
+  googleError,
 }: {
   mode: "login" | "register" | "forgot";
   next?: string;
   updated?: boolean;
+  googleError?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -255,6 +258,13 @@ export function AuthForm({
             Your profile was updated. Sign in with your current email.
           </Notice>
         )}
+        {googleError && (
+          <Notice error>
+            {googleMessages[googleError] ??
+              "Google sign-in could not complete. Try again."}
+          </Notice>
+        )}
+        {mode !== "forgot" && <GoogleSignIn next={next} busy={busy} />}
         {mode === "register" ? (
           <RegistrationFields submit={submit} busy={busy} />
         ) : mode === "login" ? (

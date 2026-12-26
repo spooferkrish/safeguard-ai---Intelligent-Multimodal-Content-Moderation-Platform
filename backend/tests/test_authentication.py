@@ -44,7 +44,7 @@ def test_registration_hash_cookie_and_current_identity(client, database):
     result = register(client)
     assert result.status_code == 201, result.text
     assert result.json()["role"] == "user"
-    assert "password" not in result.text and "token" not in result.text
+    assert not {"password", "password_hash", "token"} & result.json().keys()
     cookie = result.headers["set-cookie"].lower()
     assert (
         "httponly" in cookie and "samesite=lax" in cookie and "max-age=1800" in cookie

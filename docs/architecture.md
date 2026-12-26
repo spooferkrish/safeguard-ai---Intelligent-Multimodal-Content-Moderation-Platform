@@ -32,7 +32,8 @@ Acceptance records a user decision; it does not publish or approve the source.
 
 ## Database ER diagram
 
-These are the eleven application tables. Alembic maintains a separate revision
+The diagram shows the original eleven application tables. Google authentication adds
+`google_identities` (unique subject per user) and short-lived `oauth_flows`. Alembic maintains a separate revision
 table. Diagram edges represent actual foreign keys, not JSON references.
 
 ```mermaid

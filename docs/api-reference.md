@@ -19,6 +19,10 @@ staff roles. See [authentication](authentication.md) for the full permission mat
 | --- | --- | --- |
 | GET | `/health`, `/ready` | Public liveness and database connectivity; no paid provider probe |
 | POST | `/auth/register`, `/auth/login` | Public mutation, validated credentials and origin; sets cookie |
+| GET | `/auth/providers` | Public Google availability |
+| GET | `/auth/google/start`, `/auth/google/callback` | Google authorization redirect and browser-bound callback |
+| POST | `/auth/google/link` | Signed in; current_password confirmation before Google linking |
+| POST | `/auth/google/profile` | Google-only account; pending username change confirmed with Google |
 | POST | `/auth/logout` | Revokes current session |
 | GET, PATCH | `/auth/me` | Current account; profile mutation requires current password and revokes sessions |
 | POST | `/moderation/text` | Signed in; text, optional language/context; creates owned record |

@@ -17,6 +17,10 @@ from app.main import create_app
 @pytest.fixture(autouse=True)
 def clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in (
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GOOGLE_REDIRECT_URI",
+        "FRONTEND_ORIGIN",
         "APP_ENV",
         "JWT_SECRET",
         "LOG_LEVEL",
