@@ -1,7 +1,7 @@
 # Product walkthrough
 
 The authenticated `/live` workspace uses the real backend and persistent records.
-The separate public sample workspace uses temporary demonstration state. Ordinary
+Public pages open the authenticated workspace without demonstration data. Ordinary
 users own their submissions; moderator and administrator actions are enforced by
 the API, including private evidence reads.
 

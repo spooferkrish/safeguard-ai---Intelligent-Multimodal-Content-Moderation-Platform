@@ -24,21 +24,19 @@ export function ErrorState({ retry }: { retry: () => void }) {
   return (
     <div className="empty-state" role="alert">
       <AlertCircle size={26} aria-hidden="true" />
-      <h2>Sample workspace unavailable</h2>
-      <p>We couldn’t load the sample data. Check your connection and retry.</p>
+      <h2>Workspace unavailable</h2>
+      <p>
+        We couldn’t load the workspace data. Check your connection and retry.
+      </p>
       <Button onClick={retry}>Retry loading</Button>
     </div>
   );
 }
 export function LoadingState() {
   return (
-    <div
-      className="loading-state"
-      role="status"
-      aria-label="Loading sample workspace"
-    >
+    <div className="loading-state" role="status" aria-label="Loading workspace">
       <LoaderCircle size={20} className="spin" aria-hidden="true" />
-      <span>Loading sample workspace…</span>
+      <span>Loading workspace…</span>
       <div className="skeleton-row">
         <i />
         <i />

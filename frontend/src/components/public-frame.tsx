@@ -23,11 +23,8 @@ export function PublicFrame({ children }: { children: React.ReactNode }) {
             Sign in
           </Link>
           <ThemeToggle />
-          <Link className="desktop-public-link" href="/live/moderation/text">
-            Live moderation
-          </Link>
-          <Link className="button button-primary" href="/dashboard">
-            Explore preview
+          <Link className="button button-primary" href="/live">
+            Open workspace
           </Link>
         </nav>
       </header>
@@ -41,7 +38,6 @@ export function PublicFrame({ children }: { children: React.ReactNode }) {
         <div className="row wrap">
           <Link href="/status">Service status</Link>
           <Link href="/register">Create an account</Link>
-          <span>Interactive product preview</span>
         </div>
       </footer>
     </div>

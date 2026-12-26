@@ -3,7 +3,6 @@
 import {
   Activity,
   FileText,
-  LayoutDashboard,
   ShieldCheck,
   Image as ImageIcon,
   History,
@@ -39,7 +38,6 @@ const baseLinks = [
   { href: "/live/history", label: "My history", icon: History },
   { href: "/live/profile", label: "Your profile", icon: UserRound },
   { href: "/status", label: "Service status", icon: Activity },
-  { href: "/dashboard", label: "Sample workspace", icon: LayoutDashboard },
 ];
 
 export function LiveShell({ children }: { children: React.ReactNode }) {

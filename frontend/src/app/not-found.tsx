@@ -7,10 +7,10 @@ export default function NotFound() {
       <section className="landing-section">
         <EmptyState
           title="This page isn’t here"
-          description="Choose a route in the sample workspace to continue."
+          description="Return to your workspace to continue."
         >
-          <Link className="button button-primary" href="/dashboard">
-            Open sample dashboard
+          <Link className="button button-primary" href="/live">
+            Open workspace
           </Link>
         </EmptyState>
       </section>

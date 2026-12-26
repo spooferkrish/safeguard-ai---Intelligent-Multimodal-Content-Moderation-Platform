@@ -1,169 +1,196 @@
 import Image from "next/image";
 import Link from "next/link";
-
-import { WorkflowPreview } from "@/components/landing/workflow-preview";
-import { ProductPreview } from "@/components/landing/product-preview";
-import { PublicFrame } from "@/components/public-frame";
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUpRight,
+  CheckCheck,
+  Fingerprint,
+  Layers3,
+  ListChecks,
+  Plus,
+} from "lucide-react";
 import { VideoHero } from "@/components/landing/video-hero";
+import { PublicFrame } from "@/components/public-frame";
+import styles from "./home.module.css";
 
-const questions = [
-  [
-    "Is this live moderation?",
-    "No. This is an interactive product preview. Results, severities, users and analytics are clearly labelled samples.",
-  ],
-  [
-    "What can I try?",
-    "Explore text and image submission screens, inspect sample results, compare a rewrite, and make temporary human review decisions.",
-  ],
-  [
-    "Are my files uploaded?",
-    "No. Image previews are prepared locally in your browser. Custom text and selected images are not sent to an AI service.",
-  ],
-  [
-    "Can I sign in or create an account?",
-    "Registration and sign-in create real authenticated sessions for the live workspace. Public sample pages use separate demonstration data. Password-reset email delivery is not available.",
-  ],
-  [
-    "Does accepting a rewrite publish it?",
-    "No. Accepting a sample suggestion records your choice in the preview only. It does not approve or publish the content.",
-  ],
-  [
-    "Do preview changes persist?",
-    "Workspace changes last until refresh or reset. Your selected appearance and sidebar preference are saved locally.",
-  ],
+const actions = [
+  {
+    title: "Text moderation",
+    href: "/live/moderation/text",
+    image: "/workspace-images/text-pencil.webp",
+    copy: "Submit text with its language and surrounding context. See which categories were flagged and how the policy reached its decision.",
+  },
+  {
+    title: "Image moderation",
+    href: "/live/moderation/image",
+    image: "/workspace-images/image-loupe.webp",
+    copy: "Upload a PNG or JPEG for analysis. Authorized reviewers can inspect the original image alongside its category scores.",
+  },
+  {
+    title: "Submission history",
+    href: "/live/history",
+    image: "/workspace-images/history-archive.webp",
+    copy: "Reopen a submission to see its original evidence, any rewrite you accepted, and the decisions made during review.",
+  },
+];
+
+const reviewDetails = [
+  {
+    title: "What triggers a review?",
+    copy: "Policy thresholds and custom phrase rules determine whether a submission is approved, blocked, or queued for review. Sinhala, Tamil, and uncertain or mixed-language submissions need a human assessment.",
+  },
+  {
+    title: "What can a reviewer do?",
+    copy: "A moderator can approve or reject a submission, request a second review, or escalate it to an administrator. The decision and its supporting comments stay with the original evidence.",
+  },
+  {
+    title: "Who can see the records?",
+    copy: "Members can open their own submissions. Moderators have access to the review queue. Administrators manage roles and policies and can inspect organization-wide trends and audit logs.",
+  },
 ];
 
 export default function Home() {
   return (
     <PublicFrame>
-      <VideoHero>
-        <div className="hero-copy reveal">
-          <h1>
-            Review content.
-            <br />
-            Keep context.
-          </h1>
-          <p>
-            An interactive preview for text and image moderation, safer
-            alternatives, and the people making the final call.
-          </p>
-          <div className="hero-actions">
-            <Link className="button button-primary" href="/dashboard">
-              Explore preview
-            </Link>
-            <Link className="button button-secondary" href="#workflow">
-              See the workflow
-            </Link>
+      <div className={styles.home}>
+        <VideoHero>
+          <div className={`hero-copy ${styles.intro}`}>
+            <span className={styles.kicker}>Text &amp; image moderation</span>
+            <h1>
+              <span>
+                <b>Review content.</b>
+              </span>
+              <span>
+                <b>Keep context.</b>
+              </span>
+            </h1>
+            <p>
+              See what Azure flagged, why your policy acted, and where human
+              judgment is needed.
+            </p>
+            <div className="hero-actions">
+              <Link className="button button-primary" href="/live">
+                Open workspace <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+              <Link className="button button-secondary" href="/register">
+                Create an account
+              </Link>
+            </div>
           </div>
-          <p className="hero-caption">
-            Sample data. No live AI or authentication.
-          </p>
-        </div>
-      </VideoHero>
-      <section id="workflow" className="landing-section">
-        <WorkflowPreview />
-      </section>
-      <section className="landing-section" id="capabilities">
-        <div className="capabilities-intro">
+        </VideoHero>
+        <nav className={styles.index} aria-label="On this page">
           <div>
-            <h2>Every decision has a story.</h2>
-            <p className="muted">
-              Keep the submission, the evidence, and the next action in the same
-              place.
+            <a href="#workflow">
+              Moderation <ArrowDown />
+            </a>
+            <a href="#evidence">
+              Safety evidence <ArrowDown />
+            </a>
+            <a href="#review">
+              Human review <ArrowDown />
+            </a>
+          </div>
+        </nav>
+        <section id="workflow" className={styles.section}>
+          <div className={styles.heading}>
+            <h2>Inside the workspace</h2>
+            <p>
+              Start with a submission or pick up a previous decision. Each
+              record keeps the original content and its moderation history
+              together.
             </p>
           </div>
-          <ProductPreview />
-        </div>
-        <div className="product-grid">
-          <article className="product-card glass">
-            <Image
-              className="product-shot"
-              src="/preview/screens/text.jpg"
-              alt="SafeGuard sample text preparation workspace"
-              width={1440}
-              height={900}
-              sizes="(max-width: 900px) 90vw, 30vw"
-            />
-            <h3>Start with the original</h3>
-            <p>
-              Prepare text or an image, keep its context, and explore clearly
-              labelled sample outcomes.
-            </p>
-            <Link className="text-link" href="/moderation/text">
-              Try text moderation
-            </Link>
-          </article>
-          <article className="product-card glass">
-            <Image
-              className="product-shot"
-              src="/preview/screens/rewrite.jpg"
-              alt="Original sample and calmer alternative side by side"
-              width={1440}
-              height={900}
-              sizes="(max-width: 900px) 90vw, 30vw"
-            />
-            <h3>Compare with care</h3>
-            <p>
-              Read a sample alternative alongside its original and severity
-              indicators. Acceptance is separate from approval.
-            </p>
-            <Link className="text-link" href="/submissions/SG-1002/rewrite">
-              Compare a sample rewrite
-            </Link>
-          </article>
-          <article className="product-card glass">
-            <Image
-              className="product-shot"
-              src="/preview/screens/review.jpg"
-              alt="Sample review queue with contextual human decisions"
-              width={1440}
-              height={900}
-              sizes="(max-width: 900px) 90vw, 30vw"
-            />
-            <h3>Make room for judgment</h3>
-            <p>
-              Inspect a sample review queue and see temporary decisions
-              reflected throughout the workspace.
-            </p>
-            <Link className="text-link" href="/review-queue">
-              Open the review queue
-            </Link>
-          </article>
-        </div>
-      </section>
-      <section className="landing-section" id="questions">
-        <div className="section-heading">
-          <h2>A few things to know.</h2>
-          <p className="muted">Clear boundaries make a useful preview.</p>
-        </div>
-        <div className="faq-list">
-          {questions.map(([question, answer]) => (
-            <details className="glass" key={question} name="preview-faq">
-              <summary>{question}</summary>
-              <p>{answer}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-      <section className="landing-section">
-        <div className="landing-cta glass">
+          <div className={styles.actions}>
+            {actions.map(({ title, href, copy, image }) => (
+              <Link href={href} className={styles.action} key={href}>
+                <div className={styles.actionPhoto}>
+                  <Image
+                    src={image}
+                    alt=""
+                    width={1024}
+                    height={512}
+                    sizes="(max-width: 760px) 100vw, (max-width: 1264px) 33vw, 400px"
+                  />
+                </div>
+                <h3>
+                  {title}
+                  <ArrowUpRight size={19} aria-hidden="true" />
+                </h3>
+                <p>{copy}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+        <section id="evidence" className={styles.evidence}>
+          <div className={styles.spread}>
+            <div className={styles.leaf}>
+              <Layers3 size={26} aria-hidden="true" />
+              <h2>
+                How a decision
+                <br />
+                takes shape
+              </h2>
+              <p>
+                Azure AI Content Safety scores four categories: hate, violence,
+                self-harm, and sexual content. SafeGuard applies your active
+                policy to those scores.
+              </p>
+              <p>
+                For eligible text, you can request a rewrite. It passes a
+                separate safety check before you see it. You decide whether to
+                accept it.
+              </p>
+            </div>
+            <ol
+              className={styles.layers}
+              aria-label="Evidence kept with a decision"
+            >
+              <li>
+                <Fingerprint />
+                <div>
+                  <strong>Original submission</strong>
+                  <span>Content, language, and context</span>
+                </div>
+              </li>
+              <li>
+                <ListChecks />
+                <div>
+                  <strong>Safety assessment</strong>
+                  <span>Category scores and policy version</span>
+                </div>
+              </li>
+              <li>
+                <CheckCheck />
+                <div>
+                  <strong>Decision history</strong>
+                  <span>Moderation outcome and reviewer actions</span>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </section>
+        <section id="review" className={`${styles.section} ${styles.review}`}>
           <div>
-            <h2>Take a closer look.</h2>
-            <p className="muted">
-              Explore the sample workspace at your own pace.
+            <h2>Human review</h2>
+            <p>
+              Flagged content goes to a prioritized queue so staff can examine
+              the evidence and record a decision.
             </p>
           </div>
-          <Link className="button button-primary" href="/dashboard">
-            Explore preview
-          </Link>
-        </div>
-      </section>
-      <noscript>
-        <p className="notice">
-          Enable JavaScript to explore the interactive sample workspace. The
-          information and service status links remain available.
-        </p>
-      </noscript>
+          <div className={styles.disclosures}>
+            {reviewDetails.map(({ title, copy }, index) => (
+              <details key={title} name="review-details" open={index === 0}>
+                <summary>
+                  {title}
+                  <Plus size={20} aria-hidden="true" />
+                </summary>
+                <p>{copy}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      </div>
     </PublicFrame>
   );
 }

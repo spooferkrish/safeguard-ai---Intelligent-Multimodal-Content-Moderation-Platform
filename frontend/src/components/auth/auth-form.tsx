@@ -1,6 +1,14 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Nfc, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  KeyRound,
+  LoaderCircle,
+  Nfc,
+  ShieldCheck,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -20,6 +28,7 @@ function LoginFields({
   submit: (values: Values) => Promise<void>;
   busy: boolean;
 }) {
+  const [showPassword, setShowPassword] = useState(false);
   const {
     register,
     handleSubmit,
@@ -41,19 +50,44 @@ function LoginFields({
         {...register("email")}
         error={errors.email?.message}
       />
-      <InputField
-        id="auth-password"
-        label="Password"
-        type="password"
-        autoComplete="current-password"
-        {...register("password")}
-        error={errors.password?.message}
-      />
-      <Link className="text-link small" href="/forgot-password">
+      <div className="login-password">
+        <InputField
+          id="auth-password"
+          label="Password"
+          type={showPassword ? "text" : "password"}
+          autoComplete="current-password"
+          {...register("password")}
+          error={errors.password?.message}
+        />
+        <button
+          type="button"
+          className="password-visibility"
+          aria-label={showPassword ? "Hide password" : "Show password"}
+          aria-controls="auth-password"
+          onClick={() => setShowPassword(!showPassword)}
+        >
+          {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+        </button>
+      </div>
+      <Link className="text-link small recovery-link" href="/forgot-password">
         Forgot password?
       </Link>
-      <Button type="submit" disabled={busy}>
+      <Button
+        type="submit"
+        className="login-submit"
+        disabled={busy}
+        aria-busy={busy}
+      >
         {busy ? "Signing in..." : "Sign in"}
+        {busy ? (
+          <LoaderCircle
+            className="login-spinner"
+            size={18}
+            aria-hidden="true"
+          />
+        ) : (
+          <ArrowRight size={18} aria-hidden="true" />
+        )}
       </Button>
     </form>
   );
@@ -197,6 +231,11 @@ export function AuthForm({
         </div>
       )}
       <div className="auth-card glass">
+        {mode === "login" && (
+          <div className="login-emblem" aria-hidden="true">
+            <KeyRound size={22} strokeWidth={1.6} />
+          </div>
+        )}
         <h2>
           {mode === "register"
             ? "Create an account"
@@ -207,7 +246,9 @@ export function AuthForm({
         <p>
           {mode === "register"
             ? "Start with a personal account. An administrator can assign staff access."
-            : "Use your SafeGuard AI account."}
+            : mode === "login"
+              ? "Enter your account details to continue."
+              : "Use your SafeGuard AI account."}
         </p>
         {updated && mode === "login" && (
           <Notice>
@@ -235,9 +276,6 @@ export function AuthForm({
             </Link>
           ) : null}
         </p>
-        <Link className="button button-secondary" href="/dashboard">
-          Explore the public sample workspace
-        </Link>
       </div>
     </section>
   );

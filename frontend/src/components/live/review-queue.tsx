@@ -10,7 +10,7 @@ import { DataState } from "@/components/live/data";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { categories } from "@/services/admin";
 import { reviewPageSchema, stageLabels } from "@/services/reviews";
-import { categoryLabels } from "@/lib/preview/schema";
+import { categoryLabels } from "@/lib/moderation";
 
 const defaults = {
   content_type: "",

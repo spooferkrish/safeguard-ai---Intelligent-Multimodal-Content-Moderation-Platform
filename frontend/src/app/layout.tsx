@@ -7,7 +7,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "SafeGuard AI", template: "%s | SafeGuard AI" },
   description:
-    "Moderate text with Azure, compare validated rewrite suggestions, or explore SafeGuard AI’s labelled sample workspace.",
+    "Moderate text and images, review safety evidence, and manage content decisions in your private SafeGuard AI workspace.",
 };
 
 export default function RootLayout({

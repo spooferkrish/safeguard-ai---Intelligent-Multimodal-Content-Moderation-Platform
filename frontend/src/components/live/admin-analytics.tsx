@@ -9,7 +9,7 @@ import { Notice } from "@/components/ui/feedback";
 import { PageHeading } from "@/components/workspace/page-heading";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { analyticsRangeSchema, defaultAnalyticsRange } from "@/lib/analytics";
-import { categoryLabels } from "@/lib/preview/schema";
+import { categoryLabels } from "@/lib/moderation";
 import {
   categoryAnalyticsSchema,
   moderatorAnalyticsSchema,

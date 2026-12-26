@@ -12,7 +12,7 @@ import {
   YAxis,
 } from "recharts";
 
-import { categoryLabels } from "@/lib/preview/schema";
+import { categoryLabels } from "@/lib/moderation";
 export type TrendRow = {
   date: string;
   total: number;

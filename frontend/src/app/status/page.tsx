@@ -26,8 +26,7 @@ export default function StatusPage() {
         </div>
         <ConnectionStatus />
         <p className="muted" style={{ marginTop: 24 }}>
-          These checks use the real backend and database. The product workspace
-          uses labelled sample data.
+          These checks verify the backend and database connection.
         </p>
         <noscript>
           <p>

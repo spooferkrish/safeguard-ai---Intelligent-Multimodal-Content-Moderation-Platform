@@ -10,9 +10,6 @@ export default function UnauthorizedPage() {
         <Link className="button button-primary" href="/live">
           Return to your workspace
         </Link>
-        <Link className="text-link" href="/dashboard">
-          Explore the public sample
-        </Link>
       </section>
     </PublicFrame>
   );

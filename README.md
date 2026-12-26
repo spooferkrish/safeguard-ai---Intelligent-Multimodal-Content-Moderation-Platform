@@ -22,9 +22,11 @@ and audit history.
 - **Portable operation:** native Windows apps or production containers with
   HTTPS, explicit migrations and persistent database/uploads.
 
-The public sample workspace is clearly labelled. `/live` uses authenticated API
-requests and stored records. Screenshots show synthetic test data, not model
-accuracy claims. Sinhala and Tamil require human review pending evaluation.
+The workspace at `/live` uses authenticated API requests and stored records.
+Public pages link directly to sign-in and the live workspace; no demonstration
+data is served. Legacy workspace URLs redirect to their live equivalents.
+Documentation screenshots use synthetic test data, not model accuracy claims.
+Sinhala and Tamil require human review pending evaluation.
 
 ## Run locally
 
