@@ -16,7 +16,6 @@ the API, including private evidence reads.
 | Organization dashboard | `/live/admin/analytics` | SQLite totals, trends, category distribution and reviewer activity |
 | Administration | `/live/admin/users`, `/live/admin/policies` | Role/status management and immutable policy versions |
 | Organization history | `/live/admin/submissions`, `/live/admin/audit-logs` | Filtered organization records and operational audit history |
-| Connectivity | `/status` | Readiness, retry, outage handling and JavaScript-disabled fallback |
 
 ## Moderation and review
 

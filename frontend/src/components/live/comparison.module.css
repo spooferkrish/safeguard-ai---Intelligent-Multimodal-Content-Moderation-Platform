@@ -1,0 +1,128 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 16px 0;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.columns[data-paired="true"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 15px;
+}
+.quote {
+  margin: 0;
+  padding: 16px 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 0 12px 12px 0;
+  background: color-mix(in srgb, var(--paper) 94%, var(--accent));
+  font-size: 21px;
+  line-height: 1.55;
+}
+.card h3 {
+  font-size: 19px;
+  margin-top: 6px;
+}
+.card :global(.severity-list) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+}
+.card :global(.severity-heading) {
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.score {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.emoji {
+  display: inline-block;
+  font:
+    20px/1.2 "Apple Color Emoji",
+    "Segoe UI Emoji",
+    "Noto Color Emoji",
+    sans-serif;
+  transform-origin: center 75%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .emoji {
+    --gesture: translateY(-2px);
+    animation: severityGesture 1.8s ease-in-out 2;
+  }
+  .emoji[data-level="2"] {
+    --gesture: rotate(-12deg);
+  }
+  .emoji[data-level="4"] {
+    --gesture: translateX(2px) rotate(7deg);
+    animation-duration: 1.2s;
+  }
+  .emoji[data-level="6"] {
+    --gesture: scale(1.14);
+    animation-duration: 0.95s;
+    animation-iteration-count: 3;
+  }
+}
+@keyframes severityGesture {
+  50% {
+    transform: var(--gesture);
+  }
+}
+.card :global(.severity-track span) {
+  background: var(--rule);
+}
+.card :global(.severity-track .is-filled) {
+  background: var(--accent);
+}
+.explanation {
+  line-height: 1.6;
+  color: var(--ink);
+}
+.actions {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.actions p,
+.checks p {
+  color: var(--soft-ink);
+  font-size: 15px;
+}
+.checks {
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+}
+.checks summary {
+  cursor: pointer;
+}
+.checks p {
+  margin-top: 8px;
+}
+@container (max-width: 760px) {
+  .columns,
+  .columns[data-paired="true"] {
+    grid-template-columns: 1fr;
+  }
+}
+@container (max-width: 420px) {
+  .card :global(.severity-list) {
+    grid-template-columns: 1fr;
+  }
+}

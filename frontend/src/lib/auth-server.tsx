@@ -27,8 +27,8 @@ export function AuthUnavailable() {
     <section className="glass panel stack">
       <h1>Sign-in service unavailable</h1>
       <p>Check the backend connection, then reload this page.</p>
-      <Link className="text-link" href="/status">
-        Check service status
+      <Link className="text-link" href="/login">
+        Back to sign in
       </Link>
     </section>
   );

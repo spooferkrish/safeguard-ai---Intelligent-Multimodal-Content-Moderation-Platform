@@ -1,9 +1,7 @@
 "use client";
 
 import {
-  Activity,
   FileText,
-  ShieldCheck,
   Image as ImageIcon,
   History,
   ClipboardList,
@@ -38,7 +36,6 @@ const baseLinks = [
   },
   { href: "/live/history", label: "My history", icon: History },
   { href: "/live/profile", label: "Your profile", icon: UserRound },
-  { href: "/status", label: "Service status", icon: Activity },
 ];
 
 export function LiveShell({ children }: { children: React.ReactNode }) {
@@ -49,7 +46,7 @@ export function LiveShell({ children }: { children: React.ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const links = [
-    ...baseLinks.slice(0, 4),
+    ...baseLinks,
     ...(user.role !== "user"
       ? [{ href: "/live/reviews", label: "Review queue", icon: ClipboardList }]
       : []),
@@ -78,7 +75,6 @@ export function LiveShell({ children }: { children: React.ReactNode }) {
           },
         ]
       : []),
-    ...baseLinks.slice(4),
   ];
   const navigation = links.map(({ href, label, icon: Icon }) => (
     <Link
@@ -128,13 +124,6 @@ export function LiveShell({ children }: { children: React.ReactNode }) {
             >
               <Menu size={20} />
             </button>
-            <div>
-              <span className="row">
-                <ShieldCheck size={16} aria-hidden="true" />
-                Live workspace
-              </span>
-              <p className="topbar-caption">Content decisions, with context</p>
-            </div>
           </div>
           <div
             className="topbar-right"
@@ -192,12 +181,6 @@ export function LiveShell({ children }: { children: React.ReactNode }) {
         </header>
         <main id="main-content" className="workspace-content" tabIndex={-1}>
           {error && <Notice error>{error}</Notice>}
-          <div className="preview-notice">
-            <span>
-              Real Azure requests use your quota. Nothing is published
-              automatically.
-            </span>
-          </div>
           <div key={pathname} className="route-arrival">
             {children}
           </div>

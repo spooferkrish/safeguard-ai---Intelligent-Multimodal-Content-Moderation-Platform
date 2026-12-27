@@ -3,10 +3,12 @@
 import argparse
 import json
 import re
+import sys
 from getpass import getpass
 from pathlib import Path
 from secrets import token_urlsafe
 
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.core.config import BACKEND_ROOT, Settings
@@ -21,6 +23,33 @@ from app.services.auth_setup import bootstrap_admin, reset_password
 from app.services.moderation_policy import PolicySnapshot
 from app.services.moderation_setup import activate_policy, publish_policy, setup
 from app.services.rewrites import finish
+
+
+def prompt_passphrase() -> str:
+    while True:
+        try:
+            password = getpass("New passphrase (15-128 characters): ")
+            try:
+                # Reuse the account password policy without storing an identity.
+                Registration(
+                    username="validation-only",
+                    email="validation@example.com",
+                    password=password,
+                )
+            except ValidationError:
+                print(
+                    "Use 15-128 characters, including a non-space character, "
+                    "without null characters. Try again.",
+                    file=sys.stderr,
+                )
+                continue
+            if password != getpass("Confirm passphrase: "):
+                print("Passphrases do not match. Try again.", file=sys.stderr)
+                continue
+            return password
+        except (EOFError, KeyboardInterrupt):
+            print("\nPassphrase entry cancelled. No changes made.", file=sys.stderr)
+            raise SystemExit(1) from None
 
 
 def main() -> None:
@@ -153,20 +182,23 @@ def main() -> None:
     try:
         with Session(engine, expire_on_commit=False) as session:
             if args.command in {"bootstrap-admin", "reset-password"}:
-                password = getpass("New passphrase (15-128 characters): ")
-                if password != getpass("Confirm passphrase: "):
-                    parser.error("Passphrases do not match")
-                if args.command == "bootstrap-admin":
-                    bootstrap_admin(
-                        session,
-                        Registration(
-                            username=args.username, email=args.email, password=password
-                        ),
-                    )
-                    print("Administrator created. Sign in through the app.")
-                else:
-                    reset_password(session, args.username, password)
-                    print("Passphrase reset and existing sessions revoked.")
+                password = prompt_passphrase()
+                try:
+                    if args.command == "bootstrap-admin":
+                        bootstrap_admin(
+                            session,
+                            Registration(
+                                username=args.username,
+                                email=args.email,
+                                password=password,
+                            ),
+                        )
+                        print("Administrator created. Sign in through the app.")
+                    else:
+                        reset_password(session, args.username, password)
+                        print("Passphrase reset and existing sessions revoked.")
+                except ValidationError:
+                    parser.error("Invalid account details. Check username and email.")
             elif args.command == "setup-moderation":
                 print(f"MODERATION_OPERATOR_USER_ID={setup(session)}")
             elif args.command == "publish-policy":

@@ -34,9 +34,8 @@ export function PublicFrame({ children }: { children: React.ReactNode }) {
         </div>
       </main>
       <footer className="public-footer">
-        <span>SafeGuard AI. Content decisions, with context.</span>
+        <span>SafeGuard AI.</span>
         <div className="row wrap">
-          <Link href="/status">Service status</Link>
           <Link href="/register">Create an account</Link>
         </div>
       </footer>

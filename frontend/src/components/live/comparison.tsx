@@ -1,12 +1,22 @@
 "use client";
 
-import { Check, LoaderCircle, RefreshCw, X } from "lucide-react";
+import {
+  Check,
+  FileText,
+  FilePenLine,
+  LoaderCircle,
+  Plus,
+  RefreshCw,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
-import { PageHeading } from "@/components/workspace/page-heading";
+import { WorkspaceHero } from "./workspace-hero";
+import page from "./workspace-page.module.css";
+import styles from "./comparison.module.css";
 import {
   decideRewrite,
   LiveApiError,
@@ -23,12 +33,12 @@ const categories = [
   ["self-harm", "Self-harm"],
   ["sexual", "Sexual"],
 ] as const;
-const labels: Record<number, string> = {
-  0: "None",
-  2: "Low",
-  4: "Medium",
-  6: "High",
-};
+const severityLevels = {
+  0: { label: "None", emoji: "😌" },
+  2: { label: "Low", emoji: "🤔" },
+  4: { label: "Medium", emoji: "😟" },
+  6: { label: "High", emoji: "🚨" },
+} as const;
 
 function LiveSeverities({
   scores,
@@ -44,8 +54,16 @@ function LiveSeverities({
         <div key={key}>
           <div className="severity-heading">
             <span>{name}</span>
-            <span className="number">
-              {labels[scores[key]]} · {scores[key]} / 6
+            <span className={`number ${styles.score}`}>
+              <span
+                key={scores[key]}
+                className={styles.emoji}
+                data-level={scores[key]}
+                aria-hidden="true"
+              >
+                {severityLevels[scores[key]].emoji}
+              </span>
+              {severityLevels[scores[key]].label} · {scores[key]} / 6
             </span>
           </div>
           <div
@@ -55,7 +73,7 @@ function LiveSeverities({
             aria-valuemin={0}
             aria-valuemax={6}
             aria-valuenow={scores[key]}
-            aria-valuetext={`${labels[scores[key]]}, score ${scores[key]} of 6`}
+            aria-valuetext={`${severityLevels[scores[key]].label}, score ${scores[key]} of 6`}
           >
             {[2, 4, 6].map((step) => (
               <span
@@ -152,13 +170,15 @@ export function LiveComparison({ id }: { id: number }) {
     validated &&
     latest?.rewrite_status === "validated";
   return (
-    <>
-      <PageHeading
+    <div className={page.workspace}>
+      <WorkspaceHero
+        art="text"
         title="Rewrite comparison"
-        description={`Submission ${id}. Review the original alongside an independently checked suggestion.`}
-      >
+        description={`Submission #${id} · Original text and rewrite results`}
+      />
+      <div className={styles.toolbar}>
         <Link className="button button-secondary" href="/live/moderation/text">
-          New text
+          <Plus size={16} aria-hidden="true" /> New text
         </Link>
         <Button
           variant="ghost"
@@ -168,7 +188,7 @@ export function LiveComparison({ id }: { id: number }) {
           <RefreshCw size={16} aria-hidden="true" />
           Refresh status
         </Button>
-      </PageHeading>
+      </div>
       <div className="stack" aria-busy={Boolean(busy)}>
         {error && <Notice error>{error}</Notice>}
         {busy && (
@@ -185,14 +205,14 @@ export function LiveComparison({ id }: { id: number }) {
         )}
         {view && (
           <>
-            <div className="equal-columns comparison-grid live-comparison">
+            <div className={styles.columns} data-paired={validated}>
               <section
-                className="glass panel stack"
+                className={`${page.surface} ${page.stack} ${styles.card}`}
                 aria-labelledby="original-heading"
               >
-                <div className="section-heading">
-                  <h2 id="original-heading" className="section-title">
-                    Original content
+                <div className={styles.heading}>
+                  <h2 id="original-heading">
+                    <FileText aria-hidden="true" /> Original content
                   </h2>
                   <span
                     className={`status-badge status-${view.submission_status}`}
@@ -209,7 +229,7 @@ export function LiveComparison({ id }: { id: number }) {
                     }
                   </span>
                 </div>
-                <blockquote className="content-quote comparison-text">
+                <blockquote className={styles.quote}>
                   {view.original_text ?? "This submission contains no text."}
                 </blockquote>
                 <h3>Original severity</h3>
@@ -219,26 +239,22 @@ export function LiveComparison({ id }: { id: number }) {
                 />
               </section>
               <section
-                className="glass panel stack"
+                className={`${validated ? page.surface : page.side} ${page.stack} ${styles.card}`}
                 aria-labelledby="alternative-heading"
               >
-                <div className="section-heading">
-                  <h2 id="alternative-heading" className="section-title">
-                    Suggested alternative
+                <div className={styles.heading}>
+                  <h2 id="alternative-heading">
+                    <FilePenLine aria-hidden="true" /> Suggested alternative
                   </h2>
-                  <span
-                    className={`status-badge ${validated ? "status-approved" : "status-review"}`}
-                  >
-                    {validated
-                      ? "Validation passed"
-                      : latest?.rewrite_status === "pending_validation"
-                        ? "In progress"
-                        : "No validated suggestion"}
-                  </span>
+                  {validated && (
+                    <span className="status-badge status-approved">
+                      Validation passed
+                    </span>
+                  )}
                 </div>
                 {validated && latest?.rewritten_text ? (
                   <>
-                    <blockquote className="content-quote comparison-text">
+                    <blockquote className={styles.quote}>
                       {latest.rewritten_text}
                     </blockquote>
                     <h3>Rewritten severity</h3>
@@ -252,15 +268,27 @@ export function LiveComparison({ id }: { id: number }) {
                     </p>
                   </>
                 ) : (
-                  <div className="live-suggestion-empty">
-                    <p>
-                      {latest
-                        ? liveMessage(latest.code)
-                        : "Request an alternative when your text is eligible. Generated text appears only after safety validation."}
-                    </p>
-                  </div>
+                  <p className={styles.explanation} aria-live="polite">
+                    {latest
+                      ? liveMessage(latest.code)
+                      : view.eligibility_reason === "already_safe"
+                        ? "No rewrite needed. The original text has no flagged categories."
+                        : view.eligibility_reason
+                          ? liveMessage(view.eligibility_reason)
+                          : "Request a rewrite to compare the validated suggestion with your original text."}
+                  </p>
                 )}
-                {latest && <Notice live>{liveMessage(latest.code)}</Notice>}
+                {validated && latest && (
+                  <Notice live>{liveMessage(latest.code)}</Notice>
+                )}
+                {latest &&
+                  view.eligibility_reason &&
+                  view.eligibility_reason !== latest.code && (
+                    <Notice>{liveMessage(view.eligibility_reason)}</Notice>
+                  )}
+                {!view.configured && (
+                  <Notice>{liveMessage("openai_not_configured")}</Notice>
+                )}
                 {canDecide && (
                   <div className="row wrap">
                     <Button
@@ -280,55 +308,42 @@ export function LiveComparison({ id }: { id: number }) {
                     </Button>
                   </div>
                 )}
+                <div className={styles.actions}>
+                  <Button
+                    disabled={
+                      Boolean(busy) ||
+                      !view.eligible ||
+                      !view.configured ||
+                      !view.can_request
+                    }
+                    onClick={() => void run("request")}
+                  >
+                    {latest
+                      ? "Request another suggestion"
+                      : "Suggest a safer alternative"}
+                  </Button>
+                  <p>
+                    {view.attempts_remaining} of 3 rewrite attempts remaining.
+                  </p>
+                </div>
+                <details className={styles.checks}>
+                  <summary>Rewrite checks</summary>
+                  <p>
+                    Prompt Shields{" "}
+                    {view.prompt_shields_enabled
+                      ? "enabled. Requests are withheld if screening fails."
+                      : "disabled for this resource."}
+                  </p>
+                  <p>
+                    Scores measure severity. Accepting a suggestion records your
+                    choice and leaves the original decision in place.
+                  </p>
+                </details>
               </section>
             </div>
-            <section
-              className="glass panel live-rewrite-actions"
-              aria-label="Rewrite actions"
-            >
-              <div className="stack">
-                <h2 className="section-title">
-                  Keep your judgment in the loop
-                </h2>
-                <p className="muted">
-                  A validated suggestion can still change meaning or miss
-                  context. Accepting records your choice; it does not publish
-                  content or approve the original.
-                </p>
-                <p className="small">
-                  {view.attempts_remaining} of 3 rewrite attempts remaining.
-                </p>
-                <p className="muted small">
-                  Prompt Shields:{" "}
-                  {view.prompt_shields_enabled
-                    ? "enabled; requests are withheld if the check fails"
-                    : "disabled; this resource has not been enabled for screening"}
-                  . Severity scores are not confidence percentages.
-                </p>
-              </div>
-              <Button
-                disabled={
-                  Boolean(busy) ||
-                  !view.eligible ||
-                  !view.configured ||
-                  !view.can_request
-                }
-                onClick={() => void run("request")}
-              >
-                {latest
-                  ? "Request another suggestion"
-                  : "Suggest a safer alternative"}
-              </Button>
-            </section>
-            {!view.configured && (
-              <Notice>{liveMessage("openai_not_configured")}</Notice>
-            )}
-            {view.eligibility_reason && (
-              <Notice>{liveMessage(view.eligibility_reason)}</Notice>
-            )}
           </>
         )}
       </div>
-    </>
+    </div>
   );
 }
