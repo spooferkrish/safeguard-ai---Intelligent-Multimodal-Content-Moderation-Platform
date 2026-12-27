@@ -13,6 +13,7 @@ import {
   ScrollText,
   UserRound,
   LogOut,
+  LoaderCircle,
   Menu,
   X,
 } from "lucide-react";
@@ -135,31 +136,57 @@ export function LiveShell({ children }: { children: React.ReactNode }) {
               <p className="topbar-caption">Content decisions, with context</p>
             </div>
           </div>
-          <div className="topbar-right">
-            <span className="preview-badge">{user.role}</span>
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                setError("");
-                try {
-                  await signOut();
-                  endSession();
-                } catch (failure) {
-                  setError(
-                    failure instanceof Error
-                      ? failure.message
-                      : "Could not sign out.",
-                  );
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              <LogOut size={16} aria-hidden="true" />
-              Sign out
-            </Button>
+          <div
+            className="topbar-right"
+            role="group"
+            aria-label="Account and appearance"
+          >
+            <div className="account-tools">
+              <Link
+                className="account-link"
+                href="/live/profile"
+                aria-label={`Your profile: ${user.username}, ${user.role}`}
+                title={`Your profile: ${user.username}`}
+              >
+                <span className="account-seal" aria-hidden="true">
+                  {Array.from(user.username).slice(0, 2).join("").toUpperCase()}
+                </span>
+                <span className="account-identity">
+                  <strong>{user.username}</strong>
+                  <small>{user.role}</small>
+                </span>
+              </Link>
+              <Button
+                variant="ghost"
+                className="account-signout"
+                aria-label={busy ? "Signing out" : "Sign out"}
+                title="Sign out"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setError("");
+                  try {
+                    await signOut();
+                    endSession();
+                  } catch (failure) {
+                    setError(
+                      failure instanceof Error
+                        ? failure.message
+                        : "Could not sign out.",
+                    );
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                {busy ? (
+                  <LoaderCircle size={17} className="spin" aria-hidden="true" />
+                ) : (
+                  <LogOut size={17} aria-hidden="true" />
+                )}
+                <span>{busy ? "Signing out..." : "Sign out"}</span>
+              </Button>
+            </div>
             <ThemeToggle />
           </div>
         </header>

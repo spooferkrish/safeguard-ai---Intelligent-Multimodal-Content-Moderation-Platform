@@ -1,7 +1,16 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LoaderCircle } from "lucide-react";
+import {
+  ArrowUpRight,
+  FilePenLine,
+  Pencil,
+  Check,
+  Search,
+  LoaderCircle,
+  ScanText,
+  ShieldCheck,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -11,7 +20,9 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 import { SelectField } from "@/components/ui/field";
-import { PageHeading } from "@/components/workspace/page-heading";
+import { WorkspaceHero } from "./workspace-hero";
+import page from "./workspace-page.module.css";
+import styles from "./text-moderation.module.css";
 import { textSubmissionSchema } from "@/lib/forms";
 import { LiveApiError, moderateText } from "@/services/live-moderation";
 
@@ -26,6 +37,93 @@ const schema = textSubmissionSchema.extend({
     "Remove null characters before submitting.",
   ),
 });
+
+const reviewSteps = [
+  {
+    label: "Scores",
+    title: "Check the scores",
+    detail: "Review scores for hate, violence, self-harm, and sexual content.",
+    tool: Search,
+  },
+  {
+    label: "Rewrite",
+    title: "Explore a rewrite",
+    detail: "Eligible feedback can receive a safer rewrite.",
+    tool: Pencil,
+  },
+  {
+    label: "Decision",
+    title: "Make your decision",
+    detail:
+      "Rewrites are checked again. Accepting one records your choice; it does not publish it or approve the original.",
+    tool: Check,
+  },
+];
+
+function ReviewGuide() {
+  const [step, setStep] = useState(0);
+  const { title, detail, tool: Tool } = reviewSteps[step];
+  return (
+    <aside className={styles.guide}>
+      <div className={styles.guideHeading}>
+        <ScanText size={24} strokeWidth={1.5} aria-hidden="true" />
+        <h2>Review guide</h2>
+      </div>
+      <div className={styles.stage} data-step={step} aria-hidden="true">
+        <div className={styles.registration} />
+        <div className={styles.folio} key={step}>
+          <div className={styles.backSheet} />
+          <div className={styles.sheet}>
+            <span className={styles.initial}>Aa</span>
+            <i />
+            <i />
+            <i />
+            <i />
+            <span className={styles.mark} />
+          </div>
+          <div className={styles.instrument}>
+            <Tool size={38} strokeWidth={1.65} />
+          </div>
+        </div>
+      </div>
+      <div
+        className={styles.selector}
+        role="group"
+        aria-label="Review guide steps"
+      >
+        {reviewSteps.map(({ label }, index) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={step === index}
+            aria-controls="guide-step"
+            onClick={() => setStep(index)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div
+        id="guide-step"
+        className={styles.explanation}
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        <div key={step}>
+          <h3>{title}</h3>
+          <p>{detail}</p>
+        </div>
+      </div>
+      <div className={styles.policy}>
+        <ShieldCheck size={18} aria-hidden="true" />
+        <p>
+          Threats, harmful intent, high-severity content, and uncertain cases
+          are outside the rewrite policy.
+        </p>
+      </div>
+    </aside>
+  );
+}
 
 export function LiveTextModeration() {
   const router = useRouter();
@@ -42,19 +140,34 @@ export function LiveTextModeration() {
     defaultValues: { content: "", language: "en", context: "" },
   });
   const content = useWatch({ control, name: "content" });
+  const characterCount = Array.from(content).length;
   useEffect(() => () => controller.current?.abort(), []);
 
   return (
-    <>
-      <PageHeading
+    <div className={page.workspace}>
+      <WorkspaceHero
+        art="text"
         title="Live text moderation"
-        description="Analyze your text, then explore a safer alternative when the rewrite policy permits."
+        description="Check your text for harmful content, then review the result."
       />
-      <div className="two-column canvas-columns text-work">
-        <section className="glass panel stack">
-          <div className="section-heading">
-            <h2 className="section-title">Start with your text</h2>
-            <span className="preview-badge">Azure Content Safety</span>
+      <div className={styles.columns}>
+        <section className={styles.editor}>
+          <div className={styles.editorHeading}>
+            <FilePenLine size={22} strokeWidth={1.6} aria-hidden="true" />
+            <h2>Text editor</h2>
+            <div className={styles.draftMark} aria-hidden="true">
+              <span>Aa</span>
+              <div>
+                {Array.from({ length: 5 }, (_, i) => (
+                  <i
+                    key={i}
+                    style={{
+                      transform: `scaleX(${0.16 + 0.84 * Math.min(1, Math.max(0, characterCount - i * 18) / 18)})`,
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
           <form
             className="stack"
@@ -85,24 +198,36 @@ export function LiveTextModeration() {
           >
             <div className="field">
               <label htmlFor="live-text">Content to analyze</label>
-              <textarea
-                id="live-text"
-                className="textarea editor-area"
-                placeholder="Write or paste the message you want to review…"
-                {...register("content", { onChange: () => setFailure(null) })}
-                readOnly={isSubmitting}
-                aria-invalid={Boolean(errors.content)}
-                aria-describedby={
-                  errors.content
-                    ? "live-text-limit live-text-error"
-                    : "live-text-limit"
-                }
-              />
+              <div className={styles.writingSurface}>
+                <textarea
+                  id="live-text"
+                  className={`textarea ${styles.canvas}`}
+                  placeholder="Write or paste your text…"
+                  {...register("content", { onChange: () => setFailure(null) })}
+                  readOnly={isSubmitting}
+                  aria-invalid={Boolean(errors.content)}
+                  aria-describedby={
+                    errors.content
+                      ? "live-text-limit live-text-error"
+                      : "live-text-limit"
+                  }
+                />
+                {isSubmitting && (
+                  <div className={styles.scan} aria-hidden="true" />
+                )}
+              </div>
               <div className="character-count" id="live-text-limit">
-                <span>Sent to Azure and saved locally.</span>
+                <span>Analyzed by Azure. Saved locally.</span>
                 <span className="number">
-                  {Array.from(content).length.toLocaleString()} / 5,000
+                  {characterCount.toLocaleString()} / 5,000
                 </span>
+              </div>
+              <div aria-hidden="true" className={styles.meter}>
+                <span
+                  style={{
+                    transform: `scaleX(${Math.min(characterCount / 5000, 1)})`,
+                  }}
+                />
               </div>
               {errors.content && (
                 <p className="field-error" role="alert" id="live-text-error">
@@ -110,39 +235,42 @@ export function LiveTextModeration() {
                 </p>
               )}
             </div>
-            <SelectField
-              id="content-language"
-              label="Content language"
-              disabled={isSubmitting}
-              {...register("language")}
-              aria-describedby="language-guidance"
-            >
-              <option value="en">English</option>
-              <option value="si">Sinhala</option>
-              <option value="ta">Tamil</option>
-              <option value="und">Mixed or unsure</option>
-            </SelectField>
-            <p id="language-guidance" className="muted small">
-              Sinhala, Tamil, mixed, and uncertain text require human review.
-              Choose the original language even when using Latin letters.
-              Language accuracy has not been established.
-            </p>
+            <div className={styles.optionGroup}>
+              <SelectField
+                id="content-language"
+                label="Content language"
+                disabled={isSubmitting}
+                {...register("language")}
+                aria-describedby="language-guidance"
+              >
+                <option value="en">English</option>
+                <option value="si">Sinhala</option>
+                <option value="ta">Tamil</option>
+                <option value="und">Mixed or unsure</option>
+              </SelectField>
+              <p id="language-guidance" className={styles.hint}>
+                Choose the original language, even in Latin letters. Sinhala,
+                Tamil, mixed, or uncertain text needs human review; accuracy is
+                unverified.
+              </p>
+            </div>
             <div className="field">
               <label htmlFor="content-context">
-                Context for the reviewer (optional)
+                Context for the reviewer{" "}
+                <span className={styles.optional}>(optional)</span>
               </label>
               <textarea
                 id="content-context"
-                className="textarea"
-                rows={3}
+                className={`textarea ${styles.context}`}
+                rows={2}
                 readOnly={isSubmitting}
                 {...register("context")}
                 aria-invalid={Boolean(errors.context)}
                 aria-describedby={`context-guidance${errors.context ? " context-error" : ""}`}
               />
-              <p id="context-guidance" className="muted small">
-                Up to 1,000 characters. Providing context requires human review;
-                it cannot override safety rules.
+              <p id="context-guidance" className={styles.hint}>
+                1,000 characters max. Context requires human review; it cannot
+                override safety rules.
               </p>
               {errors.context && (
                 <p id="context-error" role="alert" className="field-error">
@@ -172,14 +300,15 @@ export function LiveTextModeration() {
                     Analyzing text…
                   </>
                 ) : (
-                  "Analyze text"
+                  <>
+                    Analyze text <ArrowUpRight size={16} aria-hidden="true" />
+                  </>
                 )}
               </Button>
             </div>
             {isSubmitting && (
               <Notice live>
-                Analyzing four content categories. Your original text will be
-                preserved.
+                Checking four safety categories. Your original text is saved.
               </Notice>
             )}
             {failure && (
@@ -200,32 +329,8 @@ export function LiveTextModeration() {
             )}
           </form>
         </section>
-        <aside className="glass panel stack">
-          <h2 className="section-title">From analysis to a decision</h2>
-          <ol className="live-process">
-            <li>
-              Review Azure’s scores for hate, violence, self-harm, and sexual
-              content.
-            </li>
-            <li>
-              Eligible complaints and feedback can receive a respectful
-              alternative.
-            </li>
-            <li>
-              Every alternative is analyzed again before you can see or accept
-              it.
-            </li>
-          </ol>
-          <Notice>
-            Threats, harmful intent, high-severity content, and uncertain cases
-            are outside the rewrite policy.
-          </Notice>
-          <p className="muted">
-            Accepting a suggestion records your choice. It does not publish text
-            or approve the original submission.
-          </p>
-        </aside>
+        <ReviewGuide />
       </div>
-    </>
+    </div>
   );
 }

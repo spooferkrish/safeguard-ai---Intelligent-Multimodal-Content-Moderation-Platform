@@ -8,7 +8,9 @@ import { useIdentity } from "@/components/auth/session";
 import { Button } from "@/components/ui/button";
 import { InputField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/feedback";
-import { PageHeading } from "@/components/workspace/page-heading";
+import { WorkspaceHero } from "./workspace-hero";
+import styles from "./workspace-page.module.css";
+import { ContactRound, ShieldCheck } from "lucide-react";
 import { credentialPasswordSchema, identitySchema } from "@/lib/auth";
 import {
   googleMessages,
@@ -39,10 +41,12 @@ export function LiveProfile({ googleError }: { googleError?: string }) {
     },
   });
   return (
-    <>
-      <PageHeading
+    <div className={styles.workspace}>
+      <WorkspaceHero
+        art="profile"
+        initials={Array.from(user.username).slice(0, 2).join("").toUpperCase()}
         title="Your profile"
-        description="Keep your account details current. Your role is assigned by an administrator."
+        description="Manage your account details and sign-in settings."
       />
       {googleError && (
         <Notice error>
@@ -50,84 +54,101 @@ export function LiveProfile({ googleError }: { googleError?: string }) {
             "Google confirmation could not complete. Try again."}
         </Notice>
       )}
-      <form
-        className="glass panel stack live-profile"
-        noValidate
-        onSubmit={(event) =>
-          void handleSubmit(async (values) => {
-            setError("");
-            try {
-              if (!user.has_password) {
-                const result = await updateGoogleProfile(values.username);
-                window.location.assign(result.authorization_url);
-                return;
+      <div className={styles.layout}>
+        <form
+          className={`${styles.surface} ${styles.stack}`}
+          noValidate
+          onSubmit={(event) =>
+            void handleSubmit(async (values) => {
+              setError("");
+              try {
+                if (!user.has_password) {
+                  const result = await updateGoogleProfile(values.username);
+                  window.location.assign(result.authorization_url);
+                  return;
+                }
+                await updateProfile(
+                  values.username,
+                  values.email,
+                  values.currentPassword,
+                );
+                endSession("/login?updated=1");
+              } catch (failure) {
+                setError(
+                  failure instanceof Error
+                    ? failure.message
+                    : "Could not update your profile.",
+                );
+              } finally {
+                resetField("currentPassword");
               }
-              await updateProfile(
-                values.username,
-                values.email,
-                values.currentPassword,
-              );
-              endSession("/login?updated=1");
-            } catch (failure) {
-              setError(
-                failure instanceof Error
-                  ? failure.message
-                  : "Could not update your profile.",
-              );
-            } finally {
-              resetField("currentPassword");
-            }
-          })(event)
-        }
-      >
-        <InputField
-          id="profile-username"
-          label="Username"
-          autoComplete="username"
-          {...register("username")}
-          error={errors.username?.message}
-        />
-        <InputField
-          id="profile-email"
-          label="Email address"
-          type="email"
-          autoComplete="email"
-          readOnly={!user.has_password}
-          {...register("email")}
-          error={errors.email?.message}
-        />
-        <InputField
-          id="profile-role"
-          label="Account role"
-          readOnly
-          value={user.role}
-        />
-        {user.has_password && (
+            })(event)
+          }
+        >
+          <h2>
+            <ContactRound aria-hidden="true" />
+            Account details
+          </h2>
           <InputField
-            id="profile-current-password"
-            label="Current password"
-            type="password"
-            autoComplete="current-password"
-            {...register("currentPassword")}
-            error={errors.currentPassword?.message}
+            id="profile-username"
+            label="Username"
+            autoComplete="username"
+            {...register("username")}
+            error={errors.username?.message}
           />
-        )}
-        <Notice>
-          {user.has_password
-            ? "Saving changes signs out all sessions. Sign in again using your updated email."
-            : "Confirm your username change with Google. Saving signs out all sessions. Your sign-in email is read-only for Google accounts."}
-        </Notice>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting
-            ? "Saving…"
-            : user.has_password
-              ? "Save profile"
-              : "Confirm changes with Google"}
-        </Button>
-        {error && <Notice error>{error}</Notice>}
-      </form>
-      <GoogleLinkPanel />
-    </>
+          <InputField
+            id="profile-email"
+            label="Email address"
+            type="email"
+            autoComplete="email"
+            readOnly={!user.has_password}
+            {...register("email")}
+            error={errors.email?.message}
+          />
+          {user.has_password && (
+            <InputField
+              id="profile-current-password"
+              label="Current password"
+              type="password"
+              autoComplete="current-password"
+              {...register("currentPassword")}
+              error={errors.currentPassword?.message}
+            />
+          )}
+          <Notice>
+            {user.has_password
+              ? "Saving changes signs out all sessions. Sign in again using your updated email."
+              : "Confirm your username change with Google. Saving signs out all sessions. Your sign-in email is read-only for Google accounts."}
+          </Notice>
+          <div className={styles.actions}>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting
+                ? "Saving…"
+                : user.has_password
+                  ? "Save profile"
+                  : "Confirm changes with Google"}
+            </Button>
+          </div>
+          {error && <Notice error>{error}</Notice>}
+        </form>
+        <div className={styles.stack}>
+          <aside className={`${styles.side} ${styles.stack}`}>
+            <h2>
+              <ShieldCheck aria-hidden="true" />
+              Account access
+            </h2>
+            <InputField
+              id="profile-role"
+              label="Account role"
+              readOnly
+              value={user.role}
+            />
+            <p className={styles.note}>An administrator manages your role.</p>
+          </aside>
+          <GoogleLinkPanel />
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -139,7 +160,7 @@ function GoogleLinkPanel() {
   const [error, setError] = useState("");
   if (user.google_linked)
     return (
-      <section className="glass panel stack">
+      <section className={`${styles.surface} ${styles.stack}`}>
         <h2>Google account</h2>
         <p>Google is linked. You can use Google to sign in to this account.</p>
       </section>
@@ -147,7 +168,7 @@ function GoogleLinkPanel() {
   if (!data?.google_enabled || !user.has_password) return null;
   return (
     <form
-      className="glass panel stack live-profile"
+      className={`${styles.surface} ${styles.stack}`}
       onSubmit={async (event) => {
         event.preventDefault();
         if (busy) return;

@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Eye,
   EyeOff,
+  FilePenLine,
   KeyRound,
   LoaderCircle,
   Nfc,
@@ -19,6 +20,7 @@ import { InputField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/feedback";
 import { loginSchema, registrationSchema, safeReturnPath } from "@/lib/auth";
 import { googleMessages, signIn, signUp } from "@/services/auth";
+import styles from "./registration.module.css";
 import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { LiveApiError } from "@/services/live-moderation";
 type Values = { username?: string; email: string; password: string };
@@ -79,7 +81,7 @@ function LoginFields({
         disabled={busy}
         aria-busy={busy}
       >
-        {busy ? "Signing in..." : "Sign in"}
+        <span>{busy ? "Signing in..." : "Sign in"}</span>
         {busy ? (
           <LoaderCircle
             className="login-spinner"
@@ -109,7 +111,8 @@ function RegistrationFields({
   });
   return (
     <form
-      className="stack"
+      className={styles.fields}
+      aria-busy={busy}
       noValidate
       onSubmit={(event) => void handleSubmit(submit)(event)}
     >
@@ -146,8 +149,13 @@ function RegistrationFields({
         {...register("confirmPassword")}
         error={errors.confirmPassword?.message}
       />
-      <Button type="submit" disabled={busy}>
+      <Button className={styles.submit} type="submit" disabled={busy}>
         {busy ? "Creating account..." : "Create account"}
+        {busy ? (
+          <LoaderCircle size={18} className="spin" aria-hidden="true" />
+        ) : (
+          <ArrowRight size={18} aria-hidden="true" />
+        )}
       </Button>
     </form>
   );
@@ -202,6 +210,43 @@ export function AuthForm({
       if (!current.signal.aborted) setBusy(false);
     }
   }
+  if (mode === "register") {
+    return (
+      <section className={styles.page}>
+        <header className={styles.cover}>
+          <div className={styles.photo} aria-hidden="true" />
+          <div className={styles.coverText}>
+            <h1>Create an account</h1>
+            <p>
+              Review text and images, then find your decisions in one private
+              workspace.
+            </p>
+          </div>
+        </header>
+        <div className={styles.card}>
+          <h2>
+            <FilePenLine size={24} aria-hidden="true" />
+            Your details
+          </h2>
+          {googleError && (
+            <Notice error>
+              {googleMessages[googleError] ??
+                "Google sign-in could not complete. Try again."}
+            </Notice>
+          )}
+          <GoogleSignIn next={next} busy={busy} />
+          <RegistrationFields submit={submit} busy={busy} />
+          {error && <Notice error>{error}</Notice>}
+          <p className={styles.signIn}>
+            Already registered?{" "}
+            <Link className="text-link" href="/login">
+              Sign in
+            </Link>
+          </p>
+        </div>
+      </section>
+    );
+  }
   return (
     <section
       className={mode === "login" ? "auth-page login-page" : "auth-page"}
@@ -220,16 +265,11 @@ export function AuthForm({
         </div>
       ) : (
         <div className="auth-intro">
-          <h1>
-            {mode === "register"
-              ? "Make room for better decisions."
-              : "A way back to your workspace."}
-          </h1>
+          <h1>A way back to your workspace.</h1>
           <p>Keep content, context, and the next decision together.</p>
           <Notice>
-            {mode === "forgot"
-              ? "Email recovery is not available yet. Contact your administrator for a password reset."
-              : "Your account opens a private workspace for content and its moderation history."}
+            Email recovery is not available yet. Contact your administrator for
+            a password reset.
           </Notice>
         </div>
       )}
@@ -240,18 +280,20 @@ export function AuthForm({
           </div>
         )}
         <h2>
-          {mode === "register"
-            ? "Create an account"
-            : mode === "forgot"
-              ? "Account recovery"
-              : "Sign in"}
+          {mode === "forgot" ? (
+            "Account recovery"
+          ) : (
+            <span className="login-ink">Sign in</span>
+          )}
         </h2>
         <p>
-          {mode === "register"
-            ? "Start with a personal account. An administrator can assign staff access."
-            : mode === "login"
-              ? "Enter your account details to continue."
-              : "Use your SafeGuard AI account."}
+          {mode === "login" ? (
+            <span className="login-ink">
+              Enter your account details to continue.
+            </span>
+          ) : (
+            "Use your SafeGuard AI account."
+          )}
         </p>
         {updated && mode === "login" && (
           <Notice>
@@ -265,9 +307,7 @@ export function AuthForm({
           </Notice>
         )}
         {mode !== "forgot" && <GoogleSignIn next={next} busy={busy} />}
-        {mode === "register" ? (
-          <RegistrationFields submit={submit} busy={busy} />
-        ) : mode === "login" ? (
+        {mode === "login" ? (
           <LoginFields submit={submit} busy={busy} />
         ) : (
           <Link className="button button-secondary" href="/login">
@@ -279,10 +319,6 @@ export function AuthForm({
           {mode === "login" ? (
             <Link className="text-link" href="/register">
               Create an account
-            </Link>
-          ) : mode === "register" ? (
-            <Link className="text-link" href="/login">
-              Already registered? Sign in
             </Link>
           ) : null}
         </p>

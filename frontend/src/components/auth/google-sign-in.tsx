@@ -19,7 +19,7 @@ export function GoogleSignIn({ next, busy }: { next?: string; busy: boolean }) {
         aria-disabled={busy}
       >
         <Image src="/google-g.png" width={20} height={20} alt="" />
-        Continue with Google
+        <span>Continue with Google</span>
       </a>
       <div className="auth-divider">
         <span>or use your email</span>

@@ -11,6 +11,7 @@ export function ThemeToggle() {
         type="button"
         className="icon-button light-theme-control"
         aria-label="Switch to dark theme"
+        title="Switch to dark theme"
         onClick={() => setTheme("dark")}
       >
         <Moon size={18} />
@@ -19,6 +20,7 @@ export function ThemeToggle() {
         type="button"
         className="icon-button dark-theme-control"
         aria-label="Switch to light theme"
+        title="Switch to light theme"
         onClick={() => setTheme("light")}
       >
         <Sun size={18} />

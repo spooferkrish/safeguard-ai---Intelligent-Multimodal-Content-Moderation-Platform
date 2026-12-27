@@ -1,0 +1,205 @@
+﻿.page {
+  --paper: #fffaf3;
+  --rule: #dfcdbd;
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  max-width: 1060px;
+  margin: clamp(14px, 4vh, 48px) auto 54px;
+  padding: 6px;
+  border: 1px solid var(--rule);
+  border-radius: 27px;
+  background: var(--paper);
+  box-shadow: 0 22px 66px -38px #51352170;
+}
+:global(.dark) .page {
+  --paper: #2e2520;
+  --rule: #574638;
+}
+.cover {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  padding: clamp(24px, 3.4vw, 48px);
+  border-radius: 21px;
+  background: #29211b;
+  color: #fff7e6;
+}
+.photo {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(
+      0deg,
+      #211913 4%,
+      #211913ec 25%,
+      #2119135c 60%,
+      transparent 90%
+    ),
+    url("/workspace-images/text-pencil.webp") 58% center / cover;
+}
+.coverText {
+  max-width: 32ch;
+}
+.cover h1 {
+  max-width: 10ch;
+  font-size: clamp(48px, 5.1vw, 76px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.cover p {
+  margin-top: 12px;
+  line-height: 1.48;
+  color: #f2dfc8;
+  font-size: 18px;
+}
+.card {
+  min-width: 0;
+  align-self: center;
+  display: grid;
+  gap: 21px;
+  padding: clamp(22px, 3.4vw, 50px);
+}
+.card h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+.card h2 svg {
+  color: var(--muted-foreground);
+}
+.card :global(.google-sign-in) {
+  margin: 0;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px 16px;
+}
+.fields label {
+  width: fit-content;
+  font-weight: 700;
+  font-size: 18px;
+}
+.fields input {
+  min-width: 0;
+  background: var(--muted);
+}
+.fields :global(.field-hint) {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.fields :global(.field):focus-within label {
+  color: var(--focus);
+}
+.fields .submit {
+  grid-column: 1/-1;
+  justify-content: space-between;
+  min-height: 48px;
+  padding-inline: 18px;
+  background: #493327;
+  color: #fff5e4;
+  border-color: #704e37;
+}
+.fields .submit:disabled {
+  opacity: 0.7;
+}
+.signIn {
+  border-top: 1px solid var(--rule);
+  padding-top: 16px;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+.signIn a {
+  font-weight: 700;
+}
+@media (max-width: 800px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 600px;
+  }
+  .cover {
+    min-height: 180px;
+  }
+  .cover h1 {
+    max-width: none;
+    font-size: 44px;
+  }
+  .coverText {
+    max-width: 38ch;
+  }
+  .photo {
+    background-position:
+      center,
+      center 56%;
+    background-image:
+      linear-gradient(90deg, #211913ee, #211913b8 55%, #21191335),
+      url("/workspace-images/text-pencil.webp");
+  }
+}
+@media (max-width: 540px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .card {
+    padding: 24px 14px;
+  }
+  .cover {
+    min-height: 164px;
+    padding: 24px 18px;
+  }
+  .cover h1 {
+    font-size: 38px;
+  }
+  .cover p {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .photo {
+    animation: develop 950ms ease-out both;
+  }
+  .fields label {
+    background: linear-gradient(currentColor, currentColor) left bottom / 0 1px
+      no-repeat;
+    transition:
+      background-size 220ms ease,
+      color 220ms ease;
+  }
+  .fields :global(.field):focus-within label {
+    background-size: 100% 1px;
+  }
+  .submit svg {
+    transition: translate 200ms ease;
+  }
+  .submit:focus-visible svg {
+    translate: 3px 0;
+  }
+  @media (hover: hover) {
+    .submit:hover:enabled svg {
+      translate: 3px 0;
+    }
+    .fields label:hover {
+      background-size: 100% 1px;
+    }
+  }
+}
+@keyframes develop {
+  from {
+    scale: 1.045;
+    opacity: 0.6;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}

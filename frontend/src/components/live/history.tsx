@@ -5,7 +5,9 @@ import { useState } from "react";
 import { SelectField } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/feedback";
-import { PageHeading } from "@/components/workspace/page-heading";
+import { WorkspaceHero } from "./workspace-hero";
+import styles from "./workspace-page.module.css";
+import { Archive, Plus } from "lucide-react";
 import { DataState } from "@/components/live/data";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { submissionPageSchema, statusLabels } from "@/services/workspace";
@@ -25,21 +27,30 @@ export function LiveHistory({ all = false }: { all?: boolean }) {
     submissionPageSchema,
   );
   return (
-    <>
-      <PageHeading
+    <div className={styles.workspace}>
+      <WorkspaceHero
+        art="history"
         title={all ? "All submissions" : "My submission history"}
         description={
           all
             ? "Inspect stored content and its current moderation status."
-            : "Your content and decisions, kept together."
+            : "Find a past submission and open its moderation result."
         }
+      />
+      <section
+        className={`${styles.surface} ${styles.stack} ${styles.archive}`}
       >
-        <Link className="button button-primary" href="/live/moderation/text">
-          Analyze new text
-        </Link>
-      </PageHeading>
-      <section className="glass panel stack">
-        <div className="row wrap">
+        <div className={styles.toolbar}>
+          <h2>
+            <Archive aria-hidden="true" />
+            Submissions
+          </h2>
+          <Link className="button button-primary" href="/live/moderation/text">
+            <Plus size={16} aria-hidden="true" />
+            Analyze new text
+          </Link>
+        </div>
+        <div className={styles.filters}>
           <SelectField
             id="history-status"
             label="Status"
@@ -144,6 +155,6 @@ export function LiveHistory({ all = false }: { all?: boolean }) {
             />
           ))}
       </section>
-    </>
+    </div>
   );
 }

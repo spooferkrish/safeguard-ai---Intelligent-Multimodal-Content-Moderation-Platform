@@ -51,14 +51,14 @@ export function TrendChart({
         tickFormatter={(value: string) => value.slice(5).replace("-", "/")}
         axisLine={false}
         tickLine={false}
-        tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+        tick={{ fill: "var(--muted-foreground)", fontSize: 14 }}
         minTickGap={12}
       />
       <YAxis
         allowDecimals={false}
         axisLine={false}
         tickLine={false}
-        tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+        tick={{ fill: "var(--muted-foreground)", fontSize: 14 }}
       />
       <Tooltip
         contentStyle={{
