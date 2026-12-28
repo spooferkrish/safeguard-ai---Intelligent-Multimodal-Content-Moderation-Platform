@@ -1,13 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { ClipboardCheck, Gavel, ShieldCheck, Sparkles } from "lucide-react";
 import { DataState } from "@/components/live/data";
 import { ReviewAudits } from "@/components/live/review-audits";
 import { ReviewComments, StoredEvidence } from "@/components/live/submission";
+import {
+  Chip,
+  PageHero,
+  Panel,
+  PanelHeading,
+  WorkspacePage,
+} from "@/components/live/workspace-ui";
+import ui from "@/components/live/workspace-ui.module.css";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
-import { PageHeading } from "@/components/workspace/page-heading";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { LiveApiError, requestLive } from "@/services/live-moderation";
 import {
@@ -86,10 +94,17 @@ export function LiveReview({ id }: { id: number }) {
     }
   }
   return (
-    <>
-      <PageHeading
+    <WorkspacePage>
+      <PageHero
         title="Review submission"
         description={`Inspect submission ${id} before recording a human decision.`}
+        chips={
+          <>
+            <Chip live>Evidence preserved</Chip>
+            <Chip icon={ClipboardCheck}>Human decisions audited</Chip>
+            <Chip icon={ShieldCheck}>Policy snapshot retained</Chip>
+          </>
+        }
       >
         <Button variant="secondary" disabled={busy} onClick={resource.reload}>
           Refresh evidence
@@ -97,14 +112,14 @@ export function LiveReview({ id }: { id: number }) {
         <Link className="button button-secondary" href="/live/reviews">
           Back to review queue
         </Link>
-      </PageHeading>
-      <div className="stack">
+      </PageHero>
+      <div className={ui.bodyStack}>
         <DataState {...resource} />
         {error && <Notice error>{error}</Notice>}
         {message && <Notice live>{message}</Notice>}
         {item && (
           <>
-            <div className="review-context glass panel row wrap">
+            <div className={`glass ${ui.infoBar}`}>
               <span>
                 Submitted by <strong>{item.submitter.username}</strong> (User{" "}
                 {item.submitter.id})
@@ -121,131 +136,146 @@ export function LiveReview({ id }: { id: number }) {
             </div>
             <div className="two-column canvas-columns">
               <StoredEvidence item={item} />
-              <section className="glass panel stack">
-                <h2 className="section-title">Your decision</h2>
-                {item.workflow.restriction_reason && (
-                  <Notice>{item.workflow.restriction_reason}</Notice>
-                )}
-                {item.workflow.allowed_actions.length > 0 && (
-                  <>
-                    <label className="field" htmlFor="review-comments">
-                      Review comments
-                      <textarea
-                        id="review-comments"
-                        className="textarea"
-                        rows={6}
-                        readOnly={busy}
-                        value={comments}
-                        onChange={(event) => {
-                          setComments(event.target.value);
-                          setCommentError("");
-                        }}
-                        aria-invalid={Boolean(commentError)}
-                        aria-describedby={`review-comment-visibility${commentError ? " review-comment-error" : ""}`}
-                      />
-                    </label>
-                    <p className="muted small" id="review-comment-visibility">
-                      Comments are required for rejection and handoffs, optional
-                      for approval, and visible to the submitter and authorized
-                      staff. Up to 5,000 characters.
-                    </p>
-                    {commentError && (
-                      <p
-                        className="field-error"
-                        role="alert"
-                        id="review-comment-error"
-                      >
-                        {commentError}
+              <Panel index={1}>
+                <PanelHeading
+                  icon={Gavel}
+                  title="Your decision"
+                  subtitle="Record the reviewer outcome and any visible feedback."
+                />
+                <div className={ui.panelBody}>
+                  {item.workflow.restriction_reason && (
+                    <Notice>{item.workflow.restriction_reason}</Notice>
+                  )}
+                  {item.workflow.allowed_actions.length > 0 && (
+                    <>
+                      <label className="field" htmlFor="review-comments">
+                        Review comments
+                        <textarea
+                          id="review-comments"
+                          className="textarea"
+                          rows={6}
+                          readOnly={busy}
+                          value={comments}
+                          onChange={(event) => {
+                            setComments(event.target.value);
+                            setCommentError("");
+                          }}
+                          aria-invalid={Boolean(commentError)}
+                          aria-describedby={`review-comment-visibility${commentError ? " review-comment-error" : ""}`}
+                        />
+                      </label>
+                      <p className="muted small" id="review-comment-visibility">
+                        Comments are required for rejection and handoffs,
+                        optional for approval, and visible to the submitter and
+                        authorized staff. Up to 5,000 characters.
                       </p>
-                    )}
-                    <fieldset className="stack" disabled={busy}>
-                      <legend>Moderation feedback (optional)</legend>
-                      <p className="muted small">
-                        Feedback is visible to the submitter and authorized
-                        staff. It records your assessment without changing
-                        policies or training a model.
-                      </p>
-                      {(
-                        Object.keys(
-                          feedbackLabels,
-                        ) as (keyof typeof feedbackLabels)[]
-                      ).map((tag) => (
-                        <label className="row" key={tag}>
-                          <input
-                            type="checkbox"
-                            checked={feedback.includes(tag)}
-                            onChange={(event) =>
-                              setFeedback((current) =>
-                                event.target.checked
-                                  ? [...current, tag]
-                                  : current.filter((value) => value !== tag),
-                              )
-                            }
-                          />
-                          {feedbackLabels[tag]}
-                        </label>
-                      ))}
-                    </fieldset>
-                    <div className="review-actions">
-                      {item.workflow.allowed_actions.map((action) => (
-                        <Button
-                          key={action}
-                          variant={
-                            action === "reject"
-                              ? "danger"
-                              : action === "approve"
-                                ? "primary"
-                                : "secondary"
-                          }
-                          disabled={busy}
-                          onClick={() => void decide(action)}
+                      {commentError && (
+                        <p
+                          className="field-error"
+                          role="alert"
+                          id="review-comment-error"
                         >
-                          {actionLabels[action]}
-                        </Button>
-                      ))}
-                    </div>
-                  </>
-                )}
-                {busy && (
-                  <Notice live>
-                    Saving the review and its audit record...
-                  </Notice>
-                )}
-                {item.status !== "review" && (
-                  <p className="muted">
-                    Original analysis and policy decisions are preserved below.
-                  </p>
-                )}
-              </section>
+                          {commentError}
+                        </p>
+                      )}
+                      <fieldset className={ui.formSection} disabled={busy}>
+                        <legend className={ui.formSectionTitle}>
+                          Moderation feedback (optional)
+                        </legend>
+                        <p className={ui.sectionHint}>
+                          Feedback is visible to the submitter and authorized
+                          staff. It records your assessment without changing
+                          policies or training a model.
+                        </p>
+                        {(
+                          Object.keys(
+                            feedbackLabels,
+                          ) as (keyof typeof feedbackLabels)[]
+                        ).map((tag) => (
+                          <label className="row" key={tag}>
+                            <input
+                              type="checkbox"
+                              checked={feedback.includes(tag)}
+                              onChange={(event) =>
+                                setFeedback((current) =>
+                                  event.target.checked
+                                    ? [...current, tag]
+                                    : current.filter((value) => value !== tag),
+                                )
+                              }
+                            />
+                            {feedbackLabels[tag]}
+                          </label>
+                        ))}
+                      </fieldset>
+                      <div className="review-actions">
+                        {item.workflow.allowed_actions.map((action) => (
+                          <Button
+                            key={action}
+                            variant={
+                              action === "reject"
+                                ? "danger"
+                                : action === "approve"
+                                  ? "primary"
+                                  : "secondary"
+                            }
+                            disabled={busy}
+                            onClick={() => void decide(action)}
+                          >
+                            {actionLabels[action]}
+                          </Button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {busy && (
+                    <Notice live>
+                      Saving the review and its audit record...
+                    </Notice>
+                  )}
+                  {item.status !== "review" && (
+                    <p className="muted">
+                      Original analysis and policy decisions are preserved
+                      below.
+                    </p>
+                  )}
+                </div>
+              </Panel>
             </div>
-            <section className="glass panel stack">
-              <h2 className="section-title">AI rewrites</h2>
-              <p className="small muted">
-                Read-only alternatives. A rewrite never approves the original
-                submission.
-              </p>
-              {item.rewrites.length ? (
-                item.rewrites.map((rewrite) => (
-                  <div className="stack" key={rewrite.id}>
-                    <h3>
-                      Attempt {rewrite.id}:{" "}
-                      {rewrite.rewrite_status.replaceAll("_", " ")}
-                    </h3>
-                    {rewrite.rewritten_text !== null ? (
-                      <blockquote className="content-quote">
-                        {rewrite.rewritten_text}
-                      </blockquote>
-                    ) : (
-                      <p className="muted">
-                        Candidate withheld. No validated text is available.
-                      </p>
-                    )}
-                  </div>
-                ))
-              ) : (
-                <p className="muted">No rewrite has been requested.</p>
-              )}
-            </section>
+            <Panel index={2}>
+              <PanelHeading
+                icon={Sparkles}
+                title="AI rewrites"
+                subtitle="Read-only alternatives. A rewrite never approves the original submission."
+              />
+              <div className={ui.panelBody}>
+                {item.rewrites.length ? (
+                  item.rewrites.map((rewrite, index) => (
+                    <article
+                      className={ui.versionCard}
+                      key={rewrite.id}
+                      style={{ "--i": index } as CSSProperties}
+                    >
+                      <h3 className={ui.versionTitle}>
+                        Attempt {rewrite.id}:{" "}
+                        {rewrite.rewrite_status.replaceAll("_", " ")}
+                      </h3>
+                      {rewrite.rewritten_text !== null ? (
+                        <blockquote className="content-quote">
+                          {rewrite.rewritten_text}
+                        </blockquote>
+                      ) : (
+                        <p className="muted">
+                          Candidate withheld. No validated text is available.
+                        </p>
+                      )}
+                    </article>
+                  ))
+                ) : (
+                  <p className="muted">No rewrite has been requested.</p>
+                )}
+              </div>
+            </Panel>
             <ReviewComments item={item} />
             <ReviewAudits
               key={`${id}-${item.workflow.latest_review_action_id}`}
@@ -254,6 +284,6 @@ export function LiveReview({ id }: { id: number }) {
           </>
         )}
       </div>
-    </>
+    </WorkspacePage>
   );
 }

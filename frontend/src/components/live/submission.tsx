@@ -1,10 +1,20 @@
 "use client";
 
 import Image from "next/image";
+import type { CSSProperties } from "react";
+import { FileSearch, MessageSquareText, ShieldCheck } from "lucide-react";
 import { LiveComparison } from "@/components/live/comparison";
+import {
+  Chip,
+  PageHero,
+  Panel,
+  PanelHeading,
+  WorkspacePage,
+} from "@/components/live/workspace-ui";
+import ui from "@/components/live/workspace-ui.module.css";
 import { Notice } from "@/components/ui/feedback";
 import { DataState } from "@/components/live/data";
-import { PageHeading } from "@/components/workspace/page-heading";
+import { categoryLabels } from "@/lib/moderation";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { apiBaseUrl } from "@/lib/config";
 import {
@@ -17,29 +27,39 @@ import {
 export function ReviewComments({ item }: { item: SubmissionDetail }) {
   if (!item.review_actions.length) return null;
   return (
-    <section className="glass panel stack">
-      <h2 className="section-title">Human review</h2>
-      {item.review_actions.map((action) => (
-        <div className="stack" key={action.id}>
-          <h3>
-            {reviewOutcomeLabels[action.action]} by reviewer{" "}
-            {action.moderator_id}
-          </h3>
-          <p className="content-quote">
-            {action.comments || "No comment provided."}
-          </p>
-          {action.feedback?.length ? (
-            <p className="muted small">
-              Feedback:{" "}
-              {action.feedback.map((tag) => feedbackLabels[tag]).join(", ")}
+    <Panel index={4}>
+      <PanelHeading
+        icon={MessageSquareText}
+        title="Human review"
+        subtitle="Recorded reviewer decisions and comments visible to the submitter."
+      />
+      <div className={ui.panelBody}>
+        {item.review_actions.map((action, index) => (
+          <article
+            className={ui.versionCard}
+            key={action.id}
+            style={{ "--i": index } as CSSProperties}
+          >
+            <h3 className={ui.versionTitle}>
+              {reviewOutcomeLabels[action.action]} by reviewer{" "}
+              {action.moderator_id}
+            </h3>
+            <p className="content-quote">
+              {action.comments || "No comment provided."}
             </p>
-          ) : null}
-          <p className="muted small">
-            {new Date(action.created_at).toLocaleString()}
-          </p>
-        </div>
-      ))}
-    </section>
+            {action.feedback?.length ? (
+              <p className="muted small">
+                Feedback:{" "}
+                {action.feedback.map((tag) => feedbackLabels[tag]).join(", ")}
+              </p>
+            ) : null}
+            <p className={ui.monoTime}>
+              {new Date(action.created_at).toLocaleString()}
+            </p>
+          </article>
+        ))}
+      </div>
+    </Panel>
   );
 }
 
@@ -90,112 +110,126 @@ export function StoredEvidence({
 }) {
   const result = item.results.at(-1);
   return (
-    <section className="glass panel stack">
-      <h2 className="section-title">
-        {showSource
-          ? "Submitted evidence"
-          : "Recorded policy and review signals"}
-      </h2>
-      <SubmissionSignals item={item} />
-      {showSource && (
-        <>
-          {item.content_type === "image" ? (
-            <Image
-              className="private-evidence-image"
-              unoptimized
-              src={`${apiBaseUrl}/submissions/${item.id}/image`}
-              alt="Submitted image evidence"
-              width={720}
-              height={480}
-            />
-          ) : (
-            <blockquote className="content-quote">
-              {item.original_text}
-            </blockquote>
-          )}
-          {result ? (
-            <>
-              <h3>Category severity</h3>
-              <dl className="live-score-grid">
-                {(
-                  [
-                    ["hate_severity", "Hate"],
-                    ["violence_severity", "Violence"],
-                    ["self_harm_severity", "Self-harm"],
-                    ["sexual_severity", "Sexual"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <div key={key}>
-                    <dt>{label}</dt>
-                    <dd>
-                      {result[key]} /{" "}
-                      {result.provider === "azure_content_safety" ? 6 : 7}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="muted small">
-                {result.provider === "azure_content_safety"
-                  ? "Azure Content Safety"
-                  : "Historical moderation record"}
+    <Panel>
+      <PanelHeading
+        icon={FileSearch}
+        title={
+          showSource
+            ? "Submitted evidence"
+            : "Recorded policy and review signals"
+        }
+        subtitle={
+          showSource
+            ? "Original content, category severity, and recorded policy decisions."
+            : "The original moderation evidence and policy snapshot remain unchanged."
+        }
+      />
+      <div className={ui.panelBody}>
+        <SubmissionSignals item={item} />
+        {showSource && (
+          <>
+            {item.content_type === "image" ? (
+              <Image
+                className="private-evidence-image"
+                unoptimized
+                src={`${apiBaseUrl}/submissions/${item.id}/image`}
+                alt="Submitted image evidence"
+                width={720}
+                height={480}
+              />
+            ) : (
+              <blockquote className="content-quote">
+                {item.original_text}
+              </blockquote>
+            )}
+            {result ? (
+              <>
+                <h3>Category severity</h3>
+                <dl className="live-score-grid">
+                  {(
+                    [
+                      ["hate_severity", "Hate"],
+                      ["violence_severity", "Violence"],
+                      ["self_harm_severity", "Self-harm"],
+                      ["sexual_severity", "Sexual"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <div key={key}>
+                      <dt>{label}</dt>
+                      <dd>
+                        {result[key]} /{" "}
+                        {result.provider === "azure_content_safety" ? 6 : 7}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="muted small">
+                  {result.provider === "azure_content_safety"
+                    ? "Azure Content Safety"
+                    : "Historical moderation record"}
+                </p>
+              </>
+            ) : (
+              <p className="muted">
+                No completed category analysis is available.
               </p>
-            </>
-          ) : (
-            <p className="muted">
-              No completed category analysis is available.
+            )}
+          </>
+        )}
+        {item.decisions.map((decision) => (
+          <div className={ui.versionCard} key={decision.id}>
+            <h3 className={ui.versionTitle}>Recorded policy decision</h3>
+            <p>
+              <strong>{decision.decision}</strong> — {decision.policy_version}
             </p>
-          )}
-        </>
-      )}
-      {item.decisions.map((decision) => (
-        <div key={decision.id} className="stack policy-evidence">
-          <h3>Recorded policy decision</h3>
-          <p>
-            <strong>{decision.decision}</strong> — {decision.policy_version}
-          </p>
-          <p className="muted">{decision.reason}</p>
-          {decision.policy_snapshot ? (
-            <dl className="live-score-grid">
-              {Object.entries(decision.policy_snapshot.thresholds).map(
-                ([category, threshold]) => (
-                  <div key={category}>
-                    <dt>{category}</dt>
-                    <dd>
-                      Review {threshold.review} / block {threshold.block}
-                    </dd>
-                  </div>
-                ),
-              )}
-            </dl>
-          ) : (
-            <p className="muted small">
-              A threshold snapshot was not recorded for this historical
-              decision.
-            </p>
-          )}
-          {decision.policy_snapshot?.blocklist?.length ? (
-            <details>
-              <summary>Captured custom phrase rules</summary>
-              <ul>
-                {decision.policy_snapshot.blocklist.map((rule) => (
-                  <li key={rule.phrase}>
-                    {rule.phrase} —{" "}
-                    {rule.action === "blocked" ? "Block" : "Human review"}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ) : null}
-        </div>
-      ))}
-    </section>
+            <p className="muted small">{decision.reason}</p>
+            {decision.policy_snapshot ? (
+              <dl className="live-score-grid">
+                {Object.entries(decision.policy_snapshot.thresholds).map(
+                  ([category, threshold]) => (
+                    <div key={category}>
+                      <dt>
+                        {categoryLabels[
+                          category as keyof typeof categoryLabels
+                        ] ?? category}
+                      </dt>
+                      <dd>
+                        Review {threshold.review} / block {threshold.block}
+                      </dd>
+                    </div>
+                  ),
+                )}
+              </dl>
+            ) : (
+              <p className="muted small">
+                A threshold snapshot was not recorded for this historical
+                decision.
+              </p>
+            )}
+            {decision.policy_snapshot?.blocklist?.length ? (
+              <details>
+                <summary>Captured custom phrase rules</summary>
+                <ul>
+                  {decision.policy_snapshot.blocklist.map((rule) => (
+                    <li key={rule.phrase}>
+                      {rule.phrase} —{" "}
+                      {rule.action === "blocked" ? "Block" : "Human review"}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    </Panel>
   );
 }
 
 export function LiveSubmission({ id }: { id: number }) {
   const resource = useLiveQuery(`/submissions/${id}`, submissionDetailSchema);
   return (
-    <div className="stack">
+    <WorkspacePage>
       <DataState {...resource} />
       {resource.data && (
         <>
@@ -206,9 +240,15 @@ export function LiveSubmission({ id }: { id: number }) {
             </>
           ) : (
             <>
-              <PageHeading
+              <PageHero
                 title="Moderation result"
                 description={`Image submission ${id}. Status: ${resource.data.status}.`}
+                chips={
+                  <>
+                    <Chip live>Evidence stored privately</Chip>
+                    <Chip icon={ShieldCheck}>Policy snapshot retained</Chip>
+                  </>
+                }
               />
               <StoredEvidence item={resource.data} />
             </>
@@ -216,6 +256,6 @@ export function LiveSubmission({ id }: { id: number }) {
           <ReviewComments item={resource.data} />
         </>
       )}
-    </div>
+    </WorkspacePage>
   );
 }

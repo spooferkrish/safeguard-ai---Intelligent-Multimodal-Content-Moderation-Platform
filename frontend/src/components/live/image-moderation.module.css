@@ -1,0 +1,141 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(230px, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.form {
+  gap: 14px;
+}
+
+.picker {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  justify-items: center;
+  padding: clamp(24px, 4cqw, 46px) 16px;
+  border: 1px dashed color-mix(in srgb, var(--control) 62%, transparent);
+  border-radius: 18px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--primary) 6%, var(--surface-solid)),
+    color-mix(in srgb, var(--surface-solid) 48%, transparent)
+  );
+  box-shadow: var(--edge);
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.picker:hover {
+  border-color: color-mix(in srgb, var(--primary) 52%, var(--control));
+}
+
+.picker svg {
+  color: var(--primary);
+}
+
+.picker:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.picker input {
+  width: min(100%, 320px);
+  min-width: 0;
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 400;
+}
+
+.picker input::file-selector-button {
+  margin-inline-end: 10px;
+  padding: 7px 13px;
+  border: 1px solid color-mix(in srgb, var(--control) 56%, transparent);
+  border-radius: 10px;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--surface-solid) 80%, transparent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.note {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+}
+
+.requirements {
+  gap: 16px;
+}
+
+.limits {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.limits div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--surface-solid) 54%, transparent);
+  box-shadow: var(--edge);
+}
+
+.limits dt {
+  color: var(--muted-foreground);
+}
+
+.limits dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .picker {
+    transition:
+      border-color 0.2s ease,
+      transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .picker:hover {
+    transform: translateY(-2px);
+  }
+  .picker svg {
+    transition: transform 0.2s ease;
+  }
+  .picker:focus-within svg,
+  .picker:hover svg {
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picker {
+    transition: none;
+  }
+}
+
+@container (max-width: 760px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

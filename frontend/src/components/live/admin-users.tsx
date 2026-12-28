@@ -1,11 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import { KeyRound, ShieldCheck, UserCheck, Users } from "lucide-react";
 import { useIdentity } from "@/components/auth/session";
 import { DataState } from "@/components/live/data";
+import {
+  Chip,
+  CountBadge,
+  PageHero,
+  Panel,
+  PanelHeading,
+  WorkspacePage,
+} from "@/components/live/workspace-ui";
+import ui from "@/components/live/workspace-ui.module.css";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
-import { PageHeading } from "@/components/workspace/page-heading";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { type Role, type User, userSchema } from "@/lib/auth";
 import { userPageSchema } from "@/services/admin";
@@ -27,13 +36,20 @@ function UserRow({
   return (
     <tr>
       <td data-label="Account">
-        <strong>{user.username}</strong>
-        <p className="small muted">{user.email}</p>
-        {self && <span className="small muted">Your account</span>}
+        <div className={ui.accountCell}>
+          <span className={ui.accountAvatar} aria-hidden="true">
+            {Array.from(user.username).slice(0, 2).join("").toUpperCase()}
+          </span>
+          <div className={ui.accountCopy}>
+            <strong>{user.username}</strong>
+            <p className="small muted">{user.email}</p>
+            {self && <span className={ui.accountTag}>Your account</span>}
+          </div>
+        </div>
       </td>
       <td data-label="Role">
         <select
-          className="select"
+          className={`select ${ui.roleSelect}`}
           aria-label={`Role for ${user.username}`}
           value={role}
           disabled={self || busy}
@@ -45,7 +61,7 @@ function UserRow({
         </select>
       </td>
       <td data-label="Status">
-        <label className="row">
+        <label className={ui.statusToggle}>
           <input
             type="checkbox"
             aria-label={`Active account ${user.username}`}
@@ -84,7 +100,11 @@ function UserRow({
         >
           {busy ? "Saving…" : "Save account"}
         </Button>
-        {error && <Notice error>{error}</Notice>}
+        {error && (
+          <div className={ui.cellNotice}>
+            <Notice error>{error}</Notice>
+          </div>
+        )}
       </td>
     </tr>
   );
@@ -98,63 +118,88 @@ export function AdminUsers() {
     userPageSchema,
   );
   return (
-    <>
-      <PageHeading
+    <WorkspacePage>
+      <PageHero
         title="User management"
         description="Assign staff access and manage active accounts. New registrations always start as users."
-      />
-      <section className="glass panel stack">
-        <Notice>
-          Role or status changes revoke the affected account’s sessions. Your
-          own administrator access is protected.
-        </Notice>
-        <DataState {...resource} />
-        {resource.data && (
+        chips={
           <>
-            <div className="table-wrap">
-              <table className="data-table responsive-table">
-                <thead>
-                  <tr>
-                    <th>Account</th>
-                    <th>Role</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {resource.data.items.map((row) => (
-                    <UserRow
-                      key={row.id}
-                      user={row}
-                      self={row.id === user.id}
-                      reload={resource.reload}
-                    />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="pagination">
-              <span>{resource.data.total} accounts</span>
-              <div className="row">
-                <Button
-                  variant="secondary"
-                  disabled={!offset}
-                  onClick={() => setOffset(Math.max(0, offset - 20))}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={offset + 20 >= resource.data.total}
-                  onClick={() => setOffset(offset + 20)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
+            <Chip icon={Users}>Staff access</Chip>
+            <Chip icon={KeyRound}>Session-safe changes</Chip>
+            <Chip icon={ShieldCheck}>Admin account protected</Chip>
           </>
-        )}
-      </section>
-    </>
+        }
+      />
+      <Panel index={0}>
+        <PanelHeading
+          icon={UserCheck}
+          title="Staff accounts"
+          subtitle="Update roles and account status; changes revoke affected sessions."
+          aside={
+            resource.data ? (
+              <CountBadge>
+                {resource.data.total}{" "}
+                {resource.data.total === 1 ? "account" : "accounts"}
+              </CountBadge>
+            ) : undefined
+          }
+        />
+        <div className={ui.panelBody}>
+          <Notice>
+            Role or status changes revoke the affected account’s sessions. Your
+            own administrator access is protected.
+          </Notice>
+          <DataState {...resource} />
+          {resource.data && (
+            <>
+              <div className="table-wrap">
+                <table className="data-table responsive-table">
+                  <thead>
+                    <tr>
+                      <th>Account</th>
+                      <th>Role</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {resource.data.items.map((row) => (
+                      <UserRow
+                        key={row.id}
+                        user={row}
+                        self={row.id === user.id}
+                        reload={resource.reload}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="pagination">
+                <span>
+                  {resource.data.total}{" "}
+                  {resource.data.total === 1 ? "account" : "accounts"}
+                </span>
+                <div className="row">
+                  <Button
+                    variant="secondary"
+                    disabled={!offset}
+                    onClick={() => setOffset(Math.max(0, offset - 20))}
+                  >
+                    Previous
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={offset + 20 >= resource.data.total}
+                    onClick={() => setOffset(offset + 20)}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </Panel>
+    </WorkspacePage>
   );
 }

@@ -1,133 +1,135 @@
-.editorHeading,
-.guideHeading,
-.policy {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 .columns {
   display: grid;
   align-items: start;
   grid-template-columns: minmax(0, 1.85fr) minmax(230px, 1fr);
-  gap: clamp(16px, 2.2cqw, 30px);
-  margin-top: 20px;
+  gap: clamp(16px, 2.2cqw, 24px);
 }
+
 .editor,
 .guide {
   min-width: 0;
-  border: 1px solid var(--rule);
-  border-radius: 20px;
-  color: var(--ink);
-  background: var(--paper);
 }
-.editor {
-  padding: clamp(18px, 2.5cqw, 32px);
-  box-shadow: 0 8px 24px -18px #533a26;
+
+.editor :global(.panel-title),
+.editor :global(.panel-heading) {
+  min-width: 0;
 }
-.editorHeading {
-  padding-bottom: 17px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--rule);
-}
-.editorHeading svg,
-.guideHeading svg {
-  color: var(--accent);
-  flex-shrink: 0;
-}
-.editorHeading h2,
-.guideHeading h2 {
-  margin: 0;
-  font: 700 30px/1.2 var(--font-sans);
-  letter-spacing: -0.035em;
-}
+
 .editor label {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--ink);
-}
-.editor .optional {
   font-size: 15px;
-  font-weight: 400;
-  color: var(--soft-ink);
 }
+
+.editor .optional {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+
 .hint {
   margin: 0;
-  color: var(--soft-ink);
-  font-size: 15px;
+  color: var(--muted-foreground);
+  font-size: 14px;
   line-height: 1.5;
 }
+
 .optionGroup {
   display: grid;
   gap: 8px;
 }
+
 .editor form {
-  gap: 24px;
+  gap: 20px;
 }
+
 .editor :global(.form-footer) {
-  padding-top: 20px;
-  border-top: 1px solid var(--rule);
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
 }
+
 .editor .canvas {
-  min-height: 178px;
+  min-height: 190px;
   padding: 16px;
   font-size: 18px;
   line-height: 1.75;
 }
+
 .editor .context {
-  min-height: 74px;
+  min-height: 76px;
 }
+
 .editor textarea,
 .editor select {
-  color: var(--ink);
-  background-color: var(--paper);
+  color: var(--foreground);
+  background-color: color-mix(in srgb, var(--surface-solid) 68%, transparent);
 }
+
 .editor textarea:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline: none;
 }
+
 .editor :global(.character-count) {
-  color: var(--soft-ink);
+  color: var(--muted-foreground);
   gap: 10px;
   flex-wrap: wrap;
+  font-size: 13px;
 }
+
 .meter {
-  height: 3px;
+  height: 4px;
   overflow: hidden;
   border-radius: 5px;
-  background: var(--rule);
+  background: color-mix(in srgb, var(--border) 84%, transparent);
 }
+
 .meter span {
   display: block;
   height: 100%;
-  background: var(--accent);
+  border-radius: inherit;
+  background: var(--primary);
   transform-origin: left;
 }
+
 .guide {
-  padding: clamp(20px, 2.3cqw, 32px);
-  background: color-mix(in srgb, var(--paper) 90%, #bd9c69);
+  background:
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--primary) 7%, transparent),
+      transparent 58%
+    ),
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--card-strong) 88%, transparent),
+      var(--card) 68%
+    ),
+    var(--card);
 }
+
 .policy p,
 .explanation p {
   margin: 0;
-  color: var(--soft-ink);
-  font-size: 15px;
+  color: var(--muted-foreground);
+  font-size: 14.5px;
   line-height: 1.6;
 }
+
 .draftMark {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-inline-start: auto;
-  color: var(--accent);
+  color: var(--primary);
 }
+
 .draftMark span {
   font: italic 27px var(--font-sans);
 }
+
 .draftMark div {
   display: grid;
   width: 28px;
   gap: 3px;
 }
+
 .draftMark i,
 .sheet i {
   display: block;
@@ -136,9 +138,11 @@
   background: currentColor;
   transform-origin: left;
 }
+
 .writingSurface {
   position: relative;
 }
+
 .writingSurface .canvas {
   display: block;
   width: 100%;
@@ -147,18 +151,19 @@
     linear-gradient(
       90deg,
       transparent 21px,
-      color-mix(in srgb, var(--accent) 27%, transparent) 21px 22px,
+      color-mix(in srgb, var(--primary) 27%, transparent) 21px 22px,
       transparent 22px
     ),
     repeating-linear-gradient(
       transparent 0 27px,
-      color-mix(in srgb, var(--rule) 20%, transparent) 27px 28px
+      color-mix(in srgb, var(--border) 55%, transparent) 27px 28px
     );
   background-position:
     0 0,
     0 20px;
   line-height: 28px;
 }
+
 .scan {
   position: absolute;
   pointer-events: none;
@@ -166,14 +171,15 @@
   border-radius: inherit;
   overflow: hidden;
 }
+
 .scan::before {
   content: "";
   display: block;
   height: 24%;
-  border-bottom: 2px solid var(--accent);
+  border-bottom: 2px solid var(--primary);
   background: linear-gradient(
     transparent,
-    color-mix(in srgb, var(--accent) 16%, transparent)
+    color-mix(in srgb, var(--primary) 16%, transparent)
   );
 }
 
@@ -183,10 +189,10 @@
   isolation: isolate;
   display: grid;
   place-items: center;
-  margin: 18px 0 12px;
+  margin: 16px 0 12px;
   height: clamp(151px, 17cqw, 195px);
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: 16px;
   background:
     radial-gradient(
       ellipse at 60% 85%,
@@ -194,6 +200,7 @@
       transparent 72%
     ),
     #30261f;
+  box-shadow: var(--edge);
 }
 .stage[data-step="1"] {
   --glow: #8b605c;
@@ -300,40 +307,63 @@
 .stage[data-step="2"] .mark {
   display: none;
 }
+
 .selector {
   display: flex;
   gap: 3px;
   padding: 3px;
-  background: color-mix(in srgb, var(--rule) 55%, var(--paper));
-  border-radius: 10px;
+  background: color-mix(in srgb, var(--border) 48%, transparent);
+  border-radius: 13px;
 }
 .selector button {
   flex: 1;
   min-width: 0;
   min-height: 42px;
   border: 0;
-  border-radius: 7px;
-  color: var(--soft-ink);
+  border-radius: 10px;
+  color: var(--muted-foreground);
   cursor: pointer;
   background: transparent;
-  font: 600 15px var(--font-sans);
+  font: 700 14px var(--font-sans);
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+.selector button:hover {
+  color: var(--foreground);
 }
 .selector button[aria-pressed="true"] {
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 1px 4px #251b121f;
+  background: var(--surface-solid);
+  color: var(--foreground);
+  box-shadow: var(--edge);
 }
 .selector button:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
+
 .explanation {
-  margin: 17px 0;
+  margin: 16px 0;
   min-height: 7.4em;
 }
 .explanation h3 {
   margin: 0 0 5px;
-  font: 700 25px var(--font-sans);
+  font: 700 22px/1.25 var(--font-sans);
 }
+
+.policy {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
+}
+.policy svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--primary);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .draftMark i {
     transition: transform 200ms ease-out;
@@ -359,7 +389,23 @@
   .scan::before {
     animation: scanPage 1.7s ease-in-out infinite alternate;
   }
+  .meter span {
+    transition: transform 180ms ease-out;
+  }
+  .editor button svg {
+    transition: transform 200ms ease;
+  }
+  .editor button[type="submit"]:hover:enabled svg {
+    transform: translate(2px, -2px);
+  }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .selector button {
+    transition: none;
+  }
+}
+
 @keyframes sheetTurn {
   from {
     transform: perspective(450px) rotateY(-43deg) rotate(-10deg)
@@ -421,29 +467,19 @@
     transform: translateY(310%);
   }
 }
-.policy {
-  align-items: flex-start;
-  padding-top: 16px;
-  border-top: 1px solid var(--rule);
-}
-.policy svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-  color: var(--accent);
-}
-@container (max-width: 710px) {
+
+@container (max-width: 780px) {
   .columns {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .meter span {
-    transition: transform 180ms ease-out;
+
+@container (max-width: 480px) {
+  .explanation h3 {
+    font-size: 20px;
   }
-  .editor button svg {
-    transition: transform 200ms ease;
-  }
-  .editor button[type="submit"]:hover:enabled svg {
-    transform: translate(2px, -2px);
+  .sheet,
+  .backSheet {
+    transform-origin: center;
   }
 }

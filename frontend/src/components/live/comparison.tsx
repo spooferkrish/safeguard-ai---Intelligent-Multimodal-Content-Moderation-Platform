@@ -7,6 +7,7 @@ import {
   LoaderCircle,
   Plus,
   RefreshCw,
+  ShieldCheck,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -14,8 +15,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
-import { WorkspaceHero } from "./workspace-hero";
-import page from "./workspace-page.module.css";
+import { Chip, PageHero, Panel, PanelHeading } from "./workspace-ui";
+import ui from "./workspace-ui.module.css";
 import styles from "./comparison.module.css";
 import {
   decideRewrite,
@@ -38,6 +39,14 @@ const severityLevels = {
   2: { label: "Low", emoji: "🤔" },
   4: { label: "Medium", emoji: "😟" },
   6: { label: "High", emoji: "🚨" },
+} as const;
+const statusLabels = {
+  approved: "Approved by policy",
+  review: "Human review",
+  blocked: "Blocked",
+  pending: "Pending",
+  processing: "Processing",
+  failed: "Analysis failed",
 } as const;
 
 function LiveSeverities({
@@ -170,26 +179,30 @@ export function LiveComparison({ id }: { id: number }) {
     validated &&
     latest?.rewrite_status === "validated";
   return (
-    <div className={page.workspace}>
-      <WorkspaceHero
-        art="text"
+    <>
+      <PageHero
         title="Rewrite comparison"
         description={`Submission #${id} · Original text and rewrite results`}
-      />
-      <div className={styles.toolbar}>
+        chips={
+          <>
+            <Chip icon={FileText}>Original text preserved</Chip>
+            <Chip icon={ShieldCheck}>Rewrite validation checked</Chip>
+          </>
+        }
+      >
         <Link className="button button-secondary" href="/live/moderation/text">
           <Plus size={16} aria-hidden="true" /> New text
         </Link>
         <Button
-          variant="ghost"
+          variant="secondary"
           disabled={Boolean(busy)}
           onClick={() => void run("refresh")}
         >
           <RefreshCw size={16} aria-hidden="true" />
           Refresh status
         </Button>
-      </div>
-      <div className="stack" aria-busy={Boolean(busy)}>
+      </PageHero>
+      <div className={ui.bodyStack} aria-busy={Boolean(busy)}>
         {error && <Notice error>{error}</Notice>}
         {busy && (
           <Notice live>
@@ -204,31 +217,21 @@ export function LiveComparison({ id }: { id: number }) {
           </Notice>
         )}
         {view && (
-          <>
-            <div className={styles.columns} data-paired={validated}>
-              <section
-                className={`${page.surface} ${page.stack} ${styles.card}`}
-                aria-labelledby="original-heading"
-              >
-                <div className={styles.heading}>
-                  <h2 id="original-heading">
-                    <FileText aria-hidden="true" /> Original content
-                  </h2>
+          <div className={styles.columns} data-paired={validated}>
+            <Panel index={0} className={styles.card}>
+              <PanelHeading
+                icon={FileText}
+                title="Original content"
+                subtitle="Saved source text and original severity."
+                aside={
                   <span
                     className={`status-badge status-${view.submission_status}`}
                   >
-                    {
-                      {
-                        approved: "Approved by policy",
-                        review: "Human review",
-                        blocked: "Blocked",
-                        pending: "Pending",
-                        processing: "Processing",
-                        failed: "Analysis failed",
-                      }[view.submission_status]
-                    }
+                    {statusLabels[view.submission_status]}
                   </span>
-                </div>
+                }
+              />
+              <div className={ui.panelBody}>
                 <blockquote className={styles.quote}>
                   {view.original_text ?? "This submission contains no text."}
                 </blockquote>
@@ -237,21 +240,22 @@ export function LiveComparison({ id }: { id: number }) {
                   scores={view.original_scores}
                   label="Original severity"
                 />
-              </section>
-              <section
-                className={`${validated ? page.surface : page.side} ${page.stack} ${styles.card}`}
-                aria-labelledby="alternative-heading"
-              >
-                <div className={styles.heading}>
-                  <h2 id="alternative-heading">
-                    <FilePenLine aria-hidden="true" /> Suggested alternative
-                  </h2>
-                  {validated && (
+              </div>
+            </Panel>
+            <Panel index={1} className={styles.card}>
+              <PanelHeading
+                icon={FilePenLine}
+                title="Suggested alternative"
+                subtitle="Safer rewrite, re-checked before it can be accepted."
+                aside={
+                  validated ? (
                     <span className="status-badge status-approved">
                       Validation passed
                     </span>
-                  )}
-                </div>
+                  ) : undefined
+                }
+              />
+              <div className={ui.panelBody}>
                 {validated && latest?.rewritten_text ? (
                   <>
                     <blockquote className={styles.quote}>
@@ -339,11 +343,11 @@ export function LiveComparison({ id }: { id: number }) {
                     choice and leaves the original decision in place.
                   </p>
                 </details>
-              </section>
-            </div>
-          </>
+              </div>
+            </Panel>
+          </div>
         )}
       </div>
-    </div>
+    </>
   );
 }

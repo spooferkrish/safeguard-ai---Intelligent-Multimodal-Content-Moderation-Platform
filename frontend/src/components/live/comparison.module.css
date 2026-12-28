@@ -1,10 +1,3 @@
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  margin: 16px 0;
-}
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
@@ -14,29 +7,24 @@
 .columns[data-paired="true"] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  border-bottom: 1px solid var(--rule);
-  padding-bottom: 15px;
+.card h3 {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
 }
 .quote {
   margin: 0;
-  padding: 16px 20px;
+  padding: 15px 18px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  border-inline-start: 3px solid var(--accent);
-  border-radius: 0 12px 12px 0;
-  background: color-mix(in srgb, var(--paper) 94%, var(--accent));
-  font-size: 21px;
+  border-inline-start: 3px solid var(--primary);
+  border-radius: 0 16px 16px 0;
+  background: color-mix(in srgb, var(--surface-solid) 62%, transparent);
+  box-shadow: var(--edge);
+  font-size: 20px;
   line-height: 1.55;
-}
-.card h3 {
-  font-size: 19px;
-  margin-top: 6px;
+  color: var(--foreground);
 }
 .card :global(.severity-list) {
   display: grid;
@@ -86,14 +74,16 @@
   }
 }
 .card :global(.severity-track span) {
-  background: var(--rule);
+  background: color-mix(in srgb, var(--border) 90%, transparent);
 }
 .card :global(.severity-track .is-filled) {
-  background: var(--accent);
+  background: var(--primary);
 }
 .explanation {
+  margin: 0;
   line-height: 1.6;
-  color: var(--ink);
+  color: var(--muted-foreground);
+  font-size: 15.5px;
 }
 .actions {
   display: grid;
@@ -102,15 +92,19 @@
 }
 .actions p,
 .checks p {
-  color: var(--soft-ink);
-  font-size: 15px;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.5;
 }
 .checks {
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid color-mix(in srgb, var(--border) 82%, transparent);
   padding-top: 12px;
 }
 .checks summary {
   cursor: pointer;
+  font-weight: 700;
+  color: var(--foreground);
 }
 .checks p {
   margin-top: 8px;
@@ -118,11 +112,11 @@
 @container (max-width: 760px) {
   .columns,
   .columns[data-paired="true"] {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @container (max-width: 420px) {
   .card :global(.severity-list) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

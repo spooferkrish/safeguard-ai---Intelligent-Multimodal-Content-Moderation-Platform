@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { auditPageSchema } from "@/services/admin";
+import ui from "./workspace-ui.module.css";
 
 export function AuditTable({
   items,
@@ -22,7 +23,9 @@ export function AuditTable({
           {items.map((entry) => (
             <tr key={entry.id}>
               <td data-label="When">
-                {new Date(entry.created_at).toLocaleString()}
+                <span className={ui.monoTime}>
+                  {new Date(entry.created_at).toLocaleString()}
+                </span>
               </td>
               <td data-label="Actor">
                 {entry.actor_username
@@ -31,9 +34,13 @@ export function AuditTable({
                     ? `User ${entry.user_id}`
                     : "System / anonymous"}
               </td>
-              <td data-label="Action">{entry.action}</td>
+              <td data-label="Action">
+                <code className={ui.codeChip}>{entry.action}</code>
+              </td>
               <td data-label="Record">
-                {entry.entity_type} {entry.entity_id}
+                <span className={ui.recordChip}>
+                  <strong>{entry.entity_type}</strong> {entry.entity_id}
+                </span>
               </td>
             </tr>
           ))}

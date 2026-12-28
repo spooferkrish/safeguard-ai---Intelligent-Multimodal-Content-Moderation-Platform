@@ -1,14 +1,24 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
+import { FilePlus2, Layers, ListChecks, ShieldCheck } from "lucide-react";
 import type { z } from "zod";
 import { DataState } from "@/components/live/data";
+import {
+  Chip,
+  CountBadge,
+  PageHero,
+  Panel,
+  PanelHeading,
+  WorkspacePage,
+} from "@/components/live/workspace-ui";
+import ui from "@/components/live/workspace-ui.module.css";
 import { Button } from "@/components/ui/button";
 import { InputField, SelectField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/feedback";
-import { PageHeading } from "@/components/workspace/page-heading";
+import { categoryLabels } from "@/lib/moderation";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import {
   categories,
@@ -44,191 +54,255 @@ export function AdminPolicies() {
   });
   const rules = useFieldArray({ control, name: "blocklist" });
   return (
-    <>
-      <PageHeading
+    <WorkspacePage>
+      <PageHero
         title="Moderation policies"
         description="Publish complete versions. Existing moderation decisions retain their original policy snapshot."
+        chips={
+          <>
+            <Chip icon={Layers}>Immutable versions</Chip>
+            <Chip icon={ShieldCheck}>Azure severity thresholds</Chip>
+            <Chip icon={ListChecks}>Custom phrase rules</Chip>
+          </>
+        }
       />
-      <div className="stack">
+      <div className={ui.bodyStack}>
         {message && <Notice live>{message}</Notice>}
         {error && <Notice error>{error}</Notice>}
-        <section className="glass panel stack">
-          <h2 className="section-title">Stored versions</h2>
-          <DataState {...resource} />
-          {resource.data?.map((policy) => (
-            <div className="section-heading wrap" key={policy.version}>
-              <div>
-                <h3>{policy.version}</h3>
-                <p className="muted small">
-                  {categories
-                    .map(
-                      (category) =>
-                        `${category}: ${policy.thresholds[category]?.review ?? "—"} / ${policy.thresholds[category]?.block ?? "—"}`,
-                    )
-                    .join(" · ")}
-                </p>
-                <p className="muted small">
-                  {policy.blocklist.length} custom phrase rules
-                </p>
-                {policy.blocklist.length > 0 && (
-                  <ul>
-                    {policy.blocklist.map((rule) => (
-                      <li key={rule.phrase}>
-                        {rule.phrase} —{" "}
-                        {rule.action === "blocked" ? "Block" : "Human review"}
-                      </li>
-                    ))}
-                  </ul>
-                )}
+        <Panel index={0}>
+          <PanelHeading
+            icon={Layers}
+            title="Stored versions"
+            subtitle="Each version keeps the thresholds and custom rules used at decision time."
+            aside={
+              resource.data ? (
+                <CountBadge>
+                  {resource.data.length}{" "}
+                  {resource.data.length === 1 ? "version" : "versions"}
+                </CountBadge>
+              ) : undefined
+            }
+          />
+          <div className={ui.panelBody}>
+            <DataState {...resource} />
+            {resource.data && resource.data.length > 0 && (
+              <div className={ui.versionList}>
+                {resource.data.map((policy, index) => (
+                  <article
+                    className={ui.versionCard}
+                    key={policy.version}
+                    style={{ "--i": index } as CSSProperties}
+                  >
+                    <div className={ui.versionHeader}>
+                      <div>
+                        <h3 className={ui.versionTitle}>{policy.version}</h3>
+                        <p className={ui.versionMeta}>
+                          {policy.blocklist.length} custom phrase{" "}
+                          {policy.blocklist.length === 1 ? "rule" : "rules"}
+                        </p>
+                      </div>
+                      {policy.active ? (
+                        <span className="status-badge status-approved">
+                          Active
+                        </span>
+                      ) : (
+                        <Button
+                          variant="secondary"
+                          disabled={activating || isSubmitting}
+                          onClick={async () => {
+                            setActivating(true);
+                            setError("");
+                            setMessage("");
+                            try {
+                              await requestLive(
+                                `/admin/policies/${encodeURIComponent(policy.version)}/activate`,
+                                policyReplySchema,
+                                { body: {} },
+                              );
+                              setMessage(`Activated ${policy.version}.`);
+                              resource.reload();
+                            } catch (failure) {
+                              setError(
+                                failure instanceof Error
+                                  ? failure.message
+                                  : "Could not activate the version.",
+                              );
+                            } finally {
+                              setActivating(false);
+                            }
+                          }}
+                        >
+                          Activate version
+                        </Button>
+                      )}
+                    </div>
+                    <div className={ui.thresholdRow}>
+                      {categories.map((category) => (
+                        <div className={ui.thresholdChip} key={category}>
+                          <span>{categoryLabels[category]}</span>
+                          <strong>
+                            {policy.thresholds[category]?.review ?? "—"} /{" "}
+                            {policy.thresholds[category]?.block ?? "—"}
+                          </strong>
+                        </div>
+                      ))}
+                    </div>
+                    {policy.blocklist.length > 0 && (
+                      <ul className={ui.phraseList}>
+                        {policy.blocklist.map((rule) => (
+                          <li className={ui.phraseChip} key={rule.phrase}>
+                            <span>{rule.phrase}</span>
+                            <span
+                              className={ui.phraseAction}
+                              data-action={
+                                rule.action === "review" ? "review" : undefined
+                              }
+                            >
+                              {rule.action === "blocked"
+                                ? "Block"
+                                : "Human review"}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </article>
+                ))}
               </div>
-              {policy.active ? (
-                <span className="status-badge status-approved">Active</span>
-              ) : (
+            )}
+          </div>
+        </Panel>
+        <Panel index={1}>
+          <form
+            className={ui.bodyStack}
+            noValidate
+            onSubmit={(event) =>
+              void handleSubmit(async (values) => {
+                setError("");
+                setMessage("");
+                if (
+                  resource.data?.some(
+                    (policy) => policy.version === values.version,
+                  )
+                ) {
+                  setError("That version already exists. Choose a new name.");
+                  return;
+                }
+                try {
+                  await requestLive("/admin/policies", policyReplySchema, {
+                    body: values,
+                  });
+                  setMessage(`Published and activated ${values.version}.`);
+                  resetField("version");
+                  resource.reload();
+                } catch (failure) {
+                  setError(
+                    failure instanceof Error
+                      ? failure.message
+                      : "Could not publish the policy.",
+                  );
+                }
+              })(event)
+            }
+          >
+            <PanelHeading
+              icon={FilePlus2}
+              title="Publish a new version"
+              subtitle="New versions activate immediately and apply only to future moderation decisions."
+            />
+            <InputField
+              id="policy-version"
+              label="Version name"
+              {...register("version")}
+              error={errors.version?.message}
+            />
+            <p className={ui.sectionHint}>
+              For each category, choose the review threshold and the block
+              threshold from 0 to 7. Azure currently returns 0, 2, 4, or 6.
+            </p>
+            <div className={ui.thresholdGrid}>
+              {categories.map((category) => (
+                <fieldset className={ui.thresholdCard} key={category}>
+                  <legend>{categoryLabels[category]}</legend>
+                  <InputField
+                    id={`${category}-review`}
+                    label={`${categoryLabels[category].toLowerCase()} review threshold`}
+                    type="number"
+                    min={0}
+                    max={7}
+                    {...register(`thresholds.${category}.review`, {
+                      valueAsNumber: true,
+                    })}
+                    error={errors.thresholds?.[category]?.review?.message}
+                  />
+                  <InputField
+                    id={`${category}-block`}
+                    label={`${categoryLabels[category].toLowerCase()} block threshold`}
+                    type="number"
+                    min={0}
+                    max={7}
+                    {...register(`thresholds.${category}.block`, {
+                      valueAsNumber: true,
+                    })}
+                    error={errors.thresholds?.[category]?.block?.message}
+                  />
+                </fieldset>
+              ))}
+            </div>
+            <fieldset
+              className={ui.formSection}
+              disabled={isSubmitting || activating}
+            >
+              <legend className={ui.formSectionTitle}>
+                Custom phrase rules
+              </legend>
+              <p className={ui.sectionHint}>
+                Up to 50 literal phrases, 120 characters each. Matching ignores
+                case and spacing. A rule can require review or block content; it
+                never lowers Azure severity. Existing versions cannot be edited.
+              </p>
+              {rules.fields.map((rule, index) => (
+                <div className={ui.ruleCard} key={rule.id}>
+                  <InputField
+                    id={`rule-${index}-phrase`}
+                    label={`Phrase ${index + 1}`}
+                    {...register(`blocklist.${index}.phrase`)}
+                    error={errors.blocklist?.[index]?.phrase?.message}
+                  />
+                  <SelectField
+                    id={`rule-${index}-action`}
+                    label={`Action for phrase ${index + 1}`}
+                    {...register(`blocklist.${index}.action`)}
+                  >
+                    <option value="review">Human review</option>
+                    <option value="blocked">Block</option>
+                  </SelectField>
+                  <Button
+                    variant="secondary"
+                    onClick={() => rules.remove(index)}
+                  >
+                    Remove phrase {index + 1}
+                  </Button>
+                </div>
+              ))}
+              <div>
                 <Button
                   variant="secondary"
-                  disabled={activating || isSubmitting}
-                  onClick={async () => {
-                    setActivating(true);
-                    setError("");
-                    setMessage("");
-                    try {
-                      await requestLive(
-                        `/admin/policies/${encodeURIComponent(policy.version)}/activate`,
-                        policyReplySchema,
-                        { body: {} },
-                      );
-                      setMessage(`Activated ${policy.version}.`);
-                      resource.reload();
-                    } catch (failure) {
-                      setError(
-                        failure instanceof Error
-                          ? failure.message
-                          : "Could not activate the version.",
-                      );
-                    } finally {
-                      setActivating(false);
-                    }
-                  }}
+                  disabled={rules.fields.length >= 50}
+                  onClick={() => rules.append({ phrase: "", action: "review" })}
                 >
-                  Activate version
-                </Button>
-              )}
-            </div>
-          ))}
-        </section>
-        <form
-          className="glass panel stack"
-          noValidate
-          onSubmit={(event) =>
-            void handleSubmit(async (values) => {
-              setError("");
-              setMessage("");
-              if (
-                resource.data?.some(
-                  (policy) => policy.version === values.version,
-                )
-              ) {
-                setError("That version already exists. Choose a new name.");
-                return;
-              }
-              try {
-                await requestLive("/admin/policies", policyReplySchema, {
-                  body: values,
-                });
-                setMessage(`Published and activated ${values.version}.`);
-                resetField("version");
-                resource.reload();
-              } catch (failure) {
-                setError(
-                  failure instanceof Error
-                    ? failure.message
-                    : "Could not publish the policy.",
-                );
-              }
-            })(event)
-          }
-        >
-          <h2 className="section-title">Publish a new version</h2>
-          <InputField
-            id="policy-version"
-            label="Version name"
-            {...register("version")}
-            error={errors.version?.message}
-          />
-          <p className="muted">
-            For each category, choose the review threshold and the block
-            threshold from 0 to 7. Azure currently returns 0, 2, 4, or 6.
-          </p>
-          <div className="live-policy-grid">
-            {categories.map((category) => (
-              <fieldset className="stack" key={category}>
-                <legend>{category}</legend>
-                <InputField
-                  id={`${category}-review`}
-                  label={`${category} review threshold`}
-                  type="number"
-                  min={0}
-                  max={7}
-                  {...register(`thresholds.${category}.review`, {
-                    valueAsNumber: true,
-                  })}
-                  error={errors.thresholds?.[category]?.review?.message}
-                />
-                <InputField
-                  id={`${category}-block`}
-                  label={`${category} block threshold`}
-                  type="number"
-                  min={0}
-                  max={7}
-                  {...register(`thresholds.${category}.block`, {
-                    valueAsNumber: true,
-                  })}
-                  error={errors.thresholds?.[category]?.block?.message}
-                />
-              </fieldset>
-            ))}
-          </div>
-          <fieldset className="stack" disabled={isSubmitting || activating}>
-            <legend>Custom phrase rules</legend>
-            <p className="muted small">
-              Up to 50 literal phrases, 120 characters each. Matching ignores
-              case and spacing. A rule can require review or block content; it
-              never lowers Azure severity. Existing versions cannot be edited.
-            </p>
-            {rules.fields.map((rule, index) => (
-              <div className="stack policy-evidence" key={rule.id}>
-                <InputField
-                  id={`rule-${index}-phrase`}
-                  label={`Phrase ${index + 1}`}
-                  {...register(`blocklist.${index}.phrase`)}
-                  error={errors.blocklist?.[index]?.phrase?.message}
-                />
-                <SelectField
-                  id={`rule-${index}-action`}
-                  label={`Action for phrase ${index + 1}`}
-                  {...register(`blocklist.${index}.action`)}
-                >
-                  <option value="review">Human review</option>
-                  <option value="blocked">Block</option>
-                </SelectField>
-                <Button variant="secondary" onClick={() => rules.remove(index)}>
-                  Remove phrase {index + 1}
+                  Add phrase rule
                 </Button>
               </div>
-            ))}
-            <Button
-              variant="secondary"
-              disabled={rules.fields.length >= 50}
-              onClick={() => rules.append({ phrase: "", action: "review" })}
-            >
-              Add phrase rule
-            </Button>
-          </fieldset>
-          <Button type="submit" disabled={isSubmitting || activating}>
-            {isSubmitting ? "Publishing…" : "Publish and activate"}
-          </Button>
-        </form>
+            </fieldset>
+            <div className={ui.formFooter}>
+              <Button type="submit" disabled={isSubmitting || activating}>
+                {isSubmitting ? "Publishing…" : "Publish and activate"}
+              </Button>
+            </div>
+          </form>
+        </Panel>
       </div>
-    </>
+    </WorkspacePage>
   );
 }

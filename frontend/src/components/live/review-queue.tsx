@@ -2,11 +2,26 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import {
+  ClipboardList,
+  ListFilter,
+  ShieldCheck,
+  TimerReset,
+} from "lucide-react";
 import { SelectField } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { EmptyState, Notice } from "@/components/ui/feedback";
-import { PageHeading } from "@/components/workspace/page-heading";
 import { DataState } from "@/components/live/data";
+import {
+  Chip,
+  CountBadge,
+  FilterHeading,
+  PageHero,
+  Panel,
+  PanelHeading,
+  WorkspacePage,
+} from "@/components/live/workspace-ui";
+import ui from "@/components/live/workspace-ui.module.css";
 import { useLiveQuery } from "@/hooks/use-live-query";
 import { categories } from "@/services/admin";
 import { reviewPageSchema, stageLabels } from "@/services/reviews";
@@ -40,17 +55,28 @@ export function LiveReviewQueue() {
     setOffset(0);
   };
   return (
-    <>
-      <PageHeading
+    <WorkspacePage>
+      <PageHero
         title="Human review queue"
         description="Review flagged evidence in priority order. Escalations need an administrator; additional review needs another reviewer."
+        chips={
+          <>
+            <Chip live>Live queue</Chip>
+            <Chip icon={ClipboardList}>Priority ordered</Chip>
+            <Chip icon={ShieldCheck}>Policy evidence retained</Chip>
+          </>
+        }
       />
-      <section className="glass panel stack">
-        <div className="review-filters">
+      <section className={`glass ${ui.filterBar}`}>
+        <FilterHeading
+          icon={ListFilter}
+          title="Filter the queue"
+          hint="Narrow by content, risk, review stage, or UTC submission date."
+        />
+        <div className={ui.filterGrid}>
           <SelectField
             id="queue-content-type"
             label="Content type"
-
             value={filters.content_type}
             onChange={(e) => change("content_type", e.target.value)}
           >
@@ -61,7 +87,6 @@ export function LiveReviewQueue() {
           <SelectField
             id="queue-detected-category"
             label="Detected category"
-
             value={filters.category}
             onChange={(e) => change("category", e.target.value)}
           >
@@ -73,7 +98,7 @@ export function LiveReviewQueue() {
             ))}
           </SelectField>
           <label className="field">
-            Submitter ID
+            <span className="field-label">Submitter ID</span>
             <input
               className="input"
               type="number"
@@ -86,7 +111,6 @@ export function LiveReviewQueue() {
           <SelectField
             id="queue-review-stage"
             label="Review stage"
-
             value={filters.stage}
             onChange={(e) => change("stage", e.target.value)}
           >
@@ -100,7 +124,6 @@ export function LiveReviewQueue() {
           <SelectField
             id="queue-priority"
             label="Priority"
-
             value={filters.priority}
             onChange={(e) => change("priority", e.target.value)}
           >
@@ -112,7 +135,6 @@ export function LiveReviewQueue() {
           <SelectField
             id="queue-sort-by"
             label="Sort by"
-
             value={filters.sort}
             onChange={(e) => change("sort", e.target.value)}
           >
@@ -122,7 +144,7 @@ export function LiveReviewQueue() {
             <option value="newest">Newest first</option>
           </SelectField>
           <label className="field">
-            From date (UTC)
+            <span className="field-label">From date (UTC)</span>
             <input
               className="input"
               type="date"
@@ -131,7 +153,7 @@ export function LiveReviewQueue() {
             />
           </label>
           <label className="field">
-            To date (UTC)
+            <span className="field-label">To date (UTC)</span>
             <input
               className="input"
               type="date"
@@ -139,7 +161,7 @@ export function LiveReviewQueue() {
               onChange={(e) => change("to_date", e.target.value)}
             />
           </label>
-          <div className="field review-filter-reset">
+          <div className={ui.filterAction}>
             <Button
               variant="secondary"
               onClick={() => {
@@ -151,134 +173,142 @@ export function LiveReviewQueue() {
             </Button>
           </div>
         </div>
-        {invalid ? (
+        {invalid && (
           <Notice error>The start date must not follow the end date.</Notice>
-        ) : (
-          <>
-            <DataState {...resource} />
-            {resource.data &&
-              (resource.data.items.length ? (
-                <>
-                  <div className="section-heading">
-                    <h2 className="section-title">Awaiting a human decision</h2>
-                    <span className="muted small" role="status">
-                      {resource.data.total} submissions
-                    </span>
-                  </div>
-                  <div className="table-wrap">
-                    <table className="data-table responsive-table review-queue-table">
-                      <thead>
-                        <tr>
-                          <th>Submission</th>
-                          <th>Submitter</th>
-                          <th>Category severity</th>
-                          <th>Stage / priority</th>
-                          <th>Submitted</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {resource.data.items.map((row) => (
-                          <tr key={row.id}>
-                            <td data-label="Submission">
-                              <Link
-                                className="text-link"
-                                href={`/live/reviews/${row.id}`}
-                              >
-                                Submission {row.id}
-                              </Link>
-                              <p className="muted small">
-                                {row.content_type} · Human review
-                              </p>
-                            </td>
-                            <td data-label="Submitter">
-                              <strong>{row.submitter.username}</strong>
-                              <p className="muted small">
-                                User {row.submitter.id}
-                              </p>
-                            </td>
-                            <td data-label="Category severity">
-                              {row.scores ? (
-                                <>
-                                  <div className="queue-scores">
-                                    {categories.map((category) => (
-                                      <span key={category}>
-                                        {categoryLabels[category]}:{" "}
-                                        <strong>{row.scores![category]}</strong>
-                                      </span>
-                                    ))}
-                                  </div>
-                                  <p className="muted small">
-                                    {row.detected_categories.length
-                                      ? row.detected_categories
-                                          .map((c) => categoryLabels[c])
-                                          .join(", ")
-                                      : "No category flags"}
-                                  </p>
-                                </>
-                              ) : (
-                                <span className="muted">
-                                  Analysis unavailable
-                                </span>
-                              )}
-                            </td>
-                            <td data-label="Stage / priority">
-                              <span
-                                className={`priority-badge priority-${row.priority}`}
-                              >
-                                {row.priority}
-                              </span>
-                              <p className="small">{stageLabels[row.stage]}</p>
-                            </td>
-                            <td data-label="Submitted">
-                              {new Date(row.created_at).toLocaleString()}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  <div className="pagination">
-                    <span>
-                      Showing {offset + 1}–{offset + resource.data.items.length}{" "}
-                      of {resource.data.total}
-                    </span>
-                    <div className="row">
-                      <Button
-                        variant="secondary"
-                        disabled={!offset}
-                        onClick={() => setOffset(Math.max(0, offset - 20))}
-                      >
-                        Previous
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        disabled={offset + 20 >= resource.data.total}
-                        onClick={() => setOffset(offset + 20)}
-                      >
-                        Next
-                      </Button>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <EmptyState
-                  title="No submissions awaiting review"
-                  description="Clear filters to check the full queue, or return when new content needs a decision."
-                >
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      setFilters(defaults);
-                      setOffset(0);
-                    }}
-                  >
-                    Clear filters
-                  </Button>
-                </EmptyState>
-              ))}
-          </>
         )}
       </section>
-    </>
+      {!invalid &&
+        (resource.data ? (
+          resource.data.items.length ? (
+            <Panel index={0}>
+              <PanelHeading
+                icon={ClipboardList}
+                title="Awaiting a human decision"
+                subtitle="Flagged evidence ordered for a reviewer’s decision."
+                aside={
+                  <CountBadge>
+                    {resource.data.total}{" "}
+                    {resource.data.total === 1 ? "submission" : "submissions"}
+                  </CountBadge>
+                }
+              />
+              <div className="table-wrap">
+                <table className="data-table responsive-table review-queue-table">
+                  <thead>
+                    <tr>
+                      <th>Submission</th>
+                      <th>Submitter</th>
+                      <th>Category severity</th>
+                      <th>Stage / priority</th>
+                      <th>Submitted</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {resource.data.items.map((row) => (
+                      <tr key={row.id}>
+                        <td data-label="Submission">
+                          <Link
+                            className="text-link"
+                            href={`/live/reviews/${row.id}`}
+                          >
+                            Submission {row.id}
+                          </Link>
+                          <p className="muted small">
+                            {row.content_type} · Human review
+                          </p>
+                        </td>
+                        <td data-label="Submitter">
+                          <strong>{row.submitter.username}</strong>
+                          <p className="muted small">User {row.submitter.id}</p>
+                        </td>
+                        <td data-label="Category severity">
+                          {row.scores ? (
+                            <>
+                              <div className="queue-scores">
+                                {categories.map((category) => (
+                                  <span key={category}>
+                                    {categoryLabels[category]}:{" "}
+                                    <strong>{row.scores![category]}</strong>
+                                  </span>
+                                ))}
+                              </div>
+                              <p className="muted small">
+                                {row.detected_categories.length
+                                  ? row.detected_categories
+                                      .map((c) => categoryLabels[c])
+                                      .join(", ")
+                                  : "No category flags"}
+                              </p>
+                            </>
+                          ) : (
+                            <span className="muted">Analysis unavailable</span>
+                          )}
+                        </td>
+                        <td data-label="Stage / priority">
+                          <span
+                            className={`priority-badge priority-${row.priority}`}
+                          >
+                            {row.priority}
+                          </span>
+                          <p className="small">{stageLabels[row.stage]}</p>
+                        </td>
+                        <td data-label="Submitted">
+                          {new Date(row.created_at).toLocaleString()}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="pagination">
+                <span className={ui.paginationSummary}>
+                  <TimerReset size={15} aria-hidden="true" />
+                  <span>
+                    Showing {offset + 1}–{offset + resource.data.items.length}{" "}
+                    of {resource.data.total}
+                  </span>
+                </span>
+                <div className="row">
+                  <Button
+                    variant="secondary"
+                    disabled={!offset}
+                    onClick={() => setOffset(Math.max(0, offset - 20))}
+                  >
+                    Previous
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={offset + 20 >= resource.data.total}
+                    onClick={() => setOffset(offset + 20)}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            </Panel>
+          ) : (
+            <Panel index={0}>
+              <EmptyState
+                title="No submissions awaiting review"
+                description="Clear filters to check the full queue, or return when new content needs a decision."
+              >
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setFilters(defaults);
+                    setOffset(0);
+                  }}
+                >
+                  Clear filters
+                </Button>
+              </EmptyState>
+            </Panel>
+          )
+        ) : (
+          <Panel index={0}>
+            <DataState {...resource} />
+          </Panel>
+        ))}
+    </WorkspacePage>
   );
 }

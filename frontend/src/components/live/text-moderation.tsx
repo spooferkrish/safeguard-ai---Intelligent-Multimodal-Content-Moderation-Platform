@@ -20,8 +20,14 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/feedback";
 import { SelectField } from "@/components/ui/field";
-import { WorkspaceHero } from "./workspace-hero";
-import page from "./workspace-page.module.css";
+import {
+  Chip,
+  PageHero,
+  Panel,
+  PanelHeading,
+  WorkspacePage,
+} from "./workspace-ui";
+import ui from "./workspace-ui.module.css";
 import styles from "./text-moderation.module.css";
 import { textSubmissionSchema } from "@/lib/forms";
 import { LiveApiError, moderateText } from "@/services/live-moderation";
@@ -64,64 +70,67 @@ function ReviewGuide() {
   const [step, setStep] = useState(0);
   const { title, detail, tool: Tool } = reviewSteps[step];
   return (
-    <aside className={styles.guide}>
-      <div className={styles.guideHeading}>
-        <ScanText size={24} strokeWidth={1.5} aria-hidden="true" />
-        <h2>Review guide</h2>
-      </div>
-      <div className={styles.stage} data-step={step} aria-hidden="true">
-        <div className={styles.registration} />
-        <div className={styles.folio} key={step}>
-          <div className={styles.backSheet} />
-          <div className={styles.sheet}>
-            <span className={styles.initial}>Aa</span>
-            <i />
-            <i />
-            <i />
-            <i />
-            <span className={styles.mark} />
-          </div>
-          <div className={styles.instrument}>
-            <Tool size={38} strokeWidth={1.65} />
+    <Panel index={1} className={styles.guide}>
+      <PanelHeading
+        icon={ScanText}
+        title="Review guide"
+        subtitle="How saved evidence becomes a decision."
+      />
+      <div className={styles.guideBody}>
+        <div className={styles.stage} data-step={step} aria-hidden="true">
+          <div className={styles.registration} />
+          <div className={styles.folio} key={step}>
+            <div className={styles.backSheet} />
+            <div className={styles.sheet}>
+              <span className={styles.initial}>Aa</span>
+              <i />
+              <i />
+              <i />
+              <i />
+              <span className={styles.mark} />
+            </div>
+            <div className={styles.instrument}>
+              <Tool size={38} strokeWidth={1.65} />
+            </div>
           </div>
         </div>
-      </div>
-      <div
-        className={styles.selector}
-        role="group"
-        aria-label="Review guide steps"
-      >
-        {reviewSteps.map(({ label }, index) => (
-          <button
-            key={label}
-            type="button"
-            aria-pressed={step === index}
-            aria-controls="guide-step"
-            onClick={() => setStep(index)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div
-        id="guide-step"
-        className={styles.explanation}
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        <div key={step}>
-          <h3>{title}</h3>
-          <p>{detail}</p>
+        <div
+          className={styles.selector}
+          role="group"
+          aria-label="Review guide steps"
+        >
+          {reviewSteps.map(({ label }, index) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={step === index}
+              aria-controls="guide-step"
+              onClick={() => setStep(index)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div
+          id="guide-step"
+          className={styles.explanation}
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <div key={step}>
+            <h3>{title}</h3>
+            <p>{detail}</p>
+          </div>
+        </div>
+        <div className={styles.policy}>
+          <ShieldCheck size={18} aria-hidden="true" />
+          <p>
+            Threats, harmful intent, high-severity content, and uncertain cases
+            are outside the rewrite policy.
+          </p>
         </div>
       </div>
-      <div className={styles.policy}>
-        <ShieldCheck size={18} aria-hidden="true" />
-        <p>
-          Threats, harmful intent, high-severity content, and uncertain cases
-          are outside the rewrite policy.
-        </p>
-      </div>
-    </aside>
+    </Panel>
   );
 }
 
@@ -144,33 +153,41 @@ export function LiveTextModeration() {
   useEffect(() => () => controller.current?.abort(), []);
 
   return (
-    <div className={page.workspace}>
-      <WorkspaceHero
-        art="text"
+    <WorkspacePage>
+      <PageHero
         title="Live text moderation"
         description="Check your text for harmful content, then review the result."
+        chips={
+          <>
+            <Chip icon={ShieldCheck}>Azure Content Safety</Chip>
+            <Chip live>Original text saved</Chip>
+          </>
+        }
       />
       <div className={styles.columns}>
-        <section className={styles.editor}>
-          <div className={styles.editorHeading}>
-            <FilePenLine size={22} strokeWidth={1.6} aria-hidden="true" />
-            <h2>Text editor</h2>
-            <div className={styles.draftMark} aria-hidden="true">
-              <span>Aa</span>
-              <div>
-                {Array.from({ length: 5 }, (_, i) => (
-                  <i
-                    key={i}
-                    style={{
-                      transform: `scaleX(${0.16 + 0.84 * Math.min(1, Math.max(0, characterCount - i * 18) / 18)})`,
-                    }}
-                  />
-                ))}
+        <Panel index={0} className={styles.editor}>
+          <PanelHeading
+            icon={FilePenLine}
+            title="Text editor"
+            subtitle="Check four safety categories before saving your original text."
+            aside={
+              <div className={styles.draftMark} aria-hidden="true">
+                <span>Aa</span>
+                <div>
+                  {Array.from({ length: 5 }, (_, i) => (
+                    <i
+                      key={i}
+                      style={{
+                        transform: `scaleX(${0.16 + 0.84 * Math.min(1, Math.max(0, characterCount - i * 18) / 18)})`,
+                      }}
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
-          </div>
+            }
+          />
           <form
-            className="stack"
+            className={ui.panelBody}
             noValidate
             aria-busy={isSubmitting}
             onSubmit={(event) =>
@@ -328,9 +345,9 @@ export function LiveTextModeration() {
               </Notice>
             )}
           </form>
-        </section>
+        </Panel>
         <ReviewGuide />
       </div>
-    </div>
+    </WorkspacePage>
   );
 }

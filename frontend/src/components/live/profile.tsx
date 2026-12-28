@@ -4,13 +4,20 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { ContactRound, Link2, ShieldCheck, UserRound } from "lucide-react";
 import { useIdentity } from "@/components/auth/session";
 import { Button } from "@/components/ui/button";
 import { InputField } from "@/components/ui/field";
 import { Notice } from "@/components/ui/feedback";
-import { WorkspaceHero } from "./workspace-hero";
-import styles from "./workspace-page.module.css";
-import { ContactRound, ShieldCheck } from "lucide-react";
+import {
+  Chip,
+  PageHero,
+  Panel,
+  PanelHeading,
+  WorkspacePage,
+} from "./workspace-ui";
+import ui from "./workspace-ui.module.css";
+import styles from "./profile.module.css";
 import { credentialPasswordSchema, identitySchema } from "@/lib/auth";
 import {
   googleMessages,
@@ -41,12 +48,18 @@ export function LiveProfile({ googleError }: { googleError?: string }) {
     },
   });
   return (
-    <div className={styles.workspace}>
-      <WorkspaceHero
-        art="profile"
-        initials={Array.from(user.username).slice(0, 2).join("").toUpperCase()}
+    <WorkspacePage>
+      <PageHero
         title="Your profile"
         description="Manage your account details and sign-in settings."
+        chips={
+          <>
+            <Chip icon={ContactRound}>
+              Signed in as <strong>{user.username}</strong>
+            </Chip>
+            <Chip icon={ShieldCheck}>Account settings protected</Chip>
+          </>
+        }
       />
       {googleError && (
         <Notice error>
@@ -55,100 +68,106 @@ export function LiveProfile({ googleError }: { googleError?: string }) {
         </Notice>
       )}
       <div className={styles.layout}>
-        <form
-          className={`${styles.surface} ${styles.stack}`}
-          noValidate
-          onSubmit={(event) =>
-            void handleSubmit(async (values) => {
-              setError("");
-              try {
-                if (!user.has_password) {
-                  const result = await updateGoogleProfile(values.username);
-                  window.location.assign(result.authorization_url);
-                  return;
+        <Panel index={0}>
+          <PanelHeading
+            icon={ContactRound}
+            title="Account details"
+            subtitle="Update your username or sign-in email; changes sign out all sessions."
+          />
+          <form
+            className={`${ui.panelBody} ${styles.form}`}
+            noValidate
+            onSubmit={(event) =>
+              void handleSubmit(async (values) => {
+                setError("");
+                try {
+                  if (!user.has_password) {
+                    const result = await updateGoogleProfile(values.username);
+                    window.location.assign(result.authorization_url);
+                    return;
+                  }
+                  await updateProfile(
+                    values.username,
+                    values.email,
+                    values.currentPassword,
+                  );
+                  endSession("/login?updated=1");
+                } catch (failure) {
+                  setError(
+                    failure instanceof Error
+                      ? failure.message
+                      : "Could not update your profile.",
+                  );
+                } finally {
+                  resetField("currentPassword");
                 }
-                await updateProfile(
-                  values.username,
-                  values.email,
-                  values.currentPassword,
-                );
-                endSession("/login?updated=1");
-              } catch (failure) {
-                setError(
-                  failure instanceof Error
-                    ? failure.message
-                    : "Could not update your profile.",
-                );
-              } finally {
-                resetField("currentPassword");
-              }
-            })(event)
-          }
-        >
-          <h2>
-            <ContactRound aria-hidden="true" />
-            Account details
-          </h2>
-          <InputField
-            id="profile-username"
-            label="Username"
-            autoComplete="username"
-            {...register("username")}
-            error={errors.username?.message}
-          />
-          <InputField
-            id="profile-email"
-            label="Email address"
-            type="email"
-            autoComplete="email"
-            readOnly={!user.has_password}
-            {...register("email")}
-            error={errors.email?.message}
-          />
-          {user.has_password && (
+              })(event)
+            }
+          >
             <InputField
-              id="profile-current-password"
-              label="Current password"
-              type="password"
-              autoComplete="current-password"
-              {...register("currentPassword")}
-              error={errors.currentPassword?.message}
+              id="profile-username"
+              label="Username"
+              autoComplete="username"
+              {...register("username")}
+              error={errors.username?.message}
             />
-          )}
-          <Notice>
-            {user.has_password
-              ? "Saving changes signs out all sessions. Sign in again using your updated email."
-              : "Confirm your username change with Google. Saving signs out all sessions. Your sign-in email is read-only for Google accounts."}
-          </Notice>
-          <div className={styles.actions}>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting
-                ? "Saving…"
-                : user.has_password
-                  ? "Save profile"
-                  : "Confirm changes with Google"}
-            </Button>
-          </div>
-          {error && <Notice error>{error}</Notice>}
-        </form>
-        <div className={styles.stack}>
-          <aside className={`${styles.side} ${styles.stack}`}>
-            <h2>
-              <ShieldCheck aria-hidden="true" />
-              Account access
-            </h2>
             <InputField
-              id="profile-role"
-              label="Account role"
-              readOnly
-              value={user.role}
+              id="profile-email"
+              label="Email address"
+              type="email"
+              autoComplete="email"
+              readOnly={!user.has_password}
+              {...register("email")}
+              error={errors.email?.message}
             />
-            <p className={styles.note}>An administrator manages your role.</p>
-          </aside>
+            {user.has_password && (
+              <InputField
+                id="profile-current-password"
+                label="Current password"
+                type="password"
+                autoComplete="current-password"
+                {...register("currentPassword")}
+                error={errors.currentPassword?.message}
+              />
+            )}
+            <Notice>
+              {user.has_password
+                ? "Saving changes signs out all sessions. Sign in again using your updated email."
+                : "Confirm your username change with Google. Saving signs out all sessions. Your sign-in email is read-only for Google accounts."}
+            </Notice>
+            <div className={styles.actions}>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting
+                  ? "Saving…"
+                  : user.has_password
+                    ? "Save profile"
+                    : "Confirm changes with Google"}
+              </Button>
+            </div>
+            {error && <Notice error>{error}</Notice>}
+          </form>
+        </Panel>
+        <div className={ui.bodyStack}>
+          <Panel index={1}>
+            <PanelHeading
+              icon={ShieldCheck}
+              title="Account access"
+              subtitle="Role permissions are assigned by an administrator."
+            />
+            <div className={`${ui.panelBody} ${styles.access}`}>
+              <InputField
+                id="profile-role"
+                label="Account role"
+                readOnly
+                value={user.role}
+              />
+              <p className={styles.note}>An administrator manages your role.</p>
+            </div>
+          </Panel>
           <GoogleLinkPanel />
         </div>
       </div>
-    </div>
+    </WorkspacePage>
   );
 }
 
@@ -160,54 +179,70 @@ function GoogleLinkPanel() {
   const [error, setError] = useState("");
   if (user.google_linked)
     return (
-      <section className={`${styles.surface} ${styles.stack}`}>
-        <h2>Google account</h2>
-        <p>Google is linked. You can use Google to sign in to this account.</p>
-      </section>
+      <Panel index={2}>
+        <PanelHeading
+          icon={UserRound}
+          title="Google account"
+          subtitle="Google sign-in is linked to this account."
+        />
+        <div className={ui.panelBody}>
+          <p className={styles.note}>
+            Google is linked. You can use Google to sign in to this account.
+          </p>
+        </div>
+      </Panel>
     );
   if (!data?.google_enabled || !user.has_password) return null;
   return (
-    <form
-      className={`${styles.surface} ${styles.stack}`}
-      onSubmit={async (event) => {
-        event.preventDefault();
-        if (busy) return;
-        setBusy(true);
-        setError("");
-        try {
-          const result = await linkGoogle(password);
-          window.location.assign(result.authorization_url);
-        } catch (failure) {
-          setError(
-            failure instanceof Error
-              ? failure.message
-              : "Google linking could not start.",
-          );
-        } finally {
-          setPassword("");
-          setBusy(false);
-        }
-      }}
-    >
-      <h2>Link your Google account</h2>
-      <p>
-        Confirm your password, then choose the Google account with the same
-        email.
-      </p>
-      <InputField
-        id="google-link-password"
-        label="Confirm password to link Google"
-        type="password"
-        autoComplete="current-password"
-        required
-        maxLength={128}
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
+    <Panel index={2}>
+      <PanelHeading
+        icon={Link2}
+        title="Link your Google account"
+        subtitle="Choose the Google account with the same email."
       />
-      <Button type="submit" disabled={busy}>
-        {busy ? "Opening Google…" : "Link Google account"}
-      </Button>
-      {error && <Notice error>{error}</Notice>}
-    </form>
+      <form
+        className={`${ui.panelBody} ${styles.form}`}
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (busy) return;
+          setBusy(true);
+          setError("");
+          try {
+            const result = await linkGoogle(password);
+            window.location.assign(result.authorization_url);
+          } catch (failure) {
+            setError(
+              failure instanceof Error
+                ? failure.message
+                : "Google linking could not start.",
+            );
+          } finally {
+            setPassword("");
+            setBusy(false);
+          }
+        }}
+      >
+        <p className={styles.note}>
+          Confirm your password, then choose the Google account with the same
+          email.
+        </p>
+        <InputField
+          id="google-link-password"
+          label="Confirm password to link Google"
+          type="password"
+          autoComplete="current-password"
+          required
+          maxLength={128}
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+        <div className={styles.actions}>
+          <Button type="submit" disabled={busy}>
+            {busy ? "Opening Google…" : "Link Google account"}
+          </Button>
+        </div>
+        {error && <Notice error>{error}</Notice>}
+      </form>
+    </Panel>
   );
 }
