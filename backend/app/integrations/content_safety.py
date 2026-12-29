@@ -11,7 +11,7 @@ AZURE_CATEGORIES = {
     "SelfHarm": Category.SELF_HARM,
     "Sexual": Category.SEXUAL,
 }
-SUPPORTED_SEVERITIES = frozenset({0, 2, 4, 6})
+IMAGE_SEVERITIES = frozenset({0, 2, 4, 6})
 
 
 @dataclass(frozen=True)
@@ -22,7 +22,7 @@ class Analysis:
 
     def validate(self) -> None:
         if set(self.severities) != set(Category) or any(
-            type(value) is not int or value not in SUPPORTED_SEVERITIES
+            type(value) is not int or not 0 <= value <= 7
             for value in self.severities.values()
         ):
             raise ModerationError(502, "invalid_provider_response")

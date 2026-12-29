@@ -13,7 +13,9 @@ from app.models import ModerationPolicy
 from app.models.types import Category, Decision
 from app.services.moderation_policy import PolicySnapshot, evaluate
 from app.services.moderation_setup import (
+    DEFAULT_VERSION,
     activate_policy,
+    default_policy,
     load_policy,
     publish_policy,
     setup,
@@ -51,6 +53,7 @@ def test_request_shape():
         provider.analyze_image(b"image")
         import json
 
+        assert json.loads(requests[0].content)["outputType"] == "EightSeverityLevels"
         body = json.loads(requests[1].content)
         assert body["outputType"] == "FourSeverityLevels"
         assert set(body["categories"]) == set(AZURE_CATEGORIES)
@@ -68,7 +71,6 @@ def test_request_shape():
         [],
         {"categoriesAnalysis": []},
         {"categoriesAnalysis": [{"category": "Hate", "severity": 0}] * 4},
-        response_body(1),
         response_body(True),
         response_body(8),
         {"categoriesAnalysis": [{"category": "Unknown", "severity": 0}] * 4},
@@ -80,6 +82,16 @@ def test_invalid_provider_response(body):
         with pytest.raises(ModerationError) as exc:
             provider.analyze_text("x")
         assert exc.value.status == 502
+    finally:
+        provider.client.close()
+
+
+def test_odd_severity_is_valid_for_text_only():
+    provider = adapter(lambda _: httpx2.Response(200, json=response_body(1)))
+    try:
+        assert provider.analyze_text("Example").severities[Category.VIOLENCE] == 1
+        with pytest.raises(ModerationError, match="invalid_provider_response"):
+            provider.analyze_image(b"image")
     finally:
         provider.client.close()
 
@@ -157,37 +169,47 @@ def policy(version="v1", review=4, block=6):
     "score,expected",
     [
         (0, Decision.APPROVED),
+        (1, Decision.APPROVED),
         (2, Decision.APPROVED),
-        (4, Decision.REVIEW),
+        (3, Decision.REVIEW),
+        (4, Decision.BLOCKED),
+        (5, Decision.BLOCKED),
         (6, Decision.BLOCKED),
+        (7, Decision.BLOCKED),
     ],
 )
 def test_thresholds(category, score, expected):
     scores = dict.fromkeys(Category, 0)
     scores[category] = score
-    assert evaluate(Analysis("test_mock", scores, {}), policy())[0] == expected
+    assert (
+        evaluate(Analysis("test_mock", scores, {}), default_policy()).decision
+        == expected
+    )
 
 
 def test_block_has_precedence():
     scores = dict.fromkeys(Category, 0)
-    scores[Category.HATE] = 4
-    scores[Category.VIOLENCE] = 6
-    assert evaluate(Analysis("test_mock", scores, {}), policy())[0] == Decision.BLOCKED
+    scores[Category.HATE] = 3
+    scores[Category.VIOLENCE] = 4
+    assert (
+        evaluate(Analysis("test_mock", scores, {}), default_policy()).decision
+        == Decision.BLOCKED
+    )
 
 
 def test_setup_and_policy_publication(session):
     actor = setup(session)
     assert setup(session) == actor
     snapshot = load_policy(session)
-    assert snapshot.version == "azure-four-level-v1"
+    assert snapshot == default_policy()
     session.rollback()
     publish_policy(session, policy("v2", 2, 6))
     assert load_policy(session).version == "v2"
     session.rollback()
     with pytest.raises(ValueError):
         publish_policy(session, policy("v2"))
-    activate_policy(session, "azure-four-level-v1")
-    assert load_policy(session).version == "azure-four-level-v1"
+    activate_policy(session, DEFAULT_VERSION)
+    assert load_policy(session) == default_policy()
 
 
 def test_incomplete_and_ambiguous_policies(session):

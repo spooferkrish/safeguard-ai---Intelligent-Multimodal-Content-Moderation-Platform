@@ -73,6 +73,9 @@
     transform: var(--gesture);
   }
 }
+.card :global(.severity-track) {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
 .card :global(.severity-track span) {
   background: color-mix(in srgb, var(--border) 90%, transparent);
 }

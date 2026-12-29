@@ -3,12 +3,19 @@
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
-from app.models import ModerationResult, ReviewAction, Submission, User
+from app.models import (
+    ModerationDecision,
+    ModerationResult,
+    ReviewAction,
+    Submission,
+    User,
+)
 from app.models.types import Category, ReviewActionType, Status
 from app.repositories.moderation_evidence import latest_result_id, maximum_severity
 from app.repositories.workspace import conditions
 from app.schemas.reviews import ReviewFilters, ReviewSummary
 from app.schemas.workspace import Page, SubmissionSummary
+from app.services.moderation_policy import SEXUAL_VIOLENCE_SIGNAL
 
 
 def queue(session: Session, filters: ReviewFilters) -> Page[ReviewSummary]:
@@ -26,9 +33,18 @@ def queue(session: Session, filters: ReviewFilters) -> Page[ReviewSummary]:
         else_="standard",
     )
     maximum = maximum_severity()
+    latest_signal = (
+        select(ModerationDecision.signal)
+        .where(ModerationDecision.submission_id == Submission.id)
+        .order_by(ModerationDecision.created_at.desc(), ModerationDecision.id.desc())
+        .limit(1)
+        .correlate(Submission)
+        .scalar_subquery()
+    )
     rank = case(
         (stage == "escalated", 2),
         (stage == "second_review", 1),
+        (latest_signal == SEXUAL_VIOLENCE_SIGNAL, 1),
         (maximum >= 6, 1),
         else_=0,
     )

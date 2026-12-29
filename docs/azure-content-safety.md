@@ -63,31 +63,37 @@ Raw request bodies are bounded before parsing, including chunked transfers. The 
 
 ## Provider and policy behavior
 
-The Azure adapter calls REST API version 2024-09-01, explicitly requesting Hate, Violence, SelfHarm and Sexual with outputType FourSeverityLevels. It accepts only scores 0, 2, 4 and 6 and rejects missing, duplicated or malformed category results.
+The Azure adapter requests scores for hate, violence, self-harm, and sexual content. Text uses `EightSeverityLevels` (0–7) and images use `FourSeverityLevels` (0, 2, 4, 6). The app displays the returned severity levels as numbers. Azure does not supply a confidence percentage in this response. The adapter rejects missing, duplicated, or malformed category results.
 
 Pinned httpx2 is the backend HTTP client. Redirect following and transport retries are disabled. Connection/pool timeouts are five seconds, read timeout is twenty seconds, and write timeout is ten seconds. These are per-operation network limits.
 
-The initial version azure-four-level-v1 uses review=4 and block=6 for every category. Any category reaching block wins, otherwise any category reaching review wins, otherwise approve. Thresholds can be integers within the stored 0–7 domain, with review ≤ block. Actual Azure four-level scores remain restricted to the supported set.
+The default policy, `azure-severity-v2`, sends a score of 3 to human review and blocks any score of 4 or higher. Scores of 0–2 can be approved when no other safeguard applies. A local rule also flags explicit threats of sexual violence for high-priority review and prevents automatic rewriting. A block still takes precedence. The decision records the rule signal separately from the Azure scores.
+
+To recheck an individual historical approval after migrating, run this command from `backend/` with the server stopped. Replace `123` with the submission ID. It uses stored Azure evidence and appends an audited decision when the threat rule matches. A previous human decision takes precedence.
+
+```powershell
+.\.venv\Scripts\python.exe -m app.cli recheck-threat 123
+```
 
 A policy publication JSON file contains version and a complete thresholds mapping for hate, violence, self-harm and sexual. Each category contains review and block values.
 
 ```json
 {
-  "version": "custom-v2",
+  "version": "azure-severity-v2",
   "thresholds": {
-    "hate": { "review": 4, "block": 6 },
-    "violence": { "review": 4, "block": 6 },
-    "self-harm": { "review": 4, "block": 6 },
-    "sexual": { "review": 4, "block": 6 }
+    "hate": { "review": 3, "block": 4 },
+    "violence": { "review": 3, "block": 4 },
+    "self-harm": { "review": 3, "block": 4 },
+    "sexual": { "review": 3, "block": 4 }
   }
 }
 ```
 
-Publish and activate a complete new version atomically, or reactivate an existing complete version.
+Existing installations adopt the new cutoffs by publishing a new policy version. Copy any custom `blocklist` rules into the new policy before publishing. Historical decisions retain their recorded policy. Publishing activates a complete version atomically. Use activation alone if the desired version has already been published.
 
 ```powershell
 .\.venv\Scripts\python.exe -m app.cli publish-policy policy.json
-.\.venv\Scripts\python.exe -m app.cli activate-policy azure-four-level-v1
+.\.venv\Scripts\python.exe -m app.cli activate-policy azure-severity-v2
 ```
 
 Publication rejects reused version identifiers. Invalid or mixed active versions cause policy_not_configured before Azure is called. Every request retains its captured thresholds even if another version becomes active while analysis is running.

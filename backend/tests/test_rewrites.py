@@ -78,7 +78,7 @@ def runtime(database, settings, client, api):
             session.add(
                 ModerationResult(
                     submission_id=row.id,
-                    hate_severity=4,
+                    hate_severity=3,
                     violence_severity=0,
                     self_harm_severity=0,
                     sexual_severity=0,
@@ -112,7 +112,7 @@ def test_validated_comparison_acceptance_and_idempotency(runtime):
     data = response.json()
     assert data["latest"]["validation_passed"] is True, data
     assert data["latest"]["rewritten_scores"]["hate"] == 0
-    assert data["original_scores"]["hate"] == 4
+    assert data["original_scores"]["hate"] == 3
     assert data["attempts_remaining"] == 2
     assert create(runtime, key).json()["latest"]["id"] == data["latest"]["id"]
     assert ai.calls == safety.calls == 1
@@ -143,7 +143,7 @@ def test_validated_comparison_acceptance_and_idempotency(runtime):
 
 @pytest.mark.parametrize(
     "category,score",
-    [("hate", 0), ("hate", 6), ("hate", 1), ("sexual", 2), ("self_harm", 2)],
+    [("hate", 0), ("hate", 4), ("hate", 7), ("sexual", 2), ("self_harm", 2)],
 )
 def test_conservative_eligibility(runtime, category, score):
     client, ai, safety, database, settings, record_id = runtime

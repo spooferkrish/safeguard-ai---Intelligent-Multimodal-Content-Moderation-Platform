@@ -45,10 +45,10 @@ export function AdminPolicies() {
       version: "",
       blocklist: [],
       thresholds: {
-        hate: { review: 4, block: 6 },
-        violence: { review: 4, block: 6 },
-        "self-harm": { review: 4, block: 6 },
-        sexual: { review: 4, block: 6 },
+        hate: { review: 3, block: 4 },
+        violence: { review: 3, block: 4 },
+        "self-harm": { review: 3, block: 4 },
+        sexual: { review: 3, block: 4 },
       },
     },
   });

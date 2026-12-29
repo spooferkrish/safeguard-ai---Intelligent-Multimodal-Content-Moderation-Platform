@@ -3,7 +3,7 @@ import { z } from "zod";
 import { apiBaseUrl } from "@/lib/config";
 
 const id = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
-const score = z.union([z.literal(0), z.literal(2), z.literal(4), z.literal(6)]);
+const score = z.number().int().min(0).max(7);
 export const scoresSchema = z.object({
   hate: score,
   violence: score,
@@ -81,6 +81,8 @@ const submissionSchema = z.object({
 });
 
 const messages: Record<string, string> = {
+  sexual_violence_threat:
+    "Possible explicit threat of sexual violence. Automatic rewriting is unavailable.",
   language_requires_human_review:
     "This language requires human review. Automatic rewriting is unavailable.",
   context_requires_human_review:

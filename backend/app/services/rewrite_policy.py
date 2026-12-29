@@ -5,7 +5,7 @@ from hashlib import sha256
 from app.integrations.content_safety import Analysis, ModerationError
 from app.models import ModerationResult, Submission
 from app.models.types import Category, ContentType, Decision, Status
-from app.services.content_rules import content_language
+from app.services.content_rules import content_language, has_sexual_violence_threat
 from app.services.moderation_policy import PolicySnapshot, evaluate
 
 MAX_ATTEMPTS = 3
@@ -49,6 +49,8 @@ def eligibility(
 ) -> str | None:
     if row.content_type != ContentType.TEXT or not row.original_text:
         return "text_required"
+    if has_sexual_violence_threat(row.original_text):
+        return "sexual_violence_threat"
     if content_language(row.original_text, row.language or "en") != "en":
         return "language_requires_human_review"
     if row.context:
@@ -61,10 +63,10 @@ def eligibility(
         original.validate()
     except (ValueError, ModerationError):
         return "verified_moderation_required"
-    if evaluate(original, policy, text=row.original_text)[0] == Decision.BLOCKED:
+    if evaluate(original, policy, text=row.original_text).decision == Decision.BLOCKED:
         return "submission_not_eligible"
     scores = original.severities
-    if any(score == 6 for score in scores.values()) or (
+    if any(score >= 6 for score in scores.values()) or (
         scores[Category.SELF_HARM] or scores[Category.SEXUAL]
     ):
         return "conservative_policy_refusal"
@@ -86,7 +88,7 @@ def validation_failure(
         return "verified_moderation_required"
     if text is not None and content_language(text) != "en":
         return "language_requires_human_review"
-    if evaluate(candidate, policy, text=text)[0] != Decision.APPROVED:
+    if evaluate(candidate, policy, text=text).decision != Decision.APPROVED:
         return "rewrite_not_approved"
     if any(candidate.severities[c] > original.severities[c] for c in Category):
         return "rewrite_severity_increased"

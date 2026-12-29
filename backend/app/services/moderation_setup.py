@@ -14,7 +14,14 @@ from app.services.auth import require_actor
 from app.services.content_rules import BlockRule
 from app.services.moderation_policy import PolicySnapshot
 
-DEFAULT_VERSION = "azure-four-level-v1"
+DEFAULT_VERSION = "azure-severity-v2"
+
+
+def default_policy() -> PolicySnapshot:
+    return PolicySnapshot(
+        version=DEFAULT_VERSION,
+        thresholds={category: Thresholds(review=3, block=4) for category in Category},
+    )
 
 
 def load_policy(session: Session) -> PolicySnapshot:
@@ -140,13 +147,13 @@ def ensure_default_policy(session: Session) -> None:
         )
         rows = repository.policy_versions(session, DEFAULT_VERSION)
         if not rows:
-            for category in Category:
+            for category, thresholds in default_policy().thresholds.items():
                 session.add(
                     ModerationPolicy(
                         policy_name="Content Safety",
                         policy_version=DEFAULT_VERSION,
                         category=category,
-                        thresholds={"review": 4, "block": 6},
+                        thresholds=thresholds.model_dump(),
                         is_active=True,
                     )
                 )

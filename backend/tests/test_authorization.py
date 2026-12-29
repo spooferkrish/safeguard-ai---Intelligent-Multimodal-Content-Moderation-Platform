@@ -218,7 +218,7 @@ def test_admin_sees_all_and_policy_versions_remain_immutable(scope):
     assert client.post("/api/v1/admin/policies", json=body).status_code == 201
     assert client.post("/api/v1/admin/policies", json=body).status_code == 409
     assert (
-        client.post("/api/v1/admin/policies/azure-four-level-v1/activate").status_code
+        client.post("/api/v1/admin/policies/azure-severity-v2/activate").status_code
         == 200
     )
     logs = client.get("/api/v1/admin/audit-logs").json()

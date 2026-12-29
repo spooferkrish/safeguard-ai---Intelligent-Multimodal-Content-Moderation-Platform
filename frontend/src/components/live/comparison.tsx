@@ -41,7 +41,7 @@ const severityLevels = {
   6: { label: "High", emoji: "🚨" },
 } as const;
 const statusLabels = {
-  approved: "Approved by policy",
+  approved: "Approved",
   review: "Human review",
   blocked: "Blocked",
   pending: "Pending",
@@ -59,40 +59,41 @@ function LiveSeverities({
   if (!scores) return <p className="muted">Category scores are unavailable.</p>;
   return (
     <div className="severity-list" aria-label={label}>
-      {categories.map(([key, name]) => (
-        <div key={key}>
-          <div className="severity-heading">
-            <span>{name}</span>
-            <span className={`number ${styles.score}`}>
-              <span
-                key={scores[key]}
-                className={styles.emoji}
-                data-level={scores[key]}
-                aria-hidden="true"
-              >
-                {severityLevels[scores[key]].emoji}
+      {categories.map(([key, name]) => {
+        const score = scores[key];
+        const level = score >= 6 ? 6 : score >= 4 ? 4 : score > 0 ? 2 : 0;
+        return (
+          <div key={key}>
+            <div className="severity-heading">
+              <span>{name}</span>
+              <span className={`number ${styles.score}`}>
+                <span
+                  key={scores[key]}
+                  className={styles.emoji}
+                  data-level={level}
+                  aria-hidden="true"
+                >
+                  {severityLevels[level].emoji}
+                </span>
+                {severityLevels[level].label} · Score {score}
               </span>
-              {severityLevels[scores[key]].label} · {scores[key]} / 6
-            </span>
+            </div>
+            <div
+              className="severity-track"
+              role="meter"
+              aria-label={`${label}: ${name}`}
+              aria-valuemin={0}
+              aria-valuemax={7}
+              aria-valuenow={score}
+              aria-valuetext={`${severityLevels[level].label}, Azure severity score ${score}`}
+            >
+              {[1, 2, 3, 4, 5, 6, 7].map((step) => (
+                <span key={step} className={step <= score ? "is-filled" : ""} />
+              ))}
+            </div>
           </div>
-          <div
-            className="severity-track"
-            role="meter"
-            aria-label={`${label}: ${name}`}
-            aria-valuemin={0}
-            aria-valuemax={6}
-            aria-valuenow={scores[key]}
-            aria-valuetext={`${severityLevels[scores[key]].label}, score ${scores[key]} of 6`}
-          >
-            {[2, 4, 6].map((step) => (
-              <span
-                key={step}
-                className={step <= scores[key] ? "is-filled" : ""}
-              />
-            ))}
-          </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
@@ -235,7 +236,14 @@ export function LiveComparison({ id }: { id: number }) {
                 <blockquote className={styles.quote}>
                   {view.original_text ?? "This submission contains no text."}
                 </blockquote>
-                <h3>Original severity</h3>
+                {view.submission_status === "review" &&
+                  view.eligibility_reason === "sexual_violence_threat" && (
+                    <p>
+                      Possible explicit threat of sexual violence. Human review
+                      required.
+                    </p>
+                  )}
+                <h3>Original Azure severity</h3>
                 <LiveSeverities
                   scores={view.original_scores}
                   label="Original severity"
@@ -261,7 +269,7 @@ export function LiveComparison({ id }: { id: number }) {
                     <blockquote className={styles.quote}>
                       {latest.rewritten_text}
                     </blockquote>
-                    <h3>Rewritten severity</h3>
+                    <h3>Rewritten Azure severity</h3>
                     <LiveSeverities
                       scores={latest.rewritten_scores}
                       label="Rewritten severity"

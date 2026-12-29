@@ -6,6 +6,7 @@ from app.integrations.content_safety import Analysis, ModerationError
 from app.models import AIRewrite
 from app.models.types import RewriteStatus
 from app.schemas.rewrites import ValidatedEvidence
+from app.services.content_rules import has_sexual_violence_threat
 from app.services.rewrite_policy import validation_failure
 
 
@@ -18,6 +19,7 @@ def validated_evidence(row: AIRewrite) -> ValidatedEvidence | None:
         or not row.rewritten_text
         or not row.rewritten_text.strip()
         or len(row.rewritten_text) > 5000
+        or has_sexual_violence_threat(row.rewritten_text)
     ):
         return None
     try:

@@ -6,7 +6,12 @@ from typing import Any
 import httpx2
 
 from app.core.config import Settings
-from app.integrations.content_safety import AZURE_CATEGORIES, Analysis, ModerationError
+from app.integrations.content_safety import (
+    AZURE_CATEGORIES,
+    IMAGE_SEVERITIES,
+    Analysis,
+    ModerationError,
+)
 from app.models.types import Category
 
 
@@ -32,7 +37,10 @@ class AzureContentSafety:
 
     def _analyze(self, kind: str, payload: dict[str, Any]) -> Analysis:
         payload.update(
-            categories=list(AZURE_CATEGORIES), outputType="FourSeverityLevels"
+            categories=list(AZURE_CATEGORIES),
+            outputType="EightSeverityLevels"
+            if kind == "text"
+            else "FourSeverityLevels",
         )
         raw = self._request(f"{kind}:analyze", payload)
         try:
@@ -47,6 +55,8 @@ class AzureContentSafety:
                 severities[category] = row["severity"]
             analysis = Analysis("azure_content_safety", severities, raw)
             analysis.validate()
+            if kind == "image" and not IMAGE_SEVERITIES.issuperset(severities.values()):
+                raise ValueError("Invalid image severity")
             return analysis
         except (ValueError, TypeError, KeyError):
             raise ModerationError(502, "invalid_provider_response") from None

@@ -300,6 +300,7 @@ def test_every_analytics_endpoint_requires_administrator(
 def test_trusted_policy_changes_are_audited_once_with_system_actor(aggregated):
     from app.services.moderation_policy import PolicySnapshot
     from app.services.moderation_setup import (
+        DEFAULT_VERSION,
         activate_policy,
         ensure_default_policy,
         publish_policy,
@@ -321,7 +322,7 @@ def test_trusted_policy_changes_are_audited_once_with_system_actor(aggregated):
                 },
             ),
         )
-        activate_policy(session, "azure-four-level-v1")
+        activate_policy(session, DEFAULT_VERSION)
         logs = list(
             session.scalars(
                 select(AuditLog).where(

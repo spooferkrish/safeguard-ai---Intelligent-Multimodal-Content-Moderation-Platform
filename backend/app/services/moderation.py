@@ -3,20 +3,24 @@
 import logging
 from hashlib import sha256
 
+from sqlalchemy import update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.security import Principal
 from app.integrations.content_safety import ContentSafetyProvider, ModerationError
-from app.models.types import ContentType
+from app.models import AuditLog, Submission
+from app.models.types import ContentType, Decision, Status
 from app.repositories import moderation as repository
+from app.repositories import rewrites
 from app.schemas.workspace import SubmissionDetail
 from app.services.auth import require_actor
 from app.services.content_rules import content_language, normalized_text
 from app.services.image_storage import PreparedImage, discard_image, save_image
-from app.services.moderation_policy import evaluate
+from app.services.moderation_policy import SEXUAL_VIOLENCE_SIGNAL, evaluate
 from app.services.moderation_setup import load_policy
+from app.services.rewrite_policy import source_analysis
 from app.services.workspace import get_submission
 
 logger = logging.getLogger(__name__)
@@ -77,12 +81,12 @@ def moderate(
             else provider.analyze_text(text or "")
         )
         analysis.validate()
-        decision, reason = evaluate(
+        evaluation = evaluate(
             analysis, policy, text=text, language=routed_language, context=context
         )
         with session.begin():
             repository.complete(
-                session, record_id, analysis, policy, decision, reason, source_text=text
+                session, record_id, analysis, policy, evaluation, source_text=text
             )
     except Exception as exc:
         # The result and decision either commit together or roll back together.
@@ -107,3 +111,53 @@ def moderate(
         extra={"submission_id": record_id, "provider": analysis.provider},
     )
     return get_submission(session, record_id, actor=actor)
+
+
+def recheck_threat(session: Session, record_id: int) -> Decision | None:
+    """Reassess one automatically approved text using its stored Azure evidence."""
+    with session.begin():
+        found = session.scalar(
+            update(Submission)
+            .where(
+                Submission.id == record_id,
+                Submission.content_type == ContentType.TEXT,
+                Submission.status == Status.APPROVED,
+            )
+            .values(id=Submission.id, updated_at=Submission.updated_at)
+            .returning(Submission.id)
+        )
+        row = session.get(Submission, found) if found is not None else None
+        if row is None or row.review_actions:
+            return None
+        latest = max(row.decisions, key=lambda d: (d.created_at, d.id), default=None)
+        if latest is None or latest.decision != Decision.APPROVED:
+            return None
+        source = rewrites.source(session, record_id)
+        analysis = source_analysis(row, source)
+        if analysis is None or analysis.provider != "azure_content_safety":
+            return None
+        policy = load_policy(session)
+        evaluation = evaluate(
+            analysis,
+            policy,
+            text=row.original_text,
+            language=row.language,
+            context=row.context,
+        )
+        if evaluation.signal != SEXUAL_VIOLENCE_SIGNAL:
+            return None
+        repository.append_policy_decision(session, row, policy, evaluation)
+        session.add(
+            AuditLog(
+                action="moderation.threat_rechecked",
+                entity_type="submission",
+                entity_id=str(record_id),
+                event_metadata={
+                    "previous_decision_id": latest.id,
+                    "policy_version": policy.version,
+                    "decision": evaluation.decision.value,
+                    "signal": evaluation.signal,
+                },
+            )
+        )
+        return evaluation.decision

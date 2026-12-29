@@ -3027,6 +3027,17 @@
             "type": "string",
             "title": "Reason"
           },
+          "signal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signal"
+          },
           "policy_version": {
             "type": "string",
             "title": "Policy Version"
@@ -3137,6 +3148,17 @@
           "reason": {
             "type": "string",
             "title": "Reason"
+          },
+          "signal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signal"
           },
           "policy_version": {
             "type": "string",

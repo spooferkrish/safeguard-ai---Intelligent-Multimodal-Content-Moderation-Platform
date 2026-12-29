@@ -14,14 +14,18 @@ from sqlalchemy.orm import Session
 from app.core.config import BACKEND_ROOT, Settings
 from app.database.session import create_database_engine
 from app.models import Submission
-from app.models.types import Category
 from app.repositories import moderation as repository
 from app.repositories import rewrites
 from app.schemas.auth import Registration
-from app.schemas.inputs import Thresholds
 from app.services.auth_setup import bootstrap_admin, reset_password
+from app.services.moderation import recheck_threat
 from app.services.moderation_policy import PolicySnapshot
-from app.services.moderation_setup import activate_policy, publish_policy, setup
+from app.services.moderation_setup import (
+    activate_policy,
+    default_policy,
+    publish_policy,
+    setup,
+)
 from app.services.rewrites import finish
 
 
@@ -82,6 +86,10 @@ def main() -> None:
     activate.add_argument("version")
     commands.add_parser("recover-moderation")
     commands.add_parser("recover-rewrites")
+    recheck = commands.add_parser(
+        "recheck-threat", help="Recheck one previously approved text"
+    )
+    recheck.add_argument("submission_id", type=int)
     evaluation = commands.add_parser("evaluate")
     evaluation.add_argument(
         "--live",
@@ -126,13 +134,7 @@ def main() -> None:
 
         cases = load_cases()
         if not args.live:
-            policy = PolicySnapshot(
-                version="evaluation-default",
-                thresholds={
-                    category: Thresholds(review=4, block=6) for category in Category
-                },
-            )
-            print(json.dumps(evaluation_report(cases, {}, policy), indent=2))
+            print(json.dumps(evaluation_report(cases, {}, default_policy()), indent=2))
             return
         engine = create_database_engine(settings)
         try:
@@ -216,6 +218,13 @@ def main() -> None:
                     for record_id in ids:
                         repository.fail(session, record_id, "interrupted_request")
                 print(f"Recovered {len(ids)} interrupted submissions.")
+            elif args.command == "recheck-threat":
+                decision = recheck_threat(session, args.submission_id)
+                print(
+                    f"Recorded {decision.value}."
+                    if decision
+                    else "No decision changed."
+                )
             else:
                 with session.begin():
                     attempts = rewrites.interrupted(session)

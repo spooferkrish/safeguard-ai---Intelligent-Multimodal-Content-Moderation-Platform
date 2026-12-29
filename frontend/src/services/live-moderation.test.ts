@@ -114,7 +114,7 @@ describe("live moderation contracts", () => {
     { rewritten_scores: null },
     { rewritten_text: null },
     { rewrite_status: "pending_validation" },
-    { rewritten_scores: { ...scores, hate: 1 } },
+    { rewritten_scores: { ...scores, hate: 8 } },
   ])("rejects unsafe or inconsistent evidence: %j", (changes) => {
     expect(
       rewriteViewSchema.safeParse({

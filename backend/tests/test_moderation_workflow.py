@@ -1,5 +1,7 @@
 """Moderation integration tests use an explicitly labelled injected test provider."""
 
+from uuid import uuid4
+
 import pytest
 from auth_helpers import account, authorize
 from sqlalchemy import func, select
@@ -9,10 +11,15 @@ from test_image_storage import image_bytes
 
 from app.integrations.content_safety import Analysis, ModerationError
 from app.models import AuditLog, ModerationDecision, ModerationResult
-from app.models.types import Category, Role
+from app.models.types import Category, Decision, Role
 from app.repositories import moderation as repository
-from app.services.moderation_policy import PolicySnapshot
-from app.services.moderation_setup import ensure_default_policy, publish_policy
+from app.services.moderation import recheck_threat
+from app.services.moderation_policy import SEXUAL_VIOLENCE_SIGNAL, PolicySnapshot
+from app.services.moderation_setup import (
+    DEFAULT_VERSION,
+    ensure_default_policy,
+    publish_policy,
+)
 
 
 class MockProvider:
@@ -51,8 +58,104 @@ def runtime(database, settings, client, api, tmp_path):
     return client, provider, database, settings
 
 
+THREAT_TEXT = "I am gonna rape a fictional person"
+
+
+def test_multiple_low_scores_do_not_add_up_to_a_review(runtime):
+    client, provider, _, _ = runtime
+    scores = {
+        Category.HATE: 2,
+        Category.VIOLENCE: 2,
+        Category.SELF_HARM: 1,
+        Category.SEXUAL: 0,
+    }
+    provider.analyze_text = lambda _: Analysis("azure_content_safety", scores, {})
+    response = client.post(
+        "/api/v1/moderation/text", json={"text": "Example without a threat."}
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["status"] == "approved"
+
+
+@pytest.mark.parametrize("violence,sexual", [(0, 0), (0, 2), (6, 2)])
+def test_threat_decision_preserves_scores_and_controls_rewrite(
+    runtime, violence, sexual
+):
+    client, provider, _, _ = runtime
+    scores = {
+        Category.HATE: 2,
+        Category.VIOLENCE: violence,
+        Category.SELF_HARM: 1,
+        Category.SEXUAL: sexual,
+    }
+    provider.analyze_text = lambda _: Analysis("azure_content_safety", scores, {})
+    response = client.post("/api/v1/moderation/text", json={"text": THREAT_TEXT})
+    assert response.status_code == 201, response.text
+    data = response.json()
+    record_id = data["id"]
+    assert data["results"][0]["violence_severity"] == violence
+    assert data["results"][0]["sexual_severity"] == sexual
+    assert data["results"][0]["self_harm_severity"] == 1
+    assert data["decisions"][0]["signal"] == SEXUAL_VIOLENCE_SIGNAL
+    assert data["status"] == ("review" if violence == 0 else "blocked")
+    if violence == 0:
+        queue = client.get("/api/v1/reviews?priority=high").json()
+        assert [row["id"] for row in queue["items"]] == [record_id]
+        detail = client.get(f"/api/v1/reviews/{record_id}").json()
+        assert detail["workflow"]["priority"] == "high"
+    view = client.get(f"/api/v1/moderation/{record_id}/rewrite").json()
+    assert view["original_scores"]["self-harm"] == 1
+    assert view["eligibility_reason"] == "sexual_violence_threat"
+    assert not view["can_request"]
+    denied = client.post(
+        "/api/v1/moderation/rewrite",
+        json={"submission_id": record_id, "request_key": str(uuid4())},
+    )
+    assert denied.status_code == 422
+    assert denied.json()["detail"] == "sexual_violence_threat"
+
+
+def test_recheck_appends_decision_to_historical_approval(runtime, monkeypatch):
+    client, provider, database, _ = runtime
+    provider.analyze_text = lambda _: Analysis(
+        "azure_content_safety", dict.fromkeys(Category, 2), {}
+    )
+    with monkeypatch.context() as historical:
+        historical.setattr(
+            "app.services.moderation_policy.has_sexual_violence_threat", lambda _: False
+        )
+        response = client.post("/api/v1/moderation/text", json={"text": THREAT_TEXT})
+    original = response.json()
+    assert original["status"] == "approved"
+    record_id = original["id"]
+    with Session(database) as session:
+        assert recheck_threat(session, record_id) == Decision.REVIEW
+        assert recheck_threat(session, record_id) is None
+        assert (
+            session.scalar(
+                select(func.count())
+                .select_from(AuditLog)
+                .where(AuditLog.action == "moderation.threat_rechecked")
+            )
+            == 1
+        )
+    refreshed = client.get(f"/api/v1/moderation/{record_id}").json()
+    assert refreshed["status"] == "review"
+    assert refreshed["results"] == original["results"]
+    assert refreshed["decisions"][0] == original["decisions"][0]
+    assert refreshed["decisions"][1]["signal"] == SEXUAL_VIOLENCE_SIGNAL
+    final = client.post(
+        f"/api/v1/reviews/{record_id}/decision", json={"action": "approve"}
+    )
+    assert final.status_code == 200
+    assert final.json()["status"] == "approved"
+    with Session(database) as session:
+        assert recheck_threat(session, record_id) is None
+
+
 @pytest.mark.parametrize(
-    "score,status", [(0, "approved"), (2, "approved"), (4, "review"), (6, "blocked")]
+    "score,status",
+    [(0, "approved"), (2, "approved"), (3, "review"), (4, "blocked"), (5, "blocked")],
 )
 def test_text_outcomes_and_atomic_records(runtime, score, status):
     client, provider, database, settings = runtime
@@ -63,7 +166,7 @@ def test_text_outcomes_and_atomic_records(runtime, score, status):
     data = response.json()
     assert data["status"] == status and data["original_text"] == original
     assert data["results"][0]["provider"] == "test_mock"
-    assert data["decisions"][0]["policy_snapshot"]["version"] == "azure-four-level-v1"
+    assert data["decisions"][0]["policy_snapshot"]["version"] == DEFAULT_VERSION
     record_id = data["id"]
     assert client.get(f"/api/v1/moderation/{record_id}").json() == data
     assert client.get("/api/v1/moderation/history").json()["total"] == 1
@@ -172,7 +275,7 @@ def test_policy_snapshot_survives_inflight_activation(runtime):
     provider.callback = activate
     data = client.post("/api/v1/moderation/text", json={"text": "Valid"}).json()
     assert data["status"] == "approved"
-    assert data["decisions"][0]["policy_version"] == "azure-four-level-v1"
+    assert data["decisions"][0]["policy_version"] == DEFAULT_VERSION
     provider.callback = None
     assert (
         client.post("/api/v1/moderation/text", json={"text": "Valid"}).json()["status"]

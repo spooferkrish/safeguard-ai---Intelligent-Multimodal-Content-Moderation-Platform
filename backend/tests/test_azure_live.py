@@ -16,7 +16,7 @@ from app.core.config import BACKEND_ROOT, Settings
 from app.database.session import create_database_engine
 from app.main import create_app
 from app.models import ModerationResult, Submission
-from app.services.moderation_setup import ensure_default_policy
+from app.services.moderation_setup import DEFAULT_VERSION, ensure_default_policy
 
 pytestmark = pytest.mark.skipif(
     os.getenv("RUN_AZURE_LIVE") != "1",
@@ -66,11 +66,12 @@ def test_real_azure_moderation_and_persistence(tmp_path, kind):
             assert response.status_code == 201, response.json()
             data = response.json()
             assert data["results"][0]["provider"] == "azure_content_safety"
+            allowed_scores = range(8) if kind == "text" else {0, 2, 4, 6}
             assert all(
-                data["results"][0][category + "_severity"] in {0, 2, 4, 6}
+                data["results"][0][category + "_severity"] in allowed_scores
                 for category in ("hate", "violence", "self_harm", "sexual")
             )
-            assert data["decisions"][0]["policy_version"] == "azure-four-level-v1"
+            assert data["decisions"][0]["policy_version"] == DEFAULT_VERSION
             assert client.get(f"/api/v1/moderation/{data['id']}").status_code == 200
         engine.dispose()
         with Session(engine) as session:

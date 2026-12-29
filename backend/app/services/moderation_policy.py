@@ -1,4 +1,6 @@
-"""Versioned, reproducible evaluation of the supported Azure four-level scale."""
+"""Evaluate Azure severity scores and independent local safety rules."""
+
+from typing import NamedTuple
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -8,9 +10,18 @@ from app.schemas.inputs import Thresholds
 from app.services.content_rules import (
     BlockRule,
     content_language,
+    has_sexual_violence_threat,
     matching_action,
     normalized_text,
 )
+
+SEXUAL_VIOLENCE_SIGNAL = "sexual_violence_threat_v1"
+
+
+class Evaluation(NamedTuple):
+    decision: Decision
+    reason: str
+    signal: str | None = None
 
 
 class PolicySnapshot(BaseModel):
@@ -35,7 +46,7 @@ def evaluate(
     text: str | None = None,
     language: str | None = None,
     context: str | None = None,
-) -> tuple[Decision, str]:
+) -> Evaluation:
     analysis.validate()
     blocked = [
         category.value
@@ -54,30 +65,49 @@ def evaluate(
         for index, rule in enumerate(policy.blocklist)
         if rule.action == rule_action and rule.phrase in normalized
     )
+    signal = (
+        SEXUAL_VIOLENCE_SIGNAL
+        if text is not None and has_sexual_violence_threat(text)
+        else None
+    )
     if rule_action == "blocked":
-        return Decision.BLOCKED, f"Custom blocklist requires blocking (rules {matches})"
+        return Evaluation(
+            Decision.BLOCKED,
+            f"Custom blocklist requires blocking (rules {matches})",
+            signal,
+        )
     if blocked:
-        return Decision.BLOCKED, "Block threshold reached: " + ", ".join(
-            sorted(blocked)
+        return Evaluation(
+            Decision.BLOCKED,
+            "Block threshold reached: " + ", ".join(sorted(blocked)),
+            signal,
+        )
+    if signal:
+        return Evaluation(
+            Decision.REVIEW,
+            "Possible explicit threat of sexual violence. Human review required.",
+            signal,
         )
     if rule_action == "review":
-        return (
+        return Evaluation(
             Decision.REVIEW,
             f"Custom blocklist requires human review (rules {matches})",
         )
     if reviewed:
-        return Decision.REVIEW, "Review threshold reached: " + ", ".join(
-            sorted(reviewed)
+        return Evaluation(
+            Decision.REVIEW, "Review threshold reached: " + ", ".join(sorted(reviewed))
         )
     if (
         text is not None
         and language is not None
         and content_language(text, language) != "en"
     ):
-        return (
+        return Evaluation(
             Decision.REVIEW,
             "Language requires human review; accuracy is not established",
         )
     if context:
-        return Decision.REVIEW, "Untrusted context requires human review"
-    return Decision.APPROVED, "All category scores are below review thresholds"
+        return Evaluation(Decision.REVIEW, "Untrusted context requires human review")
+    return Evaluation(
+        Decision.APPROVED, "All category scores are below review thresholds"
+    )

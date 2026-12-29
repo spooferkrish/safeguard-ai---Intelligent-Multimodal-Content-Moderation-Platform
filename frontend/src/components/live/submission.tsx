@@ -144,7 +144,7 @@ export function StoredEvidence({
             )}
             {result ? (
               <>
-                <h3>Category severity</h3>
+                <h3>Category severity scores</h3>
                 <dl className="live-score-grid">
                   {(
                     [
@@ -156,10 +156,7 @@ export function StoredEvidence({
                   ).map(([key, label]) => (
                     <div key={key}>
                       <dt>{label}</dt>
-                      <dd>
-                        {result[key]} /{" "}
-                        {result.provider === "azure_content_safety" ? 6 : 7}
-                      </dd>
+                      <dd>{result[key]}</dd>
                     </div>
                   ))}
                 </dl>
@@ -176,9 +173,13 @@ export function StoredEvidence({
             )}
           </>
         )}
-        {item.decisions.map((decision) => (
+        {[...item.decisions].reverse().map((decision, index) => (
           <div className={ui.versionCard} key={decision.id}>
-            <h3 className={ui.versionTitle}>Recorded policy decision</h3>
+            <h3 className={ui.versionTitle}>
+              {index === 0
+                ? "Latest policy decision"
+                : "Earlier policy decision"}
+            </h3>
             <p>
               <strong>{decision.decision}</strong> — {decision.policy_version}
             </p>

@@ -157,6 +157,33 @@ test("analyzes text compares scores and persists acceptance after reload", async
   expect(errors).toEqual([]);
 });
 
+test("shows a low Azure score alongside the threat review decision", async ({
+  page,
+}) => {
+  const { state } = await mockLive(page);
+  state.original_scores = { ...scores, violence: 1, sexual: 2 };
+  state.eligible = false;
+  state.can_request = false;
+  state.eligibility_reason = "sexual_violence_threat";
+  await page.goto("/live/submissions/55");
+  await expect(page.getByText("Human review", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(
+      "Possible explicit threat of sexual violence. Human review required.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("meter", {
+      name: "Original severity: Violence",
+      exact: true,
+    }),
+  ).toHaveAttribute("aria-valuenow", "1");
+  await expect(page.getByText(/Low · Score 1$/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Suggest a safer alternative" }),
+  ).toBeDisabled();
+});
+
 test("rejection allows a new attempt with a new request key", async ({
   page,
 }) => {

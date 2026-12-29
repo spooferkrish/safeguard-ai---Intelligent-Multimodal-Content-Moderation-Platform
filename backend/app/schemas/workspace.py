@@ -80,6 +80,7 @@ class DecisionRead(ReadModel):
     submission_id: PositiveID
     decision: Decision
     reason: str
+    signal: str | None = None
     policy_version: str
     policy_snapshot: dict[str, Any] | None = None
     created_at: datetime

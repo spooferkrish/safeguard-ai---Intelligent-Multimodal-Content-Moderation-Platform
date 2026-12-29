@@ -21,6 +21,7 @@ from app.schemas.reviews import (
 from app.schemas.workspace import Page
 from app.services import review_rules, workspace
 from app.services.auth import require_actor
+from app.services.moderation_policy import SEXUAL_VIOLENCE_SIGNAL
 from app.services.records import InvalidOperation, MissingRecord
 
 
@@ -34,10 +35,17 @@ def get_review(session: Session, actor: Principal, record_id: int) -> ReviewDeta
         if latest
         else None
     )
+    decision = max(row.decisions, key=lambda d: (d.created_at, d.id), default=None)
     return ReviewDetail(
         **workspace.public_detail(row).model_dump(),
         submitter=Submitter(id=row.user.id, username=row.user.username),
-        workflow=review_rules.workflow(row.status, row.review_actions, actor, severity),
+        workflow=review_rules.workflow(
+            row.status,
+            row.review_actions,
+            actor,
+            severity,
+            threat=decision is not None and decision.signal == SEXUAL_VIOLENCE_SIGNAL,
+        ),
     )
 
 

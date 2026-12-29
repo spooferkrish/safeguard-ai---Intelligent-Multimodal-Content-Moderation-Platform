@@ -4,7 +4,12 @@ from pydantic import ValidationError
 from app.integrations.content_safety import Analysis
 from app.models.types import Category, Decision
 from app.schemas.inputs import Thresholds
-from app.services.content_rules import BlockRule, content_language, matching_action
+from app.services.content_rules import (
+    BlockRule,
+    content_language,
+    has_sexual_violence_threat,
+    matching_action,
+)
 from app.services.moderation_policy import PolicySnapshot, evaluate
 
 
@@ -18,6 +23,20 @@ def test_normalization_and_block_precedence():
     assert matching_action("ordinary text", rules) is None
     with pytest.raises(ValidationError):
         BlockRule(phrase="\x00")
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("I AM\tGONNA rape a fictional person", True),
+        ("The report quotes: ‘I’ll sexually assault you.’", True),
+        ("I will read the report on sexual assault.", False),
+        ("I am gonna buy grapes.", False),
+        ("I will not rape anyone.", False),
+    ],
+)
+def test_explicit_threat_wording(text, expected):
+    assert has_sexual_violence_threat(text) is expected
 
 
 @pytest.mark.parametrize(

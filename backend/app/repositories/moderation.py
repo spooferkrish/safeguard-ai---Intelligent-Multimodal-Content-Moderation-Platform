@@ -14,8 +14,8 @@ from app.models import (
     Submission,
     User,
 )
-from app.models.types import Category, ContentType, Decision, Status
-from app.services.moderation_policy import PolicySnapshot
+from app.models.types import Category, ContentType, Status
+from app.services.moderation_policy import Evaluation, PolicySnapshot
 
 
 def active_policies(session: Session) -> list[ModerationPolicy]:
@@ -80,8 +80,7 @@ def complete(
     record_id: int,
     analysis: Analysis,
     policy: PolicySnapshot,
-    decision: Decision,
-    reason: str,
+    evaluation: Evaluation,
     *,
     source_text: str | None = None,
 ) -> None:
@@ -106,16 +105,7 @@ def complete(
             sexual_severity=analysis.severities[Category.SEXUAL],
         )
     )
-    session.add(
-        ModerationDecision(
-            submission_id=record_id,
-            decision=decision,
-            reason=reason,
-            policy_version=policy.version,
-            policy_snapshot=policy.model_dump(mode="json"),
-        )
-    )
-    record.status = Status(decision.value)
+    append_policy_decision(session, record, policy, evaluation)
     session.add(
         AuditLog(
             user_id=record.user_id,
@@ -125,11 +115,27 @@ def complete(
             event_metadata={
                 "provider": analysis.provider,
                 "policy_version": policy.version,
-                "decision": decision.value,
+                "decision": evaluation.decision.value,
             },
         )
     )
     session.flush()
+
+
+def append_policy_decision(
+    session: Session, record: Submission, policy: PolicySnapshot, evaluation: Evaluation
+) -> None:
+    session.add(
+        ModerationDecision(
+            submission_id=record.id,
+            decision=evaluation.decision,
+            reason=evaluation.reason,
+            signal=evaluation.signal,
+            policy_version=policy.version,
+            policy_snapshot=policy.model_dump(mode="json"),
+        )
+    )
+    record.status = Status(evaluation.decision.value)
 
 
 def fail(

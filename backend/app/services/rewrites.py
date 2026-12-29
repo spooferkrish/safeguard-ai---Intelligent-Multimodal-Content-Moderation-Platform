@@ -212,6 +212,7 @@ def get_view(
     source = rewrites.source(session, submission_id)
     original = source_analysis(row, source)
     reason = eligibility(row, original, policy)
+    explicit_threat = reason == "sexual_violence_threat"
     history = rewrites.attempts(session, submission_id)
     if any(
         (r.validation_result or {}).get("code")
@@ -259,11 +260,12 @@ def get_view(
         else None,
         can_request=row.user_id == user_id and reason is None,
         can_decide=row.user_id == user_id
+        and not explicit_threat
         and evidence is not None
         and latest is not None
         and latest.rewrite_status == RewriteStatus.VALIDATED,
         eligible=reason is None,
-        eligibility_reason=reason,
+        eligibility_reason="sexual_violence_threat" if explicit_threat else reason,
         attempts_remaining=remaining,
         configured=all(
             (

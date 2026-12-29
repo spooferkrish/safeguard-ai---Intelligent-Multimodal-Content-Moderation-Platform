@@ -21,7 +21,7 @@ Every mutation includes the last observed `expected_review_action_id` (null befo
 
 ## Queue and evidence
 
-The queue includes submitter username/ID, original category scores, detected categories, submission date, current status, stage and priority. Priority is urgent for escalation, high for additional review or maximum original severity at least 6, otherwise normal. Missing analysis is shown as unavailable rather than safe.
+The queue includes submitter username/ID, original category scores, detected categories, submission date, current status, stage and priority. Escalation is urgent. Additional review, a recorded explicit sexual violence threat signal, or an original severity of at least 6 receives high priority. Other items receive normal priority. Missing analysis is shown as unavailable.
 
 Filter by content type, category, submitter ID, stage, priority and UTC submission dates. Sort by priority, severity, oldest or newest, with ID tie breakers. The default is priority first, oldest within priority. Filtering/sorting precede bounded pagination in SQL.
 

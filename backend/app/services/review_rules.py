@@ -19,10 +19,12 @@ def stage(status: Status, latest: Action | None) -> ReviewStage:
     return "standard"
 
 
-def priority(current: ReviewStage, severity: int | None) -> ReviewPriority:
+def priority(
+    current: ReviewStage, severity: int | None, *, threat: bool = False
+) -> ReviewPriority:
     if current == "escalated":
         return "urgent"
-    if current == "second_review" or (severity is not None and severity >= 6):
+    if current == "second_review" or threat or (severity is not None and severity >= 6):
         return "high"
     return "normal"
 
@@ -32,6 +34,8 @@ def workflow(
     actions: Sequence[ReviewAction],
     actor: Principal,
     severity: int | None,
+    *,
+    threat: bool = False,
 ) -> ReviewWorkflow:
     latest = max(actions, key=lambda action: action.id, default=None)
     current = stage(status, latest.action if latest else None)
@@ -57,7 +61,7 @@ def workflow(
             allowed.append(Action.REQUEST_REVIEW)
     return ReviewWorkflow(
         stage=current,
-        priority=priority(current, severity),
+        priority=priority(current, severity, threat=threat),
         latest_review_action_id=latest.id if latest else None,
         allowed_actions=allowed,
         restriction_reason=reason,
